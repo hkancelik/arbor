@@ -530,6 +530,13 @@ ApplicationWindow {
             if (allDirs && cAt < 0) itemMenu.insertMenu(tAt + 1, colorMenu)
             else if (!allDirs && cAt >= 0) itemMenu.takeMenu(cAt)
             openWithMenu.load(win.sel())
+            // dönüştür alt menüsü yalnızca seçilenlerin hepsi aynı hedef biçimlere dönüşebiliyorsa durur
+            convertMenu.info = cv && cv.inTrash ? { targets: [], merge: "" } : Converter.info(win.sel())
+            var canConvert = convertMenu.info.targets.length > 0 || convertMenu.info.merge !== ""
+            var vAt = -1
+            for (var v = 0; v < itemMenu.count; v++) if (itemMenu.menuAt(v) === convertMenu) vAt = v
+            if (canConvert && vAt < 0) itemMenu.insertMenu(itemMenu.indexOfMenu(compressMenu), convertMenu)
+            else if (!canConvert && vAt >= 0) itemMenu.takeMenu(vAt)
             serviceItems = cv && cv.inTrash ? [] : Plasma.serviceActions(win.sel())
             phoneMenu.phones = win.sel().some(function (p) { return !FileOps.isDir(p) }) ? Plasma.phones() : []
             var pAt = -1
@@ -541,6 +548,10 @@ ApplicationWindow {
         // servis eylemleri "Telefona gönder" ile son ayırıcı arasına yerleşir
         function indexOfItem(it) {
             for (var i = 0; i < count; i++) if (itemAt(i) === it) return i
+            return count
+        }
+        function indexOfMenu(m) {
+            for (var i = 0; i < count; i++) if (menuAt(i) === m) return i
             return count
         }
         readonly property var serviceTop: serviceItems.filter(function (a) { return !a.submenu })
@@ -598,6 +609,35 @@ ApplicationWindow {
             PMenuItem { text: "Ayrıntılı…"; icon.name: "configure|preferences-desktop-wallpaper"; onTriggered: wallDialog.start(win.sel()[0]) }
         }
         PMenu {
+            id: convertMenu
+            title: "Dönüştür"
+            property var info: ({ targets: [], merge: "" })
+            Instantiator {
+                model: convertMenu.info.targets
+                delegate: PMenuItem {
+                    required property var modelData
+                    text: modelData.label
+                    icon.name: "document-export|document-save-as"
+                    onTriggered: Converter.convert(win.sel(), modelData.format, {})
+                }
+                onObjectAdded: (i, o) => convertMenu.insertItem(i, o)
+                onObjectRemoved: (i, o) => convertMenu.removeItem(o)
+            }
+            PMenuSeparator { visible: convertMenu.info.targets.length > 0 }
+            PMenuItem {
+                visible: convertMenu.info.merge !== ""
+                text: convertMenu.info.merge
+                icon.name: "application-pdf|document-export"
+                onTriggered: Converter.merge(win.sel(), {})
+            }
+            PMenuItem {
+                text: "Ayarlarla dönüştür…"
+                icon.name: "configure|document-export"
+                onTriggered: convertDialog.start(win.sel(), convertMenu.info, win.page && win.page.split && win.page.other ? win.page.other.path : "")
+            }
+        }
+        PMenu {
+            id: compressMenu
             title: "Sıkıştır"
             enabled: !(cv && cv.inTrash)
             PMenuItem { text: "ZIP (her yerde açılır)"; icon.name: "application-zip|package-x-generic"; onTriggered: FileOps.compress(win.sel(), "zip") }
@@ -773,10 +813,20 @@ ApplicationWindow {
         z: 50
     }
     JobCard {
+        id: fileJob
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 18
         anchors.bottomMargin: 46
+        z: 50
+    }
+    // dönüşümler ayrı kuyrukta: kopyalama kartının üstünde kendi kartı
+    JobCard {
+        source: Converter
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 18
+        anchors.bottomMargin: fileJob.visible ? 46 + fileJob.height + 10 : 46
         z: 50
     }
     CommandPalette { id: palette; view: win.cv; actions: win.paletteActions }
@@ -786,6 +836,7 @@ ApplicationWindow {
     ConflictDialog { id: conflict }
     BatchRenameDialog { id: batchRename }
     InputDialog { id: input }
+    ConvertDialog { id: convertDialog }
     WallpaperDialog { id: wallDialog; objectName: "wallDialog" }
     Connections {
         target: Wallpaper

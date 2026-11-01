@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 from backend import model  # noqa: E402,F401  (FolderModel'i QML'e kaydeder)
 from backend.apps import Apps  # noqa: E402
 from backend.cloud import Cloud  # noqa: E402
+from backend.convertjobs import Converter  # noqa: E402
 from backend.dbus_service import FileManager1, forward_to_running, register  # noqa: E402
 from backend.ops import FileOps  # noqa: E402
 from backend.places import Places  # noqa: E402
@@ -86,6 +87,8 @@ def build(argv):
     fm1.requested.connect(_token)
     qmlRegisterSingletonInstance(FileManager1, "Pusula", 1, 0, "Bus", fm1)
     qmlRegisterSingletonInstance(FileOps, "Pusula", 1, 0, "FileOps", ops)
+    converter = Converter(ops)
+    qmlRegisterSingletonInstance(Converter, "Pusula", 1, 0, "Converter", converter)
     qmlRegisterSingletonInstance(Places, "Pusula", 1, 0, "Places", places)
     qmlRegisterSingletonInstance(Apps, "Pusula", 1, 0, "Apps", apps)
     cloud, plasma = Cloud(), Plasma()
@@ -111,7 +114,7 @@ def build(argv):
     engine.load(QUrl.fromLocalFile(os.path.join(HERE, "qml", "Main.qml")))
     if not engine.rootObjects():
         sys.exit(1)
-    app._keep = (ops, places, apps, fm1, engine, tags, shell, picker, wallpaper, cloud, plasma)
+    app._keep = (ops, converter, places, apps, fm1, engine, tags, shell, picker, wallpaper, cloud, plasma)
     return app, engine
 
 

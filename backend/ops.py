@@ -613,6 +613,18 @@ class FileOps(QObject):
             self._job.cancelled = True
         self._queue.clear()
 
+    def push_created(self, paths, text):
+        """Başka bir işin (dönüştürme gibi) oluşturduğu dosyalar için geri alma kaydı. Geri alırken yalnızca
+        gerçekten oluşturulan şey çöpe gitsin, sonradan yerine konmuş başka bir şey değil."""
+        ids = {}
+        for p in paths:
+            try:
+                st = os.lstat(p)
+                ids[p] = (st.st_dev, st.st_ino)
+            except OSError:
+                pass
+        self._push_undo({"type": "create", "paths": list(paths), "ids": ids, "text": text})
+
     def push_callback_undo(self, fn, text):
         """Dosya dışı işlemler (duvar kâğıdı gibi) için geri alma kaydı."""
         self._push_undo({"type": "callback", "fn": fn, "text": text})
@@ -977,9 +989,15 @@ class FileOps(QObject):
                     os.rename(tmp, orig)
                 self.notify.emit("Adlar geri alındı", False)
             elif t in ("copy", "create"):
+                ids = rec.get("ids")
                 for p in rec["paths"]:
-                    if os.path.lexists(p):
-                        QFile(p).moveToTrash()
+                    if not os.path.lexists(p):
+                        continue
+                    if ids is not None:
+                        st = os.lstat(p)
+                        if ids.get(p) != (st.st_dev, st.st_ino):
+                            continue
+                    QFile(p).moveToTrash()
                 self.notify.emit("Geri alındı, oluşturulanlar çöpe taşındı", False)
             elif t == "move":
                 self._enqueue(_Job("movepairs", [], pairs=rec["pairs"]))

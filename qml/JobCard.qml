@@ -3,9 +3,11 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Pusula
 
-// Süren kopyalama/taşıma/silme işi için sağ altta ilerleme kartı.
+// Süren bir iş için sağ altta ilerleme kartı. source: FileOps (kopyalama/taşıma/silme) ya da Converter (dönüştürme).
 Rectangle {
     id: card
+    property var source: FileOps
+    readonly property bool unknown: source.indeterminate === true
     visible: shown
     property bool shown: false
     width: 300
@@ -15,10 +17,10 @@ Rectangle {
     border.color: Theme.line
 
     // kısa işlerde kart hiç görünmesin
-    Timer { id: delay; interval: 400; onTriggered: card.shown = FileOps.busy }
+    Timer { id: delay; interval: 400; onTriggered: card.shown = card.source.busy }
     Connections {
-        target: FileOps
-        function onBusyChanged() { if (FileOps.busy) delay.restart(); else card.shown = false }
+        target: card.source
+        function onBusyChanged() { if (card.source.busy) delay.restart(); else card.shown = false }
     }
 
     ColumnLayout {
@@ -31,7 +33,7 @@ Rectangle {
             Text {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: FileOps.jobTitle
+                text: card.source.jobTitle
                 font.pixelSize: Theme.fs
                 font.weight: Font.DemiBold
                 color: Theme.text
@@ -39,7 +41,7 @@ Rectangle {
             }
             Text {
                 textFormat: Text.PlainText
-                text: Math.round(FileOps.progress * 100) + "%"
+                text: card.unknown ? "" : Math.round(card.source.progress * 100) + "%"
                 font.pixelSize: Theme.fsSmall
                 font.features: { "tnum": 1 }
                 color: Theme.dim
@@ -49,11 +51,26 @@ Rectangle {
             Layout.fillWidth: true
             height: 4; radius: 2
             color: Theme.line
+            clip: true
             Rectangle {
-                width: parent.width * FileOps.progress
+                visible: !card.unknown
+                width: parent.width * card.source.progress
                 height: parent.height; radius: 2
                 color: Theme.accent
                 Behavior on width { NumberAnimation { duration: 120 } }
+            }
+            // süresi bilinmeyen iş (ör. LibreOffice): kayan bir parça
+            Rectangle {
+                id: slider
+                visible: card.unknown
+                width: parent.width * 0.3
+                height: parent.height; radius: 2
+                color: Theme.accent
+                NumberAnimation on x {
+                    running: card.unknown && card.visible
+                    from: -slider.width; to: slider.parent.width
+                    duration: 1100; loops: Animation.Infinite
+                }
             }
         }
         RowLayout {
@@ -61,7 +78,7 @@ Rectangle {
             Text {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: FileOps.progressLabel
+                text: card.source.progressLabel
                 elide: Text.ElideMiddle
                 font.pixelSize: Theme.fsSmall
                 color: Theme.faint
@@ -71,7 +88,7 @@ Rectangle {
                 text: "Durdur"
                 font.pixelSize: Theme.fsSmall
                 color: stopMa.containsMouse ? Theme.danger : Theme.dim
-                MouseArea { id: stopMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: FileOps.cancel() }
+                MouseArea { id: stopMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.source.cancel() }
             }
         }
     }

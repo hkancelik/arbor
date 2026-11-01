@@ -33,6 +33,7 @@ Kurulum (`~/.local` içine, root gerekmez):
 - **Uygulama kısayolları.** Masaüstündeki `.desktop` dosyaları uygulamanın kendi adı ve simgesiyle görünür, çift tıklayınca uygulama başlar.
 - **Tarayıcıların dosya seçme penceresi.** `--default` ile kurulduğunda tarayıcı, Flatpak ve Electron uygulamalarının "dosya seç / farklı kaydet" pencereleri (xdg-desktop-portal) Pusula ile açılır. Dosya türü süzgeci, kaydederken uzantıyı süzgece göre değiştirme ve üzerine yazma onayı içerir.
 - **Arşivler.** Sağ tık → Sıkıştır: ZIP, tar.gz, tar.zst, tar.xz. "Buraya aç" zip, tar.*, rar, 7z ve iso açar. Arşivde tek bir kök klasör varsa doğrudan o klasör çıkar, yoksa arşiv adında bir klasör oluşur. Eski Windows zip'lerindeki Türkçe adlar düzgün çözülür.
+- **Dönüştür.** Sağ tık → Dönüştür: Word, Excel, PowerPoint ve OpenDocument belgeleri birbirine ve PDF'e; PDF metne, Word'e ya da sayfa sayfa resme; resimler PNG, JPEG, WebP, AVIF, BMP ve PDF arasında (GIF ve AVIF gibi ImageMagick'in açamadığı biçimler ffmpeg ile); ses ve video MP3, M4A, Ogg, Opus, FLAC, WAV, MP4, MKV, WebM, MOV ve hareketli GIF arasında. Ayrıca PDF küçültme, videoyu 720p'ye küçültme, seçili resimleri ya da PDF'leri ad sırasıyla tek PDF'te birleştirme. "Ayarlarla dönüştür…" boyut, kalite, PDF sayfa aralığı ve hedef klasör (bölünmüş görünümde diğer bölme) seçtirir. Dönüşümler kopyalama/taşıma kuyruğundan ayrı, kendi ilerleme kartında, sırayla, düşük öncelikle ve çekirdeklerin en çok yarısıyla çalışır; Ctrl+Z oluşanları geri alır.
 - **Toplu yeniden adlandırma.** Birden çok öğe seçip F2'ye basın. `Tatil {n}` gibi bir kalıp ya da bul-değiştir (isteğe bağlı düzenli ifadeyle) kullanılır; büyük/küçük harf dönüştürülebilir. Canlı önizleme çakışmaları işaretler, Ctrl+Z hepsini geri alır.
 - **İçerikte arama.** Arama kutusunda Shift+Enter ile dosya içeriklerinde arar (ripgrep). Sonuçlarda eşleşen satır görünür. Aramalar Türkçe i/ı/İ/I harflerini eşdeğer sayar.
 - **Git.** Git deposundaki dosyalarda değişti, yeni, hazırlandı ve çakışma rozetleri görünür; yok sayılan dosyalar soluk gösterilir. Başlıkta dal adı yer alır.
@@ -60,8 +61,17 @@ Tüm kısayolların listesi uygulamanın içinde: **Ctrl+/**
 - Başka bir uygulamadan (ör. bir web sayfasından) gelen pano içeriği dosyaları taşıyacaksa ya da bulut/ağ klasörüne kopyalayacaksa önce sorulur.
 - Sizin yazabildiğiniz klasörlerdeki Dolphin servis menüleri yalnızca çalıştırılabilir işaretliyse yüklenir.
 - Resimler, PDF'ler ve videolar (küçük resim, hızlı bakış, önizleme, ölçüler) Pusula'nın kendi sürecinde değil, bubblewrap ile yalıtılmış ayrı bir süreçte çözülür: ağı yoktur, ev klasörünüzü, D-Bus'ı ve ekranı göremez, iç içe ad alanı açamaz, bellek ve süre sınırlıdır. Çözücüye dosyanın yalnızca içeriği boruyla verilir. Kötü niyetli bir dosya resim kitaplıklarındaki bir hatayı tetiklese bile bu süreçten çıkamaz. bwrap kurulu değilse küçük resim üretilmez.
+- Dönüştürücüler (LibreOffice, ImageMagick, ffmpeg, poppler) da bubblewrap içinde çalışır: ağ, ev klasörü ve D-Bus görünmez; araç girdiyi yalnızca açık bir tanıtıcı üzerinden görür ve tek yazabildiği yer boş bir çıktı klasörüdür. Oradan yalnızca beklenen adlı sıradan dosyalar alınır; boyutu, bellek, süre ve çıktı miktarı sınırlıdır. Başka bir klasördeki dosyayı gösteren bağlantılar ("rapor.docx → ~/.ssh/…") dönüştürülmez; 8K'dan büyük ya da 12 saatten uzun görünen videolar reddedilir.
 - Parola korumalı bir bulut hesabı 15 dakika hiçbir sekmede açık değilse bağlantısı kendiliğinden kesilir.
 - Bulut parolası rclone'a ortam değişkeniyle değil, yalnızca sizin okuyabildiğiniz ve iş bitince silinen geçici bir boruyla verilir.
+
+## Testler
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Dönüştür özelliğinin her türü için çalışma testleri ve güvenlik denetiminde bulunan her açık için bir gerileme testi içerir. Gerekli araç kurulu değilse ilgili test atlanır.
 
 ## Bilinen sınırlar
 
@@ -69,5 +79,5 @@ Tüm kısayolların listesi uygulamanın içinde: **Ctrl+/**
 - KDE'nin kendi uygulamaları (Kate, Okular vb.) "Aç" penceresi için portal yerine KDE'nin kendi iletişim kutusunu kullanır. Pusula bu pencereyi yalnızca portal kullanan uygulamalarda (tarayıcılar, Flatpak, Electron) karşılar.
 - Ağ konumları için `kio-fuse` paketi gereklidir (Plasma ile birlikte gelir).
 - Bulut hesapları için `rclone` ve `fuse3` paketleri gereklidir. Bir bulut hesabı bağlıyken içindeki dosyalara oturumunuzdaki diğer uygulamalar da erişebilir (parola korumalıysa boşta 15 dakika sonra bağlantı kesilir).
-- Küçük resimler ve önizlemeler için `bubblewrap` gereklidir.
+- Küçük resimler, önizlemeler ve dönüştürme için `bubblewrap` gereklidir. Dönüştürme biçimleri kurulu araçlara (LibreOffice, ImageMagick, ffmpeg, poppler, Ghostscript) göre menüde görünür; HEIC için ImageMagick'in libheif desteğiyle kurulmuş olması gerekir.
 - Pusula'nın kullandığı programlardaki (Qt, rclone, git, bsdtar, poppler, ffmpeg) açıklar ancak sistem güncellemeleriyle kapanır.
