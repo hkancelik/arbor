@@ -1,0 +1,8 @@
+#!/bin/sh
+# rclone --password-command yardımcısı: parolayı Pusula'nın açtığı geçici FIFO'dan okur (ortam değişkeninde parola yoktur).
+# Parola değiştirilirken rclone RCLONE_PASSWORD_CHANGE=1 ile ikinci kez çağırır, o zaman yeni parolanın borusu okunur.
+if [ -n "$RCLONE_PASSWORD_CHANGE" ] && [ -n "$PUSULA_RCLONE_FIFO_NEW" ]; then
+    exec head -n 1 "$PUSULA_RCLONE_FIFO_NEW"
+fi
+[ -n "$PUSULA_RCLONE_FIFO" ] || exit 1
+exec head -n 1 "$PUSULA_RCLONE_FIFO"

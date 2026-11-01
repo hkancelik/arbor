@@ -1,0 +1,24 @@
+import QtQuick
+import QtQuick.Controls.Basic
+
+CheckBox {
+    id: cb
+    font.pixelSize: Theme.fs
+    padding: 0
+    indicator: Rectangle {
+        x: 0
+        anchors.verticalCenter: parent.verticalCenter
+        width: 16; height: 16; radius: 4
+        color: cb.checked ? Theme.accent : "transparent"
+        border.color: cb.checked ? Theme.accent : Theme.faint
+        Text { textFormat: Text.PlainText; anchors.centerIn: parent; visible: cb.checked; text: "✓"; color: Theme.onAccent; font.pixelSize: 11; font.bold: true }
+    }
+    contentItem: Text {
+        textFormat: Text.PlainText
+        leftPadding: 24
+        text: cb.text
+        font: cb.font
+        color: Theme.text
+        verticalAlignment: Text.AlignVCenter
+    }
+}

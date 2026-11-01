@@ -1,0 +1,228 @@
+"""Biçimlendirme ve yol yardımcıları."""
+import os
+import re
+import stat
+from datetime import datetime
+
+from PySide6.QtCore import QStandardPaths
+
+AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
+AYLAR_UZUN = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
+              "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+HOME = os.path.expanduser("~")
+# Pusula'nın kendi çöp simgesi (simge sağlayıcısı dosya yollarını da kabul eder)
+TRASH_ICON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qml", "icons", "trash-line.svg")
+TRASH_FILES = os.path.join(
+    os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share")), "Trash", "files")
+# rclone bulut hesaplarının bağlandığı yer
+CLOUD_ROOT = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "pusula-cloud")
+
+
+def is_sensitive(path):
+    """Ev klasöründe gizli bir yolda mı (~/.config, ~/.local, ~/.ssh, ~/.bashrc...) ya da ~/bin içinde mi?
+    Buralardaki dosyalar oturum açılışında, bir sonraki terminalde ya da uygulama menüsünden kod çalıştırabilir;
+    anahtarlar, parolalar ve tarayıcı verileri de buradadır."""
+    try:
+        real = os.path.realpath(path)
+    except (OSError, ValueError):
+        return True
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if runtime and (real == runtime or real.startswith(runtime.rstrip("/") + "/")):
+        return True
+    rel = os.path.relpath(real, HOME)
+    if rel == "." or rel.startswith(".." + os.sep) or rel == "..":
+        return False
+    parts = rel.split(os.sep)
+    return parts[0] == "bin" or any(p.startswith(".") for p in parts)
+
+
+def is_regular(path):
+    """Okunabilecek sıradan bir dosya mı? Adlandırılmış boru (FIFO), aygıt ya da soket açmak sonsuza kadar
+    bekletebilir ya da sonsuz veri akıtabilir; arşivden, USB bellekten ya da ağdan böyle dosyalar gelebilir."""
+    try:
+        return stat.S_ISREG(os.stat(path).st_mode)
+    except (OSError, ValueError):
+        return False
+
+
+def open_regular(path, mode="rb", **kw):
+    """Yalnızca sıradan dosyayı açar; denetimle açma arasında dosya FIFO'ya çevrilse de beklemez."""
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"sıradan bir dosya değil: {path}")
+        os.set_blocking(fd, True)
+        return os.fdopen(fd, mode, **kw)
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+# Ekranda görünüşü değiştiren denetim karakterleri: yön değiştirme ("‮fdp.exe" → "exe.pdf"), satır sonu, sekme…
+_CONTROL_RE = re.compile("[\x00-\x1f\x7f\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]")
+
+
+def display_label(name, limit=80):
+    """Dosya adının gösterilen biçimi: denetim karakterleri görünür işarete çevrilir, çok uzun adlar
+    ortadan kısaltılır ki gerçek uzantı her zaman görünsün ("fatura.pdf      …      .sh")."""
+    shown = _CONTROL_RE.sub("\ufffd", name)
+    shown = re.sub(r"\s{3,}", lambda m: "\u2423" * min(len(m.group(0)), 3), shown)
+    if len(shown) > limit:
+        stem, dot, ext = shown.rpartition(".")
+        tail = ("." + ext) if dot and 0 < len(ext) <= 12 else shown[-12:]
+        shown = shown[:limit - len(tail) - 1] + "…" + tail
+    return shown
+
+
+def fmt_size(n):
+    if n is None or n < 0:
+        return ""
+    if n < 1024:
+        return f"{n} B"
+    x = float(n)
+    for unit in ("KB", "MB", "GB", "TB", "PB"):
+        x /= 1024.0
+        if x < 1024 or unit == "PB":
+            s = f"{x:.1f}" if x < 100 else f"{x:.0f}"
+            return s.replace(".", ",") + " " + unit
+    return ""
+
+
+def fmt_time(ts):
+    if not ts:
+        return ""
+    d = datetime.fromtimestamp(ts)
+    now = datetime.now()
+    days = (now.date() - d.date()).days
+    if days == 0:
+        return "Bugün " + d.strftime("%H:%M")
+    if days == 1:
+        return "Dün " + d.strftime("%H:%M")
+    if d.year == now.year:
+        return f"{d.day} {AYLAR[d.month - 1]} {d:%H:%M}"
+    return f"{d.day} {AYLAR[d.month - 1]} {d.year}"
+
+
+def fmt_time_long(ts):
+    if not ts:
+        return ""
+    d = datetime.fromtimestamp(ts)
+    return f"{d.day} {AYLAR_UZUN[d.month - 1]} {d.year}, {d:%H:%M}"
+
+
+_I_TABLE = str.maketrans({"İ": "i", "I": "i", "ı": "i"})
+
+
+def fold(s):
+    """Türkçe dostu karşılaştırma: i/ı/İ/I aynı sayılır, sonra küçük harfe çevrilir."""
+    return s.translate(_I_TABLE).casefold().replace("i\u0307", "i")
+
+
+def fold_regex(s):
+    """ripgrep için: harfleri olduğu gibi kaçırır, i ailesini tek sınıfa çevirir."""
+    out = []
+    for ch in s:
+        out.append("[iıIİ]" if ch in "iıIİ" else re.escape(ch))
+    return "".join(out)
+
+
+_num = re.compile(r"(\d+)")
+
+
+def natural_key(s):
+    # re.split her zaman metin/sayı/metin... sırasıyla döner, tipler hizalı kalır
+    return [int(t) if i % 2 else t.casefold() for i, t in enumerate(_num.split(s))]
+
+
+def _std(loc):
+    p = QStandardPaths.writableLocation(loc)
+    return p if p and p != HOME else None
+
+
+L = QStandardPaths.StandardLocation
+SPECIAL_DIRS = {}
+_SPECIALS = [
+    (L.DesktopLocation, "desktop", "Masaüstü"),
+    (L.DocumentsLocation, "documents", "Belgeler"),
+    (L.DownloadLocation, "downloads", "İndirilenler"),
+    (L.PicturesLocation, "pictures", "Resimler"),
+    (L.MusicLocation, "music", "Müzik"),
+    (L.MoviesLocation, "videos", "Videolar"),
+]
+if hasattr(L, "TemplatesLocation"):
+    _SPECIALS.append((L.TemplatesLocation, "templates", "Şablonlar"))
+if hasattr(L, "PublicShareLocation"):
+    _SPECIALS.append((L.PublicShareLocation, "public", "Genel"))
+for _loc, _kind, _label in _SPECIALS:
+    _p = _std(_loc)
+    if _p:
+        SPECIAL_DIRS[_p] = (_kind, _label)
+
+
+def special_icon(path):
+    """Klasör simgesi adı: Pusula'nın çizgi klasörü, türüne göre işaret, varsa kullanıcının rengi."""
+    from .foldericons import COLORS, PREFIX, folder_color, folder_glyph
+    if path == TRASH_FILES:
+        return TRASH_ICON + "|user-trash"
+    if path == HOME:
+        kind = "home"
+    elif path in SPECIAL_DIRS:
+        kind = SPECIAL_DIRS[path][0]
+    elif os.path.basename(path) == ".git":
+        kind = "git"
+    else:
+        kind = folder_glyph(path)
+    color = COLORS.get(folder_color(path), "")
+    return f"{PREFIX}{kind}:{color}|folder"
+
+
+KIOFUSE_RE = re.compile(r"^(/run/user/\d+/kio-fuse-[^/]+)/([^/]+)/([^/]+)")
+
+
+def remote_root(path):
+    """kio-fuse ile bağlanmış bir yolsa (kök yol, "protokol://sunucu") döndürür."""
+    m = KIOFUSE_RE.match(path or "")
+    if not m:
+        return None
+    return m.group(0), f"{m.group(2)}://{m.group(3)}"
+
+
+def display_name(path):
+    if not path:
+        return ""
+    rr = remote_root(path)
+    if rr and path.rstrip("/") == rr[0]:
+        return rr[1].split("://", 1)[1]
+    if path == HOME:
+        return "Ev"
+    if path == "/":
+        return "Sistem"
+    if path == TRASH_FILES:
+        return "Çöp"
+    hit = SPECIAL_DIRS.get(path)
+    if hit and hit[1]:
+        return hit[1]
+    return os.path.basename(path.rstrip("/")) or path
+
+
+def unique_path(dest_dir, name):
+    cand = os.path.join(dest_dir, name)
+    if not os.path.lexists(cand):
+        return cand
+    if os.path.isdir(cand) or name.startswith(".") and name.count(".") == 1:
+        stem, ext = name, ""
+    else:
+        stem, ext = os.path.splitext(name)
+        if stem.endswith(".tar"):
+            stem, ext = stem[:-4], ".tar" + ext
+    m = re.match(r"^(.*) \((\d+)\)$", stem)
+    if m:
+        stem, n = m.group(1), int(m.group(2)) + 1
+    else:
+        n = 2
+    while True:
+        cand = os.path.join(dest_dir, f"{stem} ({n}){ext}")
+        if not os.path.lexists(cand):
+            return cand
+        n += 1
