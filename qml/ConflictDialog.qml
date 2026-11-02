@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // Hedefte aynı adlı öğe olduğunda her çakışma için ne yapılacağını sorar.
 Popup {

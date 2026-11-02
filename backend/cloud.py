@@ -59,7 +59,7 @@ class _SecretPipes:
         if not values:
             return
         base = os.environ.get("XDG_RUNTIME_DIR") or None
-        self._dir = tempfile.mkdtemp(prefix="pusula-pw-", dir=base)
+        self._dir = tempfile.mkdtemp(prefix="tether-pw-", dir=base)
         for i, (name, secret) in enumerate(values.items()):
             path = os.path.join(self._dir, str(i))
             os.mkfifo(path, 0o600)
@@ -97,7 +97,7 @@ class _SecretPipes:
 
 def valid_name(name):
     """Bağlama klasörü olarak kullanılabilecek bir hesap adı mı? rclone yapılandırmasındaki ya da önbellekteki
-    adlar da Pusula'nın arayüzünden geçmemiş olabilir."""
+    adlar da Tether'ın arayüzünden geçmemiş olabilir."""
     return bool(name) and NAME_RE.match(name) is not None
 
 
@@ -124,7 +124,7 @@ class Cloud(QObject):
         self._conf = None
         self._pending = ""       # parola girilince bağlanacak hesap
         self._last_used = {}     # hesap adı → son kullanılma (time.monotonic)
-        self._s = QSettings("Pusula", "pusula")
+        self._s = QSettings("Tether", "tether")
         self.refresh()
         # bağlantı başka yerden kesilirse (fusermount, oturum kapanışı) kenar çubuğu güncel kalsın
         self._timer = QTimer(self)
@@ -148,9 +148,9 @@ class Cloud(QObject):
     def _secrets(self, new=None, reads=1):
         vals = {}
         if self._pw is not None:
-            vals["PUSULA_RCLONE_FIFO"] = self._pw
+            vals["TETHER_RCLONE_FIFO"] = self._pw
         if new is not None:
-            vals["PUSULA_RCLONE_FIFO_NEW"] = new
+            vals["TETHER_RCLONE_FIFO_NEW"] = new
         return _SecretPipes(vals, reads)
 
     def _run(self, *args, new=None, timeout=20):
@@ -286,7 +286,7 @@ class Cloud(QObject):
                 msg = "fuse3 paketi gerekli"
             self.failed.emit(f"“{name}” bağlanamadı: {msg}")
         p.finished.connect(done)
-        # --daemon: bağlantı hazır olunca rclone kendini arka plana alır, Pusula kapansa da bağlı kalır
+        # --daemon: bağlantı hazır olunca rclone kendini arka plana alır, Tether kapansa da bağlı kalır
         self._start(p, "mount", f"{name}:", path, "--daemon", "--vfs-cache-mode", "full",
                     "--dir-cache-time", "5m", "--volname", name, reads=2)
 
@@ -518,13 +518,13 @@ class Cloud(QObject):
         self._rescan_mounts()
 
     def shutdown(self):
-        """Parola korumalıysa Pusula kapanırken bulut bağlantıları kesilir; sonraki girişte parola yeniden sorulur."""
+        """Parola korumalıysa Tether kapanırken bulut bağlantıları kesilir; sonraki girişte parola yeniden sorulur."""
         if not self._rclone() or not self._is_encrypted():
             return
         self._unmount_all()
 
     def _unmount_all(self):
-        """Pusula'nın bağladığı bütün bulut hesaplarını keser; kullanımdaysa tembel (-z) keser."""
+        """Tether'ın bağladığı bütün bulut hesaplarını keser; kullanımdaysa tembel (-z) keser."""
         tool = shutil.which("fusermount3") or shutil.which("fusermount")
         try:
             known = {mount_point(n) for n, _k in json.loads(self._s.value("cloudRemotes", "[]")) if valid_name(n)}

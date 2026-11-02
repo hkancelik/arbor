@@ -33,7 +33,7 @@ class Tags(QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._s = QSettings("Pusula", "pusula")
+        self._s = QSettings("Tether", "tether")
         try:
             self._colors = json.loads(self._s.value("tagColors", "{}"))
         except (TypeError, ValueError):

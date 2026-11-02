@@ -1,6 +1,6 @@
 """Yalıtılmış resim çözücü: bwrap içinde, ağsız, dosya sistemini görmeden çalışır.
 
-Pusula dosyanın baytlarını standart girdiden gönderir, bu süreç resmi çözüp küçültür ve ham piksel
+Tether dosyanın baytlarını standart girdiden gönderir, bu süreç resmi çözüp küçültür ve ham piksel
 olarak geri yazar. Kötü niyetli bir resim, resim kitaplıklarındaki bir hatayı tetiklese bile bu süreçten
 çıkamaz: okuyabileceği tek dosya kendisine gönderilen, yazabileceği tek yer standart çıktıdır.
 
@@ -23,7 +23,7 @@ from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt  # noqa: E402
 from PySide6.QtGui import QGuiApplication, QImage, QImageReader  # noqa: E402
 
 QImageReader.setAllocationLimit(256)
-app = QGuiApplication(["pusula-decoder", "-platform", "offscreen"])
+app = QGuiApplication(["tether-decoder", "-platform", "offscreen"])
 inp, out = sys.stdin.buffer, sys.stdout.buffer
 
 
@@ -72,7 +72,7 @@ def main():
         (dlen,) = struct.unpack(">Q", _read(8))
         fmt = _read(flen).decode(errors="ignore") if flen else ""
         data = _read(dlen)
-        signal.alarm(10)          # tek bir resim 10 saniyeden uzun sürerse süreç ölür, Pusula yenisini açar
+        signal.alarm(10)          # tek bir resim 10 saniyeden uzun sürerse süreç ölür, Tether yenisini açar
         try:
             if op == 2:
                 r, _dev, _ba = _reader(data, fmt)

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // Bir sekme: bir ya da (bölünmüş görünümde) iki klasör bölmesi. Etkin bölme son odaklanılandır.
 Item {

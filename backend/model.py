@@ -13,7 +13,7 @@ from .gitinfo import git_info
 from .tags import read_tags
 from .util import display_label, fmt_size, fmt_time, fold, fold_regex, natural_key, open_regular, special_icon
 
-QML_IMPORT_NAME = "Pusula"
+QML_IMPORT_NAME = "Tether"
 QML_IMPORT_MAJOR_VERSION = 1
 
 ROLE_NAMES = ["name", "label", "path", "isDir", "size", "sizeText", "modifiedText", "mtime", "kind",

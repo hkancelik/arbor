@@ -62,7 +62,7 @@ def _cache_store(uri, mtime, img):
         os.makedirs(d, mode=0o700, exist_ok=True)
         img.setText("Thumb::URI", uri)
         img.setText("Thumb::MTime", str(int(mtime)))
-        img.setText("Software", "Pusula")
+        img.setText("Software", "Tether")
         fd, tmp = tempfile.mkstemp(dir=d, suffix=".png")
         os.close(fd)
         if img.save(tmp, "PNG"):
@@ -75,7 +75,7 @@ def _cache_store(uri, mtime, img):
 
 def _generate(path, side):
     """Güvenilmeyen dosyadan küçük resim: çözme işi her zaman yalıtılmış süreçte yapılır (bkz. sandbox.py).
-    bwrap yoksa küçük resim üretilmez; Pusula'nın kendi sürecinde güvenilmeyen dosya çözülmez."""
+    bwrap yoksa küçük resim üretilmez; Tether'ın kendi sürecinde güvenilmeyen dosya çözülmez."""
     if not is_regular(path):
         return None
     mime = _MDB.mimeTypeForFile(path, QMimeDatabase.MatchMode.MatchExtension).name()
@@ -118,7 +118,7 @@ class ThumbProvider(QQuickImageProvider):
 
 class ViewProvider(QQuickImageProvider):
     """image://view/<yüzde-kodlu yol>?<mtime> → hızlı bakış ve önizleme için büyük resim (en çok 2048 piksel).
-    Resim QML'e "file://" ile verilmez; Pusula'nın sürecinde çözülmesin diye yalıtılmış çözücüden geçer."""
+    Resim QML'e "file://" ile verilmez; Tether'ın sürecinde çözülmesin diye yalıtılmış çözücüden geçer."""
 
     def __init__(self):
         super().__init__(QQuickImageProvider.ImageType.Image)

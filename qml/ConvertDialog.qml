@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // Sağ tık → Dönüştür → Ayarlarla dönüştür…: biçim, boyut, kalite, sayfa aralığı ve hedef klasör.
 // Değerler arka uçta (convert_formats.clean_options) sabit kümelere indirgenir; buradaki yalnızca öneridir.

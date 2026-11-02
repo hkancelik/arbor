@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // Resmi duvar kâğıdı yapma: monitörleri gerçek yerleşimiyle gösterir, her birine ve kilit ekranına
 // nasıl görüneceğini önizletir. Monitörlere ve kilit ekranına tıklayarak hedef seçilir.

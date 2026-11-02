@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // SFTP / SMB / FTP / WebDAV adresi oluşturur, kaydeder ve açar.
 Popup {

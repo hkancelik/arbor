@@ -6,7 +6,7 @@ import subprocess
 
 HAS_GIT = shutil.which("git") is not None
 # İndirilmiş ya da arşivden çıkmış bir depo .git/config ve .git/hooks ile komut çalıştırabilir
-# (fsmonitor, kancalar, süzgeçler). Pusula git'i bunları devre dışı bırakarak ve dizini kilitlemeden çağırır.
+# (fsmonitor, kancalar, süzgeçler). Tether git'i bunları devre dışı bırakarak ve dizini kilitlemeden çağırır.
 SAFE = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
         "-c", "core.untrackedCache=false", "-c", "protocol.allow=never"]
 ENV = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_PAGER="cat",

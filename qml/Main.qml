@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtCore
-import Pusula
+import Tether
 
 ApplicationWindow {
     id: win
@@ -16,8 +16,8 @@ ApplicationWindow {
     minimumHeight: 440
     visible: true
     color: Theme.canvas
-    title: Picker.active ? (Picker.title || (Picker.mode === "open" ? "Dosya seç" : "Farklı kaydet")) + " — Pusula"
-                         : (cv ? cv.title : "") + " — Pusula"
+    title: Picker.active ? (Picker.title || (Picker.mode === "open" ? "Dosya seç" : "Farklı kaydet")) + " — Tether"
+                         : (cv ? cv.title : "") + " — Tether"
     font.pixelSize: Theme.fs
 
     Settings {
@@ -60,7 +60,7 @@ ApplicationWindow {
         }
     }
 
-    // Diğer uygulamaların "klasörde göster" istekleri ve ikinci `pusula` çağrıları
+    // Diğer uygulamaların "klasörde göster" istekleri ve ikinci `tether` çağrıları
     Connections {
         target: Bus
         function onRequested(mode, paths, token) {
@@ -134,7 +134,7 @@ ApplicationWindow {
         function onPasteConfirm(dest, paths, cut) {
             var names = paths.slice(0, 8).map(function (p) { return p }).join("\n") + (paths.length > 8 ? "\n… ve " + (paths.length - 8) + " öğe daha" : "")
             confirm.ask(paths.length + " öğe başka bir uygulamadan " + (cut ? "taşınsın mı?" : "buraya kopyalansın mı?"),
-                        "Pano Pusula dışından geldi. Şu öğeler " + (cut ? "bulundukları yerden alınıp " : "") + FileOps.baseName(dest) + " klasörüne " + (cut ? "taşınacak" : "kopyalanacak") + ":\n\n" + names,
+                        "Pano Tether dışından geldi. Şu öğeler " + (cut ? "bulundukları yerden alınıp " : "") + FileOps.baseName(dest) + " klasörüne " + (cut ? "taşınacak" : "kopyalanacak") + ":\n\n" + names,
                         cut ? "Taşı" : "Kopyala", function () { FileOps.pasteConfirmed(dest) }, true)
         }
         function onRevealed(dir, name) {
@@ -689,7 +689,7 @@ ApplicationWindow {
                 delegate: PMenuItem {
                     required property var modelData
                     text: modelData.label + (colorMenu.current === modelData.name ? "  ✓" : "")
-                    icon.name: "pusula-folder::" + modelData.hex
+                    icon.name: "tether-folder::" + modelData.hex
                     onTriggered: FileOps.setFolderColor(win.sel(), modelData.name)
                 }
                 onObjectAdded: (i, o) => colorMenu.insertItem(i + 2, o)

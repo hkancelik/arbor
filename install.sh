@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Pusula'yı kullanıcı dizinine kurar (root gerekmez).
+# Tether'ı kullanıcı dizinine kurar (root gerekmez).
 #   ./install.sh              kur
 #   ./install.sh --default    kur ve klasörler için varsayılan dosya yöneticisi yap
 #   ./install.sh --uninstall  kaldır (Dolphin'i yeniden varsayılan yapar)
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEST="${XDG_DATA_HOME:-$HOME/.local/share}/pusula"
+DEST="${XDG_DATA_HOME:-$HOME/.local/share}/tether"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 BIN="$HOME/.local/bin"
 DBUS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 DBUS_FILE="$DBUS_DIR/org.freedesktop.FileManager1.service"
-PORTAL_DBUS="$DBUS_DIR/org.freedesktop.impl.portal.desktop.pusula.service"
-PORTAL_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/xdg-desktop-portal/portals/pusula.portal"
+PORTAL_DBUS="$DBUS_DIR/org.freedesktop.impl.portal.desktop.tether.service"
+PORTAL_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/xdg-desktop-portal/portals/tether.portal"
 PORTAL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/kde-portals.conf"
 
 reload_dbus() {
@@ -20,13 +20,13 @@ reload_dbus() {
 }
 
 if [[ "${1:-}" == "--uninstall" ]]; then
-    rm -rf "$DEST" "$APPS/pusula.desktop" "$BIN/pusula" "$DBUS_FILE" "$PORTAL_DBUS" "$PORTAL_FILE" \
-        "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/pusula.svg"
-    if [[ -f "$PORTAL_CONF" ]] && grep -q "pusula" "$PORTAL_CONF"; then rm -f "$PORTAL_CONF"; fi
+    rm -rf "$DEST" "$APPS/tether.desktop" "$BIN/tether" "$DBUS_FILE" "$PORTAL_DBUS" "$PORTAL_FILE" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/tether.svg"
+    if [[ -f "$PORTAL_CONF" ]] && grep -q "tether" "$PORTAL_CONF"; then rm -f "$PORTAL_CONF"; fi
     reload_dbus
     systemctl --user restart xdg-desktop-portal.service 2>/dev/null || true
     xdg-mime default org.kde.dolphin.desktop inode/directory 2>/dev/null || true
-    echo "Pusula kaldırıldı."
+    echo "Tether kaldırıldı."
     exit 0
 fi
 
@@ -39,7 +39,7 @@ rm -rf "$DEST/icons"
 cp -r "$SRC/main.py" "$SRC/portal.py" "$SRC/backend" "$SRC/qml" "$SRC/icons" "$DEST/"
 ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 mkdir -p "$ICON_DIR"
-cp "$SRC/icons/pusula.svg" "$ICON_DIR/pusula.svg"
+cp "$SRC/icons/tether.svg" "$ICON_DIR/tether.svg"
 # eski bir simge önbelleği yeni simgeyi gölgelemesin
 HICOLOR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
 if [[ -f "$HICOLOR/icon-theme.cache" ]] && command -v gtk-update-icon-cache >/dev/null; then
@@ -47,49 +47,49 @@ if [[ -f "$HICOLOR/icon-theme.cache" ]] && command -v gtk-update-icon-cache >/de
 fi
 find "$DEST" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-cat > "$BIN/pusula" <<EOF
+cat > "$BIN/tether" <<EOF
 #!/usr/bin/env bash
 exec python3 "$DEST/main.py" "\$@"
 EOF
-chmod +x "$BIN/pusula"
+chmod +x "$BIN/tether"
 
-cat > "$APPS/pusula.desktop" <<EOF
+cat > "$APPS/tether.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Pusula
+Name=Tether
 GenericName=Dosya Yöneticisi
 Comment=Dosya ve klasörlere göz atın
-Exec=$BIN/pusula %U
-Icon=pusula
+Exec=$BIN/tether %U
+Icon=tether
 Terminal=false
 Categories=Qt;KDE;System;FileTools;FileManager;
 MimeType=inode/directory;
 Keywords=dosya;klasör;file;manager;explorer;
-StartupWMClass=pusula
+StartupWMClass=tether
 EOF
 
 update-desktop-database "$APPS" 2>/dev/null || true
 kbuildsycoca6 >/dev/null 2>&1 || true
 
 if [[ "${1:-}" == "--default" || -f "$DBUS_FILE" ]]; then
-    xdg-mime default pusula.desktop inode/directory 2>/dev/null
-    # "Klasörde göster" isteklerini (org.freedesktop.FileManager1) Pusula karşılasın
+    xdg-mime default tether.desktop inode/directory 2>/dev/null
+    # "Klasörde göster" isteklerini (org.freedesktop.FileManager1) Tether karşılasın
     mkdir -p "$DBUS_DIR"
-    printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s/pusula --dbus\n' "$BIN" > "$DBUS_FILE"
-    # adı şu an tutan Dolphin arka plan hizmetini durdur; bir sonraki istek Pusula'yı başlatır
+    printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s/tether --dbus\n' "$BIN" > "$DBUS_FILE"
+    # adı şu an tutan Dolphin arka plan hizmetini durdur; bir sonraki istek Tether'ı başlatır
     systemctl --user stop plasma-dolphin.service 2>/dev/null || true
 
     # Tarayıcıların "dosya seç / farklı kaydet" pencereleri (xdg-desktop-portal FileChooser)
-    printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.pusula\nExec=/usr/bin/python3 %s/portal.py\n' "$DEST" > "$PORTAL_DBUS"
+    printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.tether\nExec=/usr/bin/python3 %s/portal.py\n' "$DEST" > "$PORTAL_DBUS"
     mkdir -p "$(dirname "$PORTAL_FILE")" "$(dirname "$PORTAL_CONF")"
-    printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.pusula\nInterfaces=org.freedesktop.impl.portal.FileChooser\n' > "$PORTAL_FILE"
+    printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.tether\nInterfaces=org.freedesktop.impl.portal.FileChooser\n' > "$PORTAL_FILE"
     {
         echo "[preferred]"
         grep -v -E '^\[preferred\]|FileChooser' /usr/share/xdg-desktop-portal/kde-portals.conf 2>/dev/null || echo "default=kde"
-        echo "org.freedesktop.impl.portal.FileChooser=pusula;kde"
+        echo "org.freedesktop.impl.portal.FileChooser=tether;kde"
     } > "$PORTAL_CONF"
     reload_dbus
     systemctl --user restart xdg-desktop-portal.service 2>/dev/null || true
-    echo "Pusula artık klasörler ve 'klasörde göster' istekleri için varsayılan uygulama."
+    echo "Tether artık klasörler ve 'klasörde göster' istekleri için varsayılan uygulama."
 fi
-echo "Kuruldu: uygulama menüsünde 'Pusula' olarak ya da terminalde 'pusula' komutuyla açabilirsiniz."
+echo "Kuruldu: uygulama menüsünde 'Tether' olarak ya da terminalde 'tether' komutuyla açabilirsiniz."

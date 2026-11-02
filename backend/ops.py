@@ -354,7 +354,7 @@ class _Job(QThread):
     def _do_extract(self, out):
         archive = self.sources[0]
         dest = self.dest
-        tmp = tempfile.mkdtemp(prefix=".pusula-acilan-", dir=dest)
+        tmp = tempfile.mkdtemp(prefix=".tether-acilan-", dir=dest)
         try:
             low = archive.lower()
             if zipfile.is_zipfile(archive):
@@ -803,7 +803,7 @@ class FileOps(QObject):
         temps = []
         try:
             for i, (src, dst) in enumerate(moves):
-                tmp = os.path.join(os.path.dirname(src), f".pusula-ad-{os.getpid()}-{i}")
+                tmp = os.path.join(os.path.dirname(src), f".tether-ad-{os.getpid()}-{i}")
                 os.rename(src, tmp)
                 temps.append((tmp, src, dst))
             for tmp, _src, dst in temps:
@@ -982,7 +982,7 @@ class FileOps(QObject):
             elif t == "batch":
                 temps = []
                 for i, (cur, orig) in enumerate(rec["pairs"]):
-                    tmp = os.path.join(os.path.dirname(cur), f".pusula-ad-geri-{i}")
+                    tmp = os.path.join(os.path.dirname(cur), f".tether-ad-geri-{i}")
                     os.rename(cur, tmp)
                     temps.append((tmp, orig))
                 for tmp, orig in temps:

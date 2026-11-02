@@ -4,7 +4,7 @@
 
 İki bölüm: her dönüşüm türünün gerçekten çalıştığını gösteren duman testleri ve sızma testlerinde bulunan her
 açık için birer gerileme testi (bir değişiklik eski bir açığı sessizce geri açmasın). Gerekli araç kurulu
-değilse ilgili test atlanır. Örnek dosyalar geçici bir klasörde, Pusula'nın kendisiyle değil doğrudan
+değilse ilgili test atlanır. Örnek dosyalar geçici bir klasörde, Tether'ın kendisiyle değil doğrudan
 araçlarla üretilir.
 """
 import os
@@ -39,7 +39,7 @@ def conv(path, fmt, opts=None, dest=None, stop=lambda: False):
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp(prefix="pusula-test-")
+        self.dir = tempfile.mkdtemp(prefix="tether-test-")
         self.addCleanup(shutil.rmtree, self.dir, True)
         self._plan = F.plan
         self.addCleanup(setattr, F, "plan", self._plan)
@@ -257,7 +257,7 @@ class Security(Base):
         runtime = os.environ.get("XDG_RUNTIME_DIR")
         if not runtime or not os.path.isdir(runtime):
             self.skipTest("XDG_RUNTIME_DIR yok")
-        hidden = tempfile.mkdtemp(prefix="pusula-test-", dir=runtime)   # is_sensitive: oturum klasörü
+        hidden = tempfile.mkdtemp(prefix="tether-test-", dir=runtime)   # is_sensitive: oturum klasörü
         self.addCleanup(shutil.rmtree, hidden, True)
         with self.assertRaisesRegex(convert.ConvertError, "Gizli ya da ayar"):
             conv(self.text(), "pdf", dest=hidden)
@@ -271,7 +271,7 @@ class Security(Base):
 
 @unittest.skipUnless(available(), "bwrap yok")
 class CompromisedConverter(Base):
-    """Sandbox içindeki araç tamamen ele geçirilmiş olsa bile Pusula'nın aldığı şey sınırlı kalmalı."""
+    """Sandbox içindeki araç tamamen ele geçirilmiş olsa bile Tether'ın aldığı şey sınırlı kalmalı."""
 
     def setUp(self):
         super().setUp()
@@ -357,7 +357,7 @@ class Undo(unittest.TestCase):
         from PySide6.QtGui import QGuiApplication
         from backend.ops import FileOps
         app = QGuiApplication.instance() or QGuiApplication([])  # noqa: F841
-        d = tempfile.mkdtemp(prefix="pusula-test-")
+        d = tempfile.mkdtemp(prefix="tether-test-")
         self.addCleanup(shutil.rmtree, d, True)
         made = os.path.join(d, "x.pdf")
         open(made, "w").close()

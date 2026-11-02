@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // Üst çubuk: gezinme düğmeleri, ekmek kırıntısı + büyük klasör adı, arama, görünüm denetimleri.
 Rectangle {

@@ -1,5 +1,5 @@
 import QtQuick
-import Pusula
+import Tether
 
 // Etiket renkleri için üst üste binen küçük noktalar.
 Row {

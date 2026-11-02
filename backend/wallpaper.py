@@ -1,7 +1,7 @@
 """Resimleri Plasma duvar kâğıdı yapar: tüm masaüstleri, tek monitör ya da kilit ekranı.
 
 Masaüstü için plasmashell betik arayüzü (evaluateScript), kilit ekranı için kscreenlockerrc kullanılır.
-Resim önce ~/.local/share/wallpapers/pusula altına kopyalanır; özgün dosya silinse ya da taşınsa da
+Resim önce ~/.local/share/wallpapers/tether altına kopyalanır; özgün dosya silinse ya da taşınsa da
 duvar kâğıdı kaybolmaz. Önceki ayarlar saklanır, Ctrl+Z ile geri alınabilir.
 """
 import hashlib
@@ -16,7 +16,7 @@ from PySide6.QtGui import QGuiApplication
 
 from .util import is_regular, open_regular
 
-WALL_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "wallpapers", "pusula")
+WALL_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "wallpapers", "tether")
 FILL_MODES = {"crop": 2, "fit": 1, "stretch": 0, "center": 6, "tile": 3}
 
 

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // rclone ile bulut hesabı ekler: servis seçilir, oturum tarayıcıda açılır.
 Popup {
@@ -137,7 +137,7 @@ Popup {
                 wrapMode: Text.Wrap
                 text: Cloud.adding
                       ? "Tarayıcıda " + dlg.kindLabel + " oturum açma sayfası açıldı. Erişime izin verdiğinizde hesap bağlanacak."
-                      : "Oturum tarayıcınızda açılır; parolanız Pusula'ya gelmez. Dosyalar açıldıkça indirilir ve önbellekte tutulur."
+                      : "Oturum tarayıcınızda açılır; parolanız Tether'a gelmez. Dosyalar açıldıkça indirilir ve önbellekte tutulur."
                 font.pixelSize: Theme.fsSmall
                 color: Cloud.adding ? Theme.text : Theme.faint
             }

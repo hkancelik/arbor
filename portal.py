@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """xdg-desktop-portal FileChooser arka ucu: tarayıcı gibi uygulamaların "dosya seç / farklı kaydet"
-pencerelerini Pusula ile açar. Her istek için Pusula seçici modunda ayrı bir süreç olarak başlar,
+pencerelerini Tether ile açar. Her istek için Tether seçici modunda ayrı bir süreç olarak başlar,
 seçimi standart çıktıdan JSON olarak bildirir."""
 import json
 import os
@@ -13,7 +13,7 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
-BUS_NAME = "org.freedesktop.impl.portal.desktop.pusula"
+BUS_NAME = "org.freedesktop.impl.portal.desktop.tether"
 OBJ_PATH = "/org/freedesktop/portal/desktop"
 IFACE = "org.freedesktop.impl.portal.FileChooser"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -84,8 +84,8 @@ class FileChooser(dbus.service.Object):
             "currentFile": _bytes_path(options.get("current_file")),
             "files": [_bytes_path(f) for f in options.get("files", [])],
         }
-        env = dict(os.environ, PUSULA_STANDALONE="1")
-        log_dir = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "pusula")
+        env = dict(os.environ, TETHER_STANDALONE="1")
+        log_dir = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "tether")
         os.makedirs(log_dir, exist_ok=True)
         try:
             with open(os.path.join(log_dir, "secici.log"), "ab") as log:
@@ -117,9 +117,9 @@ class FileChooser(dbus.service.Object):
                     pass
             result = None
             for line in b"".join(chunks).decode("utf-8", errors="replace").splitlines():
-                if line.startswith("PUSULA_PICK "):
+                if line.startswith("TETHER_PICK "):
                     try:
-                        result = json.loads(line[len("PUSULA_PICK "):])
+                        result = json.loads(line[len("TETHER_PICK "):])
                     except ValueError:
                         result = None
             if not result or not result.get("uris"):

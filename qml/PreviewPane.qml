@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // Sağ panel: seçili öğenin önizlemesi ve ayrıntıları; seçim yoksa bulunulan klasör.
 Rectangle {

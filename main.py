@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pusula: KDE Plasma için dosya yöneticisi."""
+"""Tether: KDE Plasma için dosya yöneticisi."""
 import configparser
 import json
 import os
@@ -44,12 +44,12 @@ def _ensure_icon_theme():
 def build(argv):
     QQuickStyle.setStyle("Basic")
     app = QGuiApplication(argv)
-    app.setApplicationName("Pusula")
-    app.setOrganizationName("Pusula")
-    app.setApplicationDisplayName("Pusula")
-    app.setDesktopFileName("pusula")
+    app.setApplicationName("Tether")
+    app.setOrganizationName("Tether")
+    app.setApplicationDisplayName("Tether")
+    app.setDesktopFileName("tether")
     _ensure_icon_theme()
-    app.setWindowIcon(QIcon.fromTheme("pusula", QIcon(os.path.join(HERE, "icons", "pusula.svg"))))
+    app.setWindowIcon(QIcon.fromTheme("tether", QIcon(os.path.join(HERE, "icons", "tether.svg"))))
     signal.signal(signal.SIGINT, signal.SIG_DFL)
 
     pick_req = {}
@@ -62,21 +62,21 @@ def build(argv):
         argv = argv[:i] + argv[i + 2:]
     flags = {a for a in argv[1:] if a.startswith("--")}
     targets = [a for a in argv[1:] if not a.startswith("-")]
-    standalone = "--standalone" in flags or os.environ.get("PUSULA_STANDALONE") or pick_req
+    standalone = "--standalone" in flags or os.environ.get("TETHER_STANDALONE") or pick_req
     if not standalone and "--dbus" not in flags and forward_to_running([os.path.abspath(os.path.expanduser(t)) for t in targets]):
         sys.exit(0)
 
     ops, places, apps, tags = FileOps(), Places(), Apps(), Tags()
     ops.itemsChanged.connect(lambda _p: places.changed.emit())
-    qmlRegisterSingletonInstance(Tags, "Pusula", 1, 0, "Tags", tags)
+    qmlRegisterSingletonInstance(Tags, "Tether", 1, 0, "Tags", tags)
     wallpaper = Wallpaper(ops)
-    qmlRegisterSingletonInstance(Wallpaper, "Pusula", 1, 0, "Wallpaper", wallpaper)
+    qmlRegisterSingletonInstance(Wallpaper, "Tether", 1, 0, "Wallpaper", wallpaper)
     picker = Picker(pick_req)
-    qmlRegisterSingletonInstance(Picker, "Pusula", 1, 0, "Picker", picker)
+    qmlRegisterSingletonInstance(Picker, "Tether", 1, 0, "Picker", picker)
     if pick_req:
         targets = [picker.start_folder()]
     shell = Shell()
-    qmlRegisterSingletonInstance(Shell, "Pusula", 1, 0, "Shell", shell)
+    qmlRegisterSingletonInstance(Shell, "Tether", 1, 0, "Shell", shell)
     fm1 = FileManager1()
     if not standalone:
         register(fm1)
@@ -85,16 +85,16 @@ def build(argv):
         if token:
             os.environ["XDG_ACTIVATION_TOKEN"] = token
     fm1.requested.connect(_token)
-    qmlRegisterSingletonInstance(FileManager1, "Pusula", 1, 0, "Bus", fm1)
-    qmlRegisterSingletonInstance(FileOps, "Pusula", 1, 0, "FileOps", ops)
+    qmlRegisterSingletonInstance(FileManager1, "Tether", 1, 0, "Bus", fm1)
+    qmlRegisterSingletonInstance(FileOps, "Tether", 1, 0, "FileOps", ops)
     converter = Converter(ops)
-    qmlRegisterSingletonInstance(Converter, "Pusula", 1, 0, "Converter", converter)
-    qmlRegisterSingletonInstance(Places, "Pusula", 1, 0, "Places", places)
-    qmlRegisterSingletonInstance(Apps, "Pusula", 1, 0, "Apps", apps)
+    qmlRegisterSingletonInstance(Converter, "Tether", 1, 0, "Converter", converter)
+    qmlRegisterSingletonInstance(Places, "Tether", 1, 0, "Places", places)
+    qmlRegisterSingletonInstance(Apps, "Tether", 1, 0, "Apps", apps)
     cloud, plasma = Cloud(), Plasma()
-    qmlRegisterSingletonInstance(Cloud, "Pusula", 1, 0, "Cloud", cloud)
+    qmlRegisterSingletonInstance(Cloud, "Tether", 1, 0, "Cloud", cloud)
     app.aboutToQuit.connect(cloud.shutdown)
-    qmlRegisterSingletonInstance(Plasma, "Pusula", 1, 0, "Plasma", plasma)
+    qmlRegisterSingletonInstance(Plasma, "Tether", 1, 0, "Plasma", plasma)
 
     engine = QQmlApplicationEngine()
     engine.warnings.connect(lambda ws: [print(w.toString(), file=sys.stderr) for w in ws])
@@ -120,14 +120,14 @@ def build(argv):
 
 def main():
     app, engine = build(sys.argv)
-    shot = os.environ.get("PUSULA_SCREENSHOT")
+    shot = os.environ.get("TETHER_SCREENSHOT")
     if shot:
         win = engine.rootObjects()[0]
 
         def grab():
             win.grabWindow().save(shot)
             app.quit()
-        QTimer.singleShot(int(os.environ.get("PUSULA_SCREENSHOT_DELAY", "2500")), grab)
+        QTimer.singleShot(int(os.environ.get("TETHER_SCREENSHOT_DELAY", "2500")), grab)
 
     sys.exit(app.exec())
 

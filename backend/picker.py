@@ -1,4 +1,4 @@
-"""Seçici modu: Pusula portal üzerinden "dosya seç / kaydet" penceresi olarak açıldığında kullanılır."""
+"""Seçici modu: Tether portal üzerinden "dosya seç / kaydet" penceresi olarak açıldığında kullanılır."""
 import json
 import os
 import sys
@@ -10,7 +10,7 @@ from .util import HOME, is_sensitive
 
 def _safe_name(n):
     """Uygulamanın önerdiği dosya adından klasör kısmını atar: "../../.bashrc" gibi adlar seçilen klasörün
-    dışına yazdırmasın (portal, Pusula'nın döndürdüğü yola uygulamaya yazma izni verir)."""
+    dışına yazdırmasın (portal, Tether'ın döndürdüğü yola uygulamaya yazma izni verir)."""
     n = str(n or "").replace("\0", "").rsplit("/", 1)[-1].strip()
     return "" if n in ("", ".", "..") else n
 
@@ -72,7 +72,7 @@ class Picker(QObject):
             for i, f in enumerate(self._filters):
                 if isinstance(cur, (list, tuple)) and cur and f["name"] == cur[0]:
                     self._filter = i
-        self._s = QSettings("Pusula", "pusula")
+        self._s = QSettings("Tether", "tether")
 
     active = Property(bool, lambda s: bool(s._req), constant=True)
     mode = Property(str, lambda s: s._req.get("mode", ""), constant=True)
@@ -133,7 +133,7 @@ class Picker(QObject):
         self._s.sync()
         out = {"uris": [QUrl.fromLocalFile(p).toString() for p in paths],
                "filter": self._filter if self._filters else None}
-        sys.stdout.write("PUSULA_PICK " + json.dumps(out) + "\n")
+        sys.stdout.write("TETHER_PICK " + json.dumps(out) + "\n")
         sys.stdout.flush()
         QCoreApplication.quit()
 

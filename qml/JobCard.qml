@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Pusula
+import Tether
 
 // Süren bir iş için sağ altta ilerleme kartı. source: FileOps (kopyalama/taşıma/silme) ya da Converter (dönüştürme).
 Rectangle {
