@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Sağ panel: seçili öğenin önizlemesi ve ayrıntıları; seçim yoksa bulunulan klasör.
 Rectangle {

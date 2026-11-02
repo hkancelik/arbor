@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Resmi duvar kâğıdı yapma: monitörleri gerçek yerleşimiyle gösterir, her birine ve kilit ekranına
 // nasıl görüneceğini önizletir. Monitörlere ve kilit ekranına tıklayarak hedef seçilir.

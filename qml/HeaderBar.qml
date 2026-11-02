@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Üst çubuk: gezinme düğmeleri, ekmek kırıntısı + büyük klasör adı, arama, görünüm denetimleri.
 Rectangle {

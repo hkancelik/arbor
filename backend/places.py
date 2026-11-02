@@ -47,7 +47,7 @@ class Places(QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._s = QSettings("Tether", "tether")
+        self._s = QSettings("Arbor", "arbor")
         self._pinned = self._load("pinned")
         self._recent = self._load("recent")
         try:

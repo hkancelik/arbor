@@ -1,6 +1,6 @@
-"""org.freedesktop.FileManager1: diğer uygulamaların "klasörde göster" isteklerini Tether'a getirir.
+"""org.freedesktop.FileManager1: diğer uygulamaların "klasörde göster" isteklerini Arbor'a getirir.
 
-Aynı nesne io.github.tether adıyla da yayınlanır; ikinci bir `tether yol` çağrısı yeni pencere
+Aynı nesne io.github.arbor adıyla da yayınlanır; ikinci bir `arbor yol` çağrısı yeni pencere
 açmak yerine isteği çalışan örneğe iletir.
 """
 import os
@@ -9,7 +9,7 @@ from PySide6.QtCore import ClassInfo, QObject, QUrl, Signal, Slot
 from PySide6.QtDBus import QDBusConnection, QDBusInterface
 
 FM1_NAME = "org.freedesktop.FileManager1"
-OWN_NAME = "io.github.tether"
+OWN_NAME = "io.github.arbor"
 OBJ_PATH = "/org/freedesktop/FileManager1"
 
 
@@ -48,7 +48,7 @@ class FileManager1(QObject):
 
 
 def forward_to_running(paths):
-    """Çalışan bir Tether varsa klasörleri ona gönderir; başarılıysa True."""
+    """Çalışan bir Arbor varsa klasörleri ona gönderir; başarılıysa True."""
     bus = QDBusConnection.sessionBus()
     if not bus.isConnected():
         return False

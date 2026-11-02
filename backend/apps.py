@@ -88,7 +88,7 @@ def _digest(path):
 
 def _approved():
     try:
-        t = json.loads(QSettings("Tether", "tether").value(TRUST_KEY, "{}"))
+        t = json.loads(QSettings("Arbor", "arbor").value(TRUST_KEY, "{}"))
     except (TypeError, ValueError):
         return {}
     return t if isinstance(t, dict) else {}
@@ -105,7 +105,7 @@ def remember_trusted(path):
     t[real] = digest
     for old in list(t)[:-MAX_TRUSTED]:
         del t[old]
-    QSettings("Tether", "tether").setValue(TRUST_KEY, json.dumps(t, ensure_ascii=False))
+    QSettings("Arbor", "arbor").setValue(TRUST_KEY, json.dumps(t, ensure_ascii=False))
 
 
 def is_trusted_desktop(path):

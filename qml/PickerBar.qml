@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Seçici modunda alt çubuk: dosya adı (kaydetme), dosya türü süzgeci, onay ve iptal.
 Rectangle {

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Bir sekmenin içeriği: model, geçmiş, ızgara/liste görünümü, seçim, sürükle-bırak, yerinde adlandırma.
 FocusScope {

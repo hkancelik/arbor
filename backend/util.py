@@ -11,12 +11,12 @@ AYLAR_UZUN = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
               "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
 HOME = os.path.expanduser("~")
-# Tether'ın kendi çöp simgesi (simge sağlayıcısı dosya yollarını da kabul eder)
+# Arbor'un kendi çöp simgesi (simge sağlayıcısı dosya yollarını da kabul eder)
 TRASH_ICON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qml", "icons", "trash-line.svg")
 TRASH_FILES = os.path.join(
     os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share")), "Trash", "files")
 # rclone bulut hesaplarının bağlandığı yer
-CLOUD_ROOT = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "tether-cloud")
+CLOUD_ROOT = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "arbor-cloud")
 
 
 def is_sensitive(path):
@@ -161,7 +161,7 @@ for _loc, _kind, _label in _SPECIALS:
 
 
 def special_icon(path):
-    """Klasör simgesi adı: Tether'ın çizgi klasörü, türüne göre işaret, varsa kullanıcının rengi."""
+    """Klasör simgesi adı: Arbor'un çizgi klasörü, türüne göre işaret, varsa kullanıcının rengi."""
     from .foldericons import COLORS, PREFIX, folder_color, folder_glyph
     if path == TRASH_FILES:
         return TRASH_ICON + "|user-trash"

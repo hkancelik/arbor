@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Ctrl+K: klasörlere atla, komut çalıştır, yol yaz. Bulanık eşleşme kullanır.
 Popup {

@@ -1,5 +1,5 @@
 import QtQuick
-import Tether
+import Arbor
 
 // Etiket renkleri için üst üste binen küçük noktalar.
 Row {

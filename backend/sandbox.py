@@ -89,7 +89,7 @@ class Decoder:
             self._proc = None
 
     def _write(self, data):
-        """Çözücü takılırsa boru dolar; yazma da zaman aşımına uğramalı, yoksa Tether sonsuza dek bekler."""
+        """Çözücü takılırsa boru dolar; yazma da zaman aşımına uğramalı, yoksa Arbor sonsuza dek bekler."""
         fd = self._proc.stdin.fileno()
         view = memoryview(data)
         while view:
@@ -169,7 +169,7 @@ def run_tool(argv_for, path, out_name, timeout=15):
     if not available():
         return None
     ext = os.path.splitext(path)[1][:10]
-    with tempfile.TemporaryDirectory(prefix="tether-cikti-") as outdir:
+    with tempfile.TemporaryDirectory(prefix="arbor-cikti-") as outdir:
         inner_in, inner_out = "/in/girdi" + ext, "/out"
         cmd = _base_args() + ["--ro-bind", path, inner_in, "--bind", outdir, inner_out,
                               "--chdir", "/tmp"] + argv_for(inner_in, inner_out)

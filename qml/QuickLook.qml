@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Boşluk tuşu: seçili dosyaya büyük hızlı bakış; oklarla önceki/sonraki.
 Popup {

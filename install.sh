@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Tether'ı kullanıcı dizinine kurar (root gerekmez).
+# Arbor'u kullanıcı dizinine kurar (root gerekmez).
 #   ./install.sh              kur
 #   ./install.sh --default    kur ve klasörler için varsayılan dosya yöneticisi yap
 #   ./install.sh --uninstall  kaldır (Dolphin'i yeniden varsayılan yapar)
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEST="${XDG_DATA_HOME:-$HOME/.local/share}/tether"
+DEST="${XDG_DATA_HOME:-$HOME/.local/share}/arbor"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 BIN="$HOME/.local/bin"
 DBUS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 DBUS_FILE="$DBUS_DIR/org.freedesktop.FileManager1.service"
-PORTAL_DBUS="$DBUS_DIR/org.freedesktop.impl.portal.desktop.tether.service"
-PORTAL_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/xdg-desktop-portal/portals/tether.portal"
+PORTAL_DBUS="$DBUS_DIR/org.freedesktop.impl.portal.desktop.arbor.service"
+PORTAL_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/xdg-desktop-portal/portals/arbor.portal"
 PORTAL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/kde-portals.conf"
 
 reload_dbus() {
@@ -20,13 +20,13 @@ reload_dbus() {
 }
 
 if [[ "${1:-}" == "--uninstall" ]]; then
-    rm -rf "$DEST" "$APPS/tether.desktop" "$BIN/tether" "$DBUS_FILE" "$PORTAL_DBUS" "$PORTAL_FILE" \
-        "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/tether.svg"
-    if [[ -f "$PORTAL_CONF" ]] && grep -q "tether" "$PORTAL_CONF"; then rm -f "$PORTAL_CONF"; fi
+    rm -rf "$DEST" "$APPS/arbor.desktop" "$BIN/arbor" "$DBUS_FILE" "$PORTAL_DBUS" "$PORTAL_FILE" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}"/icons/hicolor/*/apps/arbor.png
+    if [[ -f "$PORTAL_CONF" ]] && grep -q "arbor" "$PORTAL_CONF"; then rm -f "$PORTAL_CONF"; fi
     reload_dbus
     systemctl --user restart xdg-desktop-portal.service 2>/dev/null || true
     xdg-mime default org.kde.dolphin.desktop inode/directory 2>/dev/null || true
-    echo "Tether kaldırıldı."
+    echo "Arbor kaldırıldı."
     exit 0
 fi
 
@@ -37,9 +37,11 @@ mkdir -p "$DEST" "$APPS" "$BIN"
 rm -rf "$DEST/backend" "$DEST/qml"
 rm -rf "$DEST/icons"
 cp -r "$SRC/main.py" "$SRC/portal.py" "$SRC/backend" "$SRC/qml" "$SRC/icons" "$DEST/"
-ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
-mkdir -p "$ICON_DIR"
-cp "$SRC/icons/tether.svg" "$ICON_DIR/tether.svg"
+for size in 512 256 128 64 48 32; do
+    ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/${size}x${size}/apps"
+    mkdir -p "$ICON_DIR"
+    cp "$SRC/icons/arbor-$size.png" "$ICON_DIR/arbor.png"
+done
 # eski bir simge önbelleği yeni simgeyi gölgelemesin
 HICOLOR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
 if [[ -f "$HICOLOR/icon-theme.cache" ]] && command -v gtk-update-icon-cache >/dev/null; then
@@ -47,49 +49,49 @@ if [[ -f "$HICOLOR/icon-theme.cache" ]] && command -v gtk-update-icon-cache >/de
 fi
 find "$DEST" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-cat > "$BIN/tether" <<EOF
+cat > "$BIN/arbor" <<EOF
 #!/usr/bin/env bash
 exec python3 "$DEST/main.py" "\$@"
 EOF
-chmod +x "$BIN/tether"
+chmod +x "$BIN/arbor"
 
-cat > "$APPS/tether.desktop" <<EOF
+cat > "$APPS/arbor.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Tether
+Name=Arbor
 GenericName=Dosya Yöneticisi
 Comment=Dosya ve klasörlere göz atın
-Exec=$BIN/tether %U
-Icon=tether
+Exec=$BIN/arbor %U
+Icon=arbor
 Terminal=false
 Categories=Qt;KDE;System;FileTools;FileManager;
 MimeType=inode/directory;
 Keywords=dosya;klasör;file;manager;explorer;
-StartupWMClass=tether
+StartupWMClass=arbor
 EOF
 
 update-desktop-database "$APPS" 2>/dev/null || true
 kbuildsycoca6 >/dev/null 2>&1 || true
 
 if [[ "${1:-}" == "--default" || -f "$DBUS_FILE" ]]; then
-    xdg-mime default tether.desktop inode/directory 2>/dev/null
-    # "Klasörde göster" isteklerini (org.freedesktop.FileManager1) Tether karşılasın
+    xdg-mime default arbor.desktop inode/directory 2>/dev/null
+    # "Klasörde göster" isteklerini (org.freedesktop.FileManager1) Arbor karşılasın
     mkdir -p "$DBUS_DIR"
-    printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s/tether --dbus\n' "$BIN" > "$DBUS_FILE"
-    # adı şu an tutan Dolphin arka plan hizmetini durdur; bir sonraki istek Tether'ı başlatır
+    printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s/arbor --dbus\n' "$BIN" > "$DBUS_FILE"
+    # adı şu an tutan Dolphin arka plan hizmetini durdur; bir sonraki istek Arbor'u başlatır
     systemctl --user stop plasma-dolphin.service 2>/dev/null || true
 
     # Tarayıcıların "dosya seç / farklı kaydet" pencereleri (xdg-desktop-portal FileChooser)
-    printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.tether\nExec=/usr/bin/python3 %s/portal.py\n' "$DEST" > "$PORTAL_DBUS"
+    printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.arbor\nExec=/usr/bin/python3 %s/portal.py\n' "$DEST" > "$PORTAL_DBUS"
     mkdir -p "$(dirname "$PORTAL_FILE")" "$(dirname "$PORTAL_CONF")"
-    printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.tether\nInterfaces=org.freedesktop.impl.portal.FileChooser\n' > "$PORTAL_FILE"
+    printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.arbor\nInterfaces=org.freedesktop.impl.portal.FileChooser\n' > "$PORTAL_FILE"
     {
         echo "[preferred]"
         grep -v -E '^\[preferred\]|FileChooser' /usr/share/xdg-desktop-portal/kde-portals.conf 2>/dev/null || echo "default=kde"
-        echo "org.freedesktop.impl.portal.FileChooser=tether;kde"
+        echo "org.freedesktop.impl.portal.FileChooser=arbor;kde"
     } > "$PORTAL_CONF"
     reload_dbus
     systemctl --user restart xdg-desktop-portal.service 2>/dev/null || true
-    echo "Tether artık klasörler ve 'klasörde göster' istekleri için varsayılan uygulama."
+    echo "Arbor artık klasörler ve 'klasörde göster' istekleri için varsayılan uygulama."
 fi
-echo "Kuruldu: uygulama menüsünde 'Tether' olarak ya da terminalde 'tether' komutuyla açabilirsiniz."
+echo "Kuruldu: uygulama menüsünde 'Arbor' olarak ya da terminalde 'arbor' komutuyla açabilirsiniz."

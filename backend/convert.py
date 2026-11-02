@@ -4,7 +4,7 @@ Dönüştürücüler (LibreOffice, ImageMagick, ffmpeg, poppler, Ghostscript) ka
 geçmişte kötü niyetli dosyalarla kod çalıştırmaya varan açıklar çıkmıştır. Hepsi sandbox.py'deki bwrap
 yalıtımıyla çalışır: ağ yoktur, ev klasörü ve D-Bus görünmez. Araç girdi dosyasını önceden açılmış bir
 tanıtıcı üzerinden salt okunur görür (adı ve yolu araca hiç ulaşmaz, denetimden sonra dosya değiştirilemez);
-yazabildiği tek yer boş bir çıktı klasörüdür. Tether oradan yalnızca beklediği adlı, sıradan dosyaları alır.
+yazabildiği tek yer boş bir çıktı klasörüdür. Arbor oradan yalnızca beklediği adlı, sıradan dosyaları alır.
 
 Hangi biçimin hangi komutla üretileceği convert_formats.py'dedir; bu dosya yalnızca güvenlik katmanıdır.
 """
@@ -140,9 +140,9 @@ def _open_dest(dest, src_dir):
 # ---- iş klasörü ----
 def _work_root():
     base = os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache")
-    root = os.path.join(base, "tether", "donusum")
+    root = os.path.join(base, "arbor", "donusum")
     os.makedirs(root, mode=0o700, exist_ok=True)
-    # çöken ya da öldürülen bir Tether'dan kalan iş klasörleri diskte birikmesin
+    # çöken ya da öldürülen bir Arbor'dan kalan iş klasörleri diskte birikmesin
     now = time.time()
     try:
         with os.scandir(root) as it:
@@ -307,7 +307,7 @@ def _run(argv, fds, media, work, outdir, out_limit, should_stop, on_progress, mo
                     continue
                 read_total += len(chunk)
                 if read_total > _STREAM_CAP:
-                    # ffmpeg'in ilerleme satırları dakikada birkaç KB'tır; sel, Tether'ın kendisini yorar
+                    # ffmpeg'in ilerleme satırları dakikada birkaç KB'tır; sel, Arbor'un kendisini yorar
                     raise ConvertError("Dönüştürücü anlamsız miktarda çıktı üretti, durduruldu")
                 if streams[f] == "err":
                     err_tail = (err_tail + chunk)[-4096:]

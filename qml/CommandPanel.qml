@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // F4: bulunulan klasörde komut çalıştıran alt panel. `cd` klasör görünümünü de değiştirir.
 Rectangle {

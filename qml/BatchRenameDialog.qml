@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Birden çok öğeyi kalıpla ya da bul-değiştir ile, canlı önizlemeyle yeniden adlandırır.
 Popup {

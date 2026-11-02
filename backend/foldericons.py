@@ -1,6 +1,6 @@
-"""Tether'ın çizgi klasör simgeleri, klasör renkleri ve resim klasörü önizlemeleri.
+"""Arbor'un çizgi klasör simgeleri, klasör renkleri ve resim klasörü önizlemeleri.
 
-Simge adları "tether-folder:<tür>:<renk>" biçimindedir; renk boşsa ince çizgi, doluysa o renkte
+Simge adları "arbor-folder:<tür>:<renk>" biçimindedir; renk boşsa ince çizgi, doluysa o renkte
 yumuşak dolgulu klasör çizilir. Renkler Dolphin'in yaptığı gibi klasördeki .directory dosyasında
 Icon=folder-<renk> olarak saklanır.
 """
@@ -13,9 +13,9 @@ from PySide6.QtSvg import QSvgRenderer
 
 from .util import open_regular
 
-PREFIX = "tether-folder:"
+PREFIX = "arbor-folder:"
 
-# Dolphin/Breeze klasör rengi adları → Tether paleti
+# Dolphin/Breeze klasör rengi adları → Arbor paleti
 COLORS = {
     "red": "#E5534B", "orange": "#E8913A", "yellow": "#D9B53B", "green": "#4FB477",
     "cyan": "#3FA7C9", "blue": "#5B7FE6", "violet": "#9B6BDA", "magenta": "#D466A6",
@@ -89,7 +89,7 @@ def render_svg(svg, size):
 
 
 def parse_name(name):
-    """'tether-folder:pictures:#E3B341' → ('pictures', '#E3B341')"""
+    """'arbor-folder:pictures:#E3B341' → ('pictures', '#E3B341')"""
     parts = name[len(PREFIX):].split(":")
     return (parts[0] if parts else ""), (parts[1] if len(parts) > 1 else "")
 
@@ -152,7 +152,7 @@ _GLYPH_CACHE = {}
 
 
 def folder_glyph(path):
-    """Klasördeki .directory dosyasında TetherGlyph=<ad> ile seçilen iç işaret (örn. code)."""
+    """Klasördeki .directory dosyasında ArborGlyph=<ad> ile seçilen iç işaret (örn. code)."""
     f = os.path.join(path, ".directory")
     try:
         mtime = os.stat(f).st_mtime
@@ -165,7 +165,7 @@ def folder_glyph(path):
     try:
         with open_regular(f, "r", encoding="utf-8", errors="ignore") as fh:
             for line in fh:
-                if line.startswith("TetherGlyph="):
+                if line.startswith("ArborGlyph="):
                     name = line[12:].strip()
                     if name in GLYPHS:
                         glyph = name

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Bulut yapılandırma parolası: kilidi açar ya da yeni parola belirler.
 Popup {
@@ -66,8 +66,8 @@ Popup {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: dlg.mode === "set"
-                  ? "Hesapların erişim anahtarları bu parolayla şifrelenir. Parola yalnızca bir bulut hesabına girerken sorulur ve Tether kapanınca bağlantılar kesilir. Parolayı unutursanız hesapları yeniden eklemeniz gerekir."
-                  : "Bulut hesaplarınız parolayla korunuyor. Tether kapanana kadar yeniden sorulmaz."
+                  ? "Hesapların erişim anahtarları bu parolayla şifrelenir. Parola yalnızca bir bulut hesabına girerken sorulur ve Arbor kapanınca bağlantılar kesilir. Parolayı unutursanız hesapları yeniden eklemeniz gerekir."
+                  : "Bulut hesaplarınız parolayla korunuyor. Arbor kapanana kadar yeniden sorulmaz."
             font.pixelSize: Theme.fsSmall
             color: Theme.faint
         }

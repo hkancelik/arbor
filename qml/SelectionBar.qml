@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Tether
+import Arbor
 
 // Seçim varken görünümün altında yüzen eylem çubuğu: sık kullanılan işlemler tek tıkla.
 Item {
