@@ -715,16 +715,23 @@ ApplicationWindow {
         PMenuItem { action: aOpen }
         PMenu {
             id: openWithMenu
+            objectName: "openWithMenu"
+            z: 100
             title: qsTr("Birlikte aç")
             property var apps: []
-            function load(paths) { apps = paths.length > 0 && !FileOps.isDir(paths[0]) ? Apps.appsFor(paths[0]) : [] }
+            property var targetPaths: []
+            onClosed: if (quick.opened && quick.contentItem) quick.contentItem.forceActiveFocus()
+            function load(paths) {
+                targetPaths = paths
+                apps = paths.length > 0 && !FileOps.isDir(paths[0]) ? Apps.appsFor(paths[0]) : []
+            }
             Instantiator {
                 model: openWithMenu.apps
                 delegate: PMenuItem {
                     required property var modelData
                     text: modelData.name + (modelData.isDefault ? qsTr("  (varsayılan)") : "")
                     icon.name: modelData.icon + "|application-x-executable"
-                    onTriggered: Apps.launch(modelData.id, win.sel())
+                    onTriggered: Apps.launch(modelData.id, openWithMenu.targetPaths.length ? openWithMenu.targetPaths : win.sel())
                 }
                 onObjectAdded: (i, o) => openWithMenu.insertItem(i, o)
                 onObjectRemoved: (i, o) => openWithMenu.removeItem(o)
@@ -1017,7 +1024,14 @@ ApplicationWindow {
         z: 50
     }
     CommandPalette { id: palette; view: win.cv; actions: win.paletteActions }
-    QuickLook { id: quick; view: win.cv }
+    QuickLook {
+        id: quick
+        backdrop: contentRoot
+        view: win.cv
+        onOpenWith: (paths, anchor) => { openWithMenu.load(paths); openWithMenu.popup(anchor, 0, anchor.height + 4) }
+        onRowChanged: if (openWithMenu.opened) openWithMenu.close()
+        onClosed: if (openWithMenu.opened) openWithMenu.close()
+    }
     ConfirmDialog { id: confirm }
     KeysHelp { id: keysHelp }
     SettingsDialog { id: settingsDialog; ui: prefs; currentPath: win.cv ? win.cv.path : "" }

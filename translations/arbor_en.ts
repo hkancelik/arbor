@@ -4118,32 +4118,32 @@ Location: %3</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="718"/>
+        <location filename="qml/Main.qml" line="720"/>
         <source>Birlikte aç</source>
         <translation>Open with</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="725"/>
+        <location filename="qml/Main.qml" line="732"/>
         <source>  (varsayılan)</source>
         <translation>  (default)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="738"/>
+        <location filename="qml/Main.qml" line="745"/>
         <source>Bu klasöre yapıştır</source>
         <translation>Paste into this folder</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="750"/>
+        <location filename="qml/Main.qml" line="757"/>
         <source>Konum ekle…</source>
         <translation>Add location…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="756"/>
+        <location filename="qml/Main.qml" line="763"/>
         <source>Çekim tarihini düzelt…</source>
         <translation>Fix date taken…</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/Main.qml" line="760"/>
+        <location filename="qml/Main.qml" line="767"/>
         <source>%n fotoğrafın çekim tarihi</source>
         <translation>
             <numerusform>Date taken of %n photo</numerusform>
@@ -4151,167 +4151,167 @@ Location: %3</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="760"/>
+        <location filename="qml/Main.qml" line="767"/>
         <source>Fotoğrafın çekim tarihi</source>
         <translation>Date taken of the photo</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="761"/>
+        <location filename="qml/Main.qml" line="768"/>
         <source>05.11.2026 14:30  ya da  +2 saat, -1 gün</source>
         <translation>05.11.2026 14:30  or  +2 hours, -1 day</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="761"/>
+        <location filename="qml/Main.qml" line="768"/>
         <source>Uygula</source>
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="766"/>
+        <location filename="qml/Main.qml" line="773"/>
         <source>Duvar kâğıdı yap</source>
         <translation>Set as wallpaper</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="768"/>
+        <location filename="qml/Main.qml" line="775"/>
         <source>Tüm masaüstleri</source>
         <translation>All desktops</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="773"/>
+        <location filename="qml/Main.qml" line="780"/>
         <source>Yalnızca %1</source>
         <translation>Only %1</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="773"/>
+        <location filename="qml/Main.qml" line="780"/>
         <source> (birincil)</source>
         <translation> (primary)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="781"/>
+        <location filename="qml/Main.qml" line="788"/>
         <source>Kilit ekranı</source>
         <translation>Lock screen</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="782"/>
+        <location filename="qml/Main.qml" line="789"/>
         <source>Masaüstü ve kilit ekranı</source>
         <translation>Desktop and lock screen</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="784"/>
+        <location filename="qml/Main.qml" line="791"/>
         <source>Ayrıntılı…</source>
         <translation>Details…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="788"/>
+        <location filename="qml/Main.qml" line="795"/>
         <source>Dönüştür</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="809"/>
+        <location filename="qml/Main.qml" line="816"/>
         <source>Ayarlarla dönüştür…</source>
         <translation>Convert with settings…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="816"/>
+        <location filename="qml/Main.qml" line="823"/>
         <source>Sıkıştır</source>
         <translation>Compress</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="818"/>
+        <location filename="qml/Main.qml" line="825"/>
         <source>ZIP (her yerde açılır)</source>
         <translation>ZIP (opens everywhere)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="820"/>
+        <location filename="qml/Main.qml" line="827"/>
         <source>tar.zst (hızlı, küçük)</source>
         <translation>tar.zst (fast, small)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="821"/>
+        <location filename="qml/Main.qml" line="828"/>
         <source>tar.xz (en küçük)</source>
         <translation>tar.xz (smallest)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="825"/>
+        <location filename="qml/Main.qml" line="832"/>
         <source>Etiketler</source>
         <translation>Tags</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="842"/>
+        <location filename="qml/Main.qml" line="849"/>
         <source>Yeni etiket…</source>
         <translation>New tag…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="846"/>
+        <location filename="qml/Main.qml" line="853"/>
         <source>Yeni etiket</source>
         <translation>New tag</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="846"/>
+        <location filename="qml/Main.qml" line="853"/>
         <source>Örneğin: Önemli, Fatura, Okunacak</source>
         <translation>For example: Important, Invoice, To read</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="846"/>
+        <location filename="qml/Main.qml" line="853"/>
         <source>Etiketle</source>
         <translation>Tag</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="852"/>
+        <location filename="qml/Main.qml" line="859"/>
         <source>Klasör rengi</source>
         <translation>Folder colour</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="856"/>
+        <location filename="qml/Main.qml" line="863"/>
         <source>Varsayılan (çizgi)</source>
         <translation>Default (line)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="875"/>
+        <location filename="qml/Main.qml" line="882"/>
         <source>Terminalde aç</source>
         <translation>Open in terminal</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="879"/>
+        <location filename="qml/Main.qml" line="886"/>
         <source>Telefona gönder</source>
         <translation>Send to phone</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="885"/>
+        <location filename="qml/Main.qml" line="892"/>
         <source>  (erişilemiyor)</source>
         <translation>  (unreachable)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="939"/>
+        <location filename="qml/Main.qml" line="946"/>
         <source>Konumsuz fotoğrafları seç</source>
         <translation>Select photos without a location</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="959"/>
+        <location filename="qml/Main.qml" line="966"/>
         <source>Ad</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="960"/>
+        <location filename="qml/Main.qml" line="967"/>
         <source>Değiştirilme tarihi</source>
         <translation>Date modified</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="961"/>
+        <location filename="qml/Main.qml" line="968"/>
         <source>Boyut</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="962"/>
+        <location filename="qml/Main.qml" line="969"/>
         <source>Tür</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="965"/>
+        <location filename="qml/Main.qml" line="972"/>
         <source>Artan sırada</source>
         <translation>Ascending</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="965"/>
+        <location filename="qml/Main.qml" line="972"/>
         <source>Azalan sırada</source>
         <translation>Descending</translation>
     </message>
@@ -4612,17 +4612,22 @@ Location: %3</translation>
 <context>
     <name>QuickLook</name>
     <message>
-        <location filename="qml/QuickLook.qml" line="142"/>
+        <location filename="qml/QuickLook.qml" line="236"/>
+        <source>Birlikte aç</source>
+        <translation>Open with</translation>
+    </message>
+    <message>
+        <location filename="qml/QuickLook.qml" line="240"/>
         <source>Aç</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="qml/QuickLook.qml" line="143"/>
+        <location filename="qml/QuickLook.qml" line="246"/>
         <source>Kapat</source>
         <translation>Close</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/QuickLook.qml" line="273"/>
+        <location filename="qml/QuickLook.qml" line="422"/>
         <source>%n öğe</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -4630,7 +4635,7 @@ Location: %3</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/QuickLook.qml" line="273"/>
+        <location filename="qml/QuickLook.qml" line="422"/>
         <source>Bu dosya türü için önizleme yok</source>
         <translation>No preview for this file type</translation>
     </message>

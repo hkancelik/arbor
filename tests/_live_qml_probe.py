@@ -17,7 +17,7 @@ scenario, target = sys.argv[1], sys.argv[2]
 sys.argv = ["main.py", "--standalone", target]
 
 import main  # noqa: E402
-from PySide6.QtCore import QPoint, QTimer  # noqa: E402
+from PySide6.QtCore import QPoint, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QColor, QImage  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtQml import QQmlExpression  # noqa: E402
@@ -544,7 +544,156 @@ def sen_jobcard_convert(later, done):
     later(600, check)
 
 
-SCENARIOS = {"liquid": sen_liquid, "jobcard": sen_jobcard, "jobcard_delete": sen_jobcard_delete, "jobcard_convert": sen_jobcard_convert, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+_FIND_QL = ("(function f(o) { if (!o) return null;"
+            " if (o.objectName === 'quickLook' || (typeof o.showRow === 'function' && typeof o.goPage === 'function')) return o;"
+            " var d = o.data || []; for (var i = 0; i < d.length; i++) { var r = f(d[i]); if (r) return r }"
+            " return null })(contentItem.Window.window)")
+
+
+def sen_quicklook(later, done):
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    ql = _FIND_QL
+    out["photoDir"] = photo_dir
+    ev("Config.setReduceMotion(false)")
+    defer("%s.go(%s)" % (fv, json.dumps(photo_dir)))
+
+    def select_first():
+        defer("%s.model.select(0, 0)" % fv)
+        later(200, open_ql)
+
+    def open_ql():
+        ev("Qt.callLater(function () {"
+           " var spy = Qt.createQmlObject('import QtQuick; Item { id: spyRoot; objectName: \"qlOpenWithSpy\";"
+           " property var calls: []; Connections { id: conn; ignoreUnknownSignals: true;"
+           " function onOpenWith(p, a) { spyRoot.calls = spyRoot.calls.concat([p]) } }"
+           " function bind(t) { conn.target = t } }', contentItem, %s);"
+           " spy.bind(%s);"
+           " })" % (_QML_URL, ql))
+        defer("(%s).toggle()" % ql)
+        later(1600, inspect_open)
+
+    def inspect_open():
+        ci = "(%s).contentItem" % ql
+        scrim = "%s(%s, 'blurScrim')" % (_FIND, ci)
+        icon = "%s(%s, 'qlIcon')" % (_FIND, ci)
+        strip = "%s(%s, 'qlStrip')" % (_FIND, ci)
+        prev_b = "%s(%s, 'qlPrev')" % (_FIND, ci)
+        next_b = "%s(%s, 'qlNext')" % (_FIND, ci)
+        ow_b = "%s(%s, 'qlOpenWith')" % (_FIND, ci)
+        spy = "%s(contentItem, 'qlOpenWithSpy')" % _FIND
+
+        out["hasBlurScrim"] = ev("!!(%s)" % scrim)
+        out["scrimHasBackdrop"] = ev("!!(%s && (%s).backdrop)" % (scrim, scrim))
+        out["scrimBlurEnabled"] = ev(
+            "(function (s) { if (!s) return false; var ok = false;"
+            " (function f(it) { if (it.blurEnabled === true) ok = true;"
+            " var c = it.children || []; for (var i = 0; i < c.length; i++) f(c[i]) })(s);"
+            " return ok })(%s)" % scrim
+        )
+        out["iconHasThumb"] = ev("!!(%s && (%s).hasThumb)" % (icon, icon))
+        out["fallbackVisible"] = ev(
+            "(function (root) { var fb = %s(root, 'qlFallback');"
+            " return fb ? fb.visible : true })(%s)" % (_FIND, ci)
+        )
+        out["stripCount"] = ev("(%s) ? (%s).count : -1" % (strip, strip))
+        out["stripCurrentIndex"] = ev("(%s) ? (%s).currentIndex : -1" % (strip, strip))
+
+        strip_items = evj(
+            "(function (s) { if (!s || !s.contentItem) return []; var r = [];"
+            " var c = s.contentItem.children || [];"
+            " for (var i = 0; i < c.length; i++) {"
+            "   var it = c[i]; if (it.index === undefined) continue;"
+            "   var ring = %s(it, 'qlStripRing');"
+            "   r.push({idx: it.index, y: it.y, op: it.opacity, ring: ring ? ring.visible : false});"
+            " }"
+            " r.sort(function (a, b) { return a.idx - b.idx });"
+            " return r })(%s)" % (_FIND, strip)
+        ) or []
+        out["stripItems"] = strip_items
+
+        # openWith tıklaması (row 0 = p0.png)
+        ev("if (%s) (%s).clicked()" % (ow_b, ow_b))
+        out["openWithCalls"] = evj("(%s) ? (%s).calls : []" % (spy, spy))
+        ev("(function () { var m = %s(contentItem.Window.window, 'openWithMenu'); if (m && m.opened) m.close() })()" % _FIND_DATA)
+        ev("if ((%s).contentItem) (%s).contentItem.forceActiveFocus()" % (ql, ql))
+
+        out["prevEnabledAt0"] = ev("(%s) ? (%s).enabled : null" % (prev_b, prev_b))
+        out["nextEnabledAt0"] = ev("(%s) ? (%s).enabled : null" % (next_b, next_b))
+        ev("if (%s) (%s).clicked()" % (next_b, next_b))
+        out["rowAfterNext"] = ev("(%s).row" % ql)
+
+        # son öğeye git (row 2)
+        ev("(%s).showRow(2)" % ql)
+        out["nextEnabledAtLast"] = ev("(%s) ? (%s).enabled : null" % (next_b, next_b))
+        ev("(%s).showRow(99)" % ql)
+        out["rowAfter99"] = ev("(%s).row" % ql)
+
+        # klavye kısayolları: row 0'a dön -> Sağ ok -> Esc -> tekrar aç -> Boşluk
+        ev("(%s).showRow(0)" % ql)
+        QTest.keyClick(root, Qt.Key_Right)
+        out["rowAfterKeyRight"] = ev("(%s).row" % ql)
+        QTest.keyClick(root, Qt.Key_Escape)
+        later(250, after_esc)
+
+    def after_esc():
+        out["openedAfterEsc"] = ev("(%s).opened" % ql)
+        defer("(%s).toggle()" % ql)
+        later(300, after_reopen)
+
+    def after_reopen():
+        out["openedReopen"] = ev("(%s).opened" % ql)
+        QTest.keyClick(root, Qt.Key_Space)
+        later(250, after_space)
+
+    def after_space():
+        out["openedAfterSpace"] = ev("(%s).opened" % ql)
+        max_dur = (
+            "(function (q) { if (!q || !q.enter) return -1; var m = 0;"
+            " (function f(o) { if (!o) return; if (typeof o.duration === 'number' && o.duration > m) m = o.duration;"
+            " var a = o.animations || []; for (var i = 0; i < a.length; i++) f(a[i]);"
+            " var d = o.data || []; for (var j = 0; j < d.length; j++) f(d[j]); })(q.enter);"
+            " return m })(%s)" % ql
+        )
+        ev("Config.setReduceMotion(false)")
+        out["enterNormalMaxDur"] = ev(max_dur)
+        ev("Config.setReduceMotion(true)")
+        out["enterReducedMaxDur"] = ev(max_dur)
+        ev("Config.setReduceMotion(false)")
+        done()
+
+    later(500, select_first)
+
+
+def sen_quicklook_large(later, done):
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    ql = _FIND_QL
+    ev("Config.setReduceMotion(true)")
+
+    def pick():
+        defer("%s.model.select(0, 0)" % fv)
+        later(200, open_ql)
+
+    def open_ql():
+        defer("(%s).toggle()" % ql)
+        later(400, read)
+
+    def read():
+        ci = "(%s).contentItem" % ql
+        strip = "%s(%s, 'qlStrip')" % (_FIND, ci)
+        out["stripCount"] = ev("(%s) ? (%s).count : -1" % (strip, strip))
+        out["stripDelegates"] = ev(
+            "(function (s) { if (!s || !s.contentItem) return -1; var n = 0;"
+            " var c = s.contentItem.children || [];"
+            " for (var i = 0; i < c.length; i++) if (c[i].index !== undefined) n++;"
+            " return n })(%s)" % strip
+        )
+        ev("Config.setReduceMotion(false)")
+        done()
+
+    later(500, pick)
+
+
+SCENARIOS = {"liquid": sen_liquid, "jobcard": sen_jobcard, "jobcard_delete": sen_jobcard_delete, "jobcard_convert": sen_jobcard_convert, "quicklook": sen_quicklook, "quicklook_large": sen_quicklook_large, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
 
@@ -560,6 +709,9 @@ elif scenario == "enter":
 elif scenario == "livecount":
     for i in range(600):
         os.makedirs(os.path.join(target, "k%03d" % i))
+elif scenario == "quicklook_large":
+    for i in range(600):
+        open(os.path.join(target, "d%03d.txt" % i), "w").write("merhaba")
 
 app, engine = main.build(sys.argv)
 root = engine.rootObjects()[0]

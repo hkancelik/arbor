@@ -113,5 +113,71 @@ class JobCardTests(unittest.TestCase):
         self.assertTrue(c["hasTarget0"])
 
 
+class QuickLookTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = run_probe("quicklook")
+        cls.out_large = run_probe("quicklook_large")
+
+    def test_quicklook_scrim_blur(self):
+        o = self.out
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        self.assertTrue(o["hasBlurScrim"])
+        self.assertTrue(o["scrimHasBackdrop"])
+        self.assertTrue(o["scrimBlurEnabled"])
+
+    def test_quicklook_real_thumb(self):
+        o = self.out
+        self.assertTrue(o["iconHasThumb"])
+        self.assertFalse(o["fallbackVisible"])
+
+    def test_quicklook_strip(self):
+        o = self.out
+        self.assertEqual(o["stripCount"], 3)
+        self.assertEqual(o["stripCurrentIndex"], 0)
+        items = o["stripItems"]
+        self.assertEqual(len(items), 3)
+        self.assertTrue(items[0]["ring"])
+        self.assertFalse(items[1]["ring"])
+        self.assertEqual(items[0]["y"], items[1]["y"] - 2)
+
+    def test_quicklook_nav(self):
+        o = self.out
+        self.assertIs(o["prevEnabledAt0"], False)
+        self.assertIs(o["nextEnabledAt0"], True)
+        self.assertEqual(o["rowAfterNext"], 1)
+
+    def test_quicklook_edges(self):
+        o = self.out
+        self.assertIs(o["nextEnabledAtLast"], False)
+        self.assertEqual(o["rowAfter99"], 2)
+
+    def test_quicklook_open_with(self):
+        o = self.out
+        self.assertEqual(o["openWithCalls"], [[o["photoDir"] + "/p0.png"]])
+
+    def test_quicklook_keys_unchanged(self):
+        o = self.out
+        self.assertEqual(o["rowAfterKeyRight"], 1)
+        self.assertFalse(o["openedAfterEsc"])
+        self.assertTrue(o["openedReopen"])
+        self.assertFalse(o["openedAfterSpace"])
+
+    def test_quicklook_reduce_motion(self):
+        o = self.out
+        self.assertGreater(o["enterNormalMaxDur"], 120)
+        self.assertGreaterEqual(o["enterReducedMaxDur"], 0)
+        self.assertLessEqual(o["enterReducedMaxDur"], 120)
+
+    def test_quicklook_strip_large(self):
+        o = self.out_large
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        self.assertEqual(o["stripCount"], 600)
+        self.assertGreater(o["stripDelegates"], 0)
+        self.assertLess(o["stripDelegates"], 60)
+
+
 if __name__ == "__main__":
     unittest.main()

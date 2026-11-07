@@ -1,3 +1,4 @@
 singleton Theme 1.0 Theme.qml
 LiquidBar 1.0 LiquidBar.qml
 DiskCapsule 1.0 DiskCapsule.qml
+BlurScrim 1.0 BlurScrim.qml
