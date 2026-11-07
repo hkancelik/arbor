@@ -117,6 +117,9 @@ class LiveThemeTests(unittest.TestCase):
         sources = out["sources"]
         self.assertTrue(any(s.startswith("image://icon/arbor-folder:") for s in sources), sources)
         self.assertTrue(any(s.startswith("image://icon/arbor-file:") for s in sources), sources)
+        # sembolik bağ rozeti: URL değil, gerçek dosya yolu (Theme.icon sağlayıcıya düz yol verir)
+        self.assertTrue(os.path.isfile(out["linkIcon"]), out["linkIcon"])
+        self.assertTrue(out["linkIcon"].endswith("qml/icons/link-arrow.svg"))
 
     def test_trash_icon_uses_line_color(self):
         # Arbor'un çöp simgesi sabit mavi değil, iki temada da temanın çizgi rengi

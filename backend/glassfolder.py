@@ -326,6 +326,23 @@ def _etch(size, glyph):
                 f'<g stroke="#fff" stroke-opacity="0.72">{g}</g></g>', size)
 
 
+# bu boy ve altında kazıma okunmaz: işaret büyük ve açık çizilir. Kenar çubuğu 16–20 px simgeyi 2× (32–40 px)
+# ister; sağlayıcı yalnız istenen boyu bilir, bu yüzden sınır 2× boya göre
+TINY = 40
+
+
+def _bold_mark(size, glyph):
+    """Küçük boy işareti (kenar çubuğu, liste): ön kapağın çoğunu kaplayan, beyaz %90, kalın çizgili, gölgesiz
+    işaret. Çizgi çerçevede 14 birim: 16 px'te ~1.1, 36 px'te ~2.5 piksel (yarıya küçültülünce ~1.25)."""
+    g = GLYPHS.get(glyph, "")
+    if not g:
+        return None
+    k = 3.3  # 64'lük kutu → kapağın ortasında ~100 birimlik işaret, alt kenara taşmadan
+    return _svg(f'<g transform="translate(100 113) scale({k}) translate(-32 -37.5)" fill="none" '
+                f'stroke-linecap="round" stroke-linejoin="round" stroke-width="{14 / k:.2f}">'
+                f'<g stroke="#fff" stroke-opacity="0.9">{g}</g></g>', size)
+
+
 def render(size, theme, glyph="", color="", content=EMPTY, layer="all"):
     """size × size cam klasör. layer: "all", "back" (gölge+gövde+cep+içerik) ya da "front"
     (kapakla sınırlı bulanık kopya + cam + işaret, saydam zemin üstünde)."""
@@ -353,7 +370,7 @@ def render(size, theme, glyph="", color="", content=EMPTY, layer="all"):
             behind = blur(behind, 5 * s)
         _over(out, masked(behind, _mask(COVER, size)))
         _over(out, _glass(size, m))
-        mark = _etch(size, glyph)
+        mark = _bold_mark(size, glyph) if size <= TINY else _etch(size, glyph)
         if mark is not None:
             _over(out, mark)
     return out

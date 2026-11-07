@@ -338,6 +338,7 @@ def sen_icons(later, done):
 
     def read():
         out["sources"] = evj(collect)
+        out["linkIcon"] = ev("FileOps.linkIcon")
         done()
     later(800, read)
 

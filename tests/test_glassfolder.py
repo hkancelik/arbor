@@ -64,6 +64,25 @@ class GlassFolderTests(unittest.TestCase):
         self.assertNotEqual(plain.pixelColor(100, 150), home.pixelColor(100, 150))
         self.assertTrue(foldericons.GLYPHS["trash"])
 
+    def test_tiny_glyph_is_bold_and_bright(self):
+        # R6: küçük boyda kazınmış işaret okunmaz; büyük ve açık (beyaz ~%90) çizilir. Her temada,
+        # işaretli ve işaretsiz çizim birkaç pikselde ayrışmalı ve ayrışan piksellerin çoğu parlak olmalı
+        # 36: kenar çubuğunun 18 px simgesi 2× istenir
+        for theme, n in (("grafit", 16), ("sut", 16), ("renk", 16), ("grafit", 36)):
+            plain = glassfolder.render(n, theme)
+            home = glassfolder.render(n, theme, glyph="music")
+            changed = bright = 0
+            for y in range(n):
+                for x in range(n):
+                    a, b = plain.pixelColor(x, y), home.pixelColor(x, y)
+                    if _dist(a, b) > 60:
+                        changed += 1
+                        if min(b.red(), b.green(), b.blue()) >= 200:
+                            bright += 1
+            self.assertGreaterEqual(changed, 6, (theme, n))
+            # kazıma (%72 beyaz, ince) 36 px'te yalnız ~3 parlak piksel verir; kalın işaret çok daha fazla
+            self.assertGreaterEqual(bright, n * n // 50, (theme, n))
+
     def test_small_size_renders(self):
         img = glassfolder.render(22, "sut", content=glassfolder.Content("photo", []))
         self.assertFalse(img.isNull()); self.assertEqual(img.width(), 22)

@@ -81,14 +81,19 @@ def is_thumbable(mime, size):
 _EXT_OK = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+_-")
 
 
-def file_icon(mt, name, mime=None):
+def file_icon(mt, name, mime=None, label=None):
     """Dosya simgesi adı: Arbor'un dosya nesnesi ("arbor-file:<mime>:<UZANTI>"), ardından sistem adları yedek.
-    Uzantı tür etiketi olur; adresi bozabilecek karakter taşıyorsa (":", "|", "#"…) etiketsiz kalır."""
+    Uzantı tür etiketi olur (label verilirse o); adresi bozabilecek karakter taşıyorsa (":", "|", "#"…) etiketsiz kalır."""
     from .fileicons import PREFIX
-    ext = os.path.splitext(name)[1][1:].upper()
+    ext = label if label is not None else os.path.splitext(name)[1][1:].upper()
     if not set(ext) <= _EXT_OK:
         ext = ""
     return f"{PREFIX}{mime or mt.name()}:{ext}|{mt.iconName()}|{mt.genericIconName()}|text-x-generic"
+
+
+def desktop_file_icon(mt, name):
+    """Uygulama kısayolu: çalıştırılabilir bir şey, Arbor'un cam kutusu (paket ailesi); "DESKTOP" hapa sığmaz → "APP"."""
+    return file_icon(mt, name, "application/x-executable", "APP")
 
 
 class Entry:
@@ -108,8 +113,7 @@ def _fill_type(e, mdb):
     e.icon = file_icon(mt, e.name)
     e.thumb = is_thumbable(e.mime, e.size) and e.reg
     if e.mime == "application/x-desktop" and e.reg:
-        # kısayol çalıştırılabilir bir şey: Arbor'un cam kutusu (paket ailesi)
-        e.icon = file_icon(mt, e.name, "application/x-executable")
+        e.icon = desktop_file_icon(mt, e.name)
         # güvenilmeyen kısayol kendi adını ve simgesini taşıyamaz: "Fatura.pdf" kılığına girmesin
         d = desktop_entry(path) if is_trusted_desktop(path) else None
         if not d:

@@ -540,7 +540,7 @@ FocusScope {
                         anchors.centerIn: parent
                         width: 12; height: 12
                         sourceSize: Qt.size(24, 24)
-                        source: Theme.icon(Qt.resolvedUrl("icons/link-arrow.svg").toString().replace(/^file:\/\//, ""))
+                        source: Theme.icon(FileOps.linkIcon)
                     }
                 }
 

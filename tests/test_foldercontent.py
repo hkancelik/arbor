@@ -172,7 +172,6 @@ class ProviderTests(unittest.TestCase):
             design._theme = old
 
 
-
 class FileProviderTests(unittest.TestCase):
     """image://icon/arbor-file:… ve image://fileprev/…: Arbor'un dosya nesneleri."""
 
@@ -228,6 +227,19 @@ class FileProviderTests(unittest.TestCase):
         os.rename(os.path.join(self.d, "cover.png"), os.path.join(self.d, "cover.jpg"))
         img = self._prev(p, "audio/flac:FLAC")
         self.assertEqual(img.width(), 256)
+
+    def test_cover_lookup_cached_per_folder_mtime(self):
+        # büyük müzik klasörü: her ses dosyası için klasör yeniden taranmaz; kapak eklenince yeniden bakılır
+        from unittest import mock
+        real = os.scandir
+        with mock.patch.object(foldercontent.os, "scandir", side_effect=real) as scan:
+            for _ in range(5):
+                self.assertEqual(foldercontent.cached_cover(self.d), "")
+            self.assertEqual(scan.call_count, 1)
+        _png(os.path.join(self.d, "cover.jpg"))
+        st = os.stat(self.d)
+        os.utime(self.d, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))  # aynı saniyede de değişsin
+        self.assertEqual(foldercontent.cached_cover(self.d), os.path.join(self.d, "cover.jpg"))
 
 
 def fileicons_plain(fam, label):

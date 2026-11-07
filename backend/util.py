@@ -14,6 +14,8 @@ AYLAR_UZUN = [tr_noop("Ocak"), tr_noop("Şubat"), tr_noop("Mart"), tr_noop("Nisa
 HOME = os.path.expanduser("~")
 # Arbor'un kendi çöp simgesi (simge sağlayıcısı dosya yollarını da kabul eder)
 TRASH_ICON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qml", "icons", "trash-line.svg")
+# sembolik bağ rozeti (Arbor'un çizgi simgesi; QML'e FileOps.linkIcon ile dosya yolu olarak verilir)
+LINK_ICON = os.path.join(os.path.dirname(TRASH_ICON), "link-arrow.svg")
 TRASH_FILES = os.path.join(
     os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share")), "Trash", "files")
 # rclone bulut hesaplarının bağlandığı yer

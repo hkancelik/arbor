@@ -209,7 +209,7 @@ class FilePreviewProvider(QQuickImageProvider):
         super().__init__(QQuickImageProvider.ImageType.Image)
 
     def requestImage(self, id_, size, requested):
-        from .foldercontent import _thumb, find_cover
+        from .foldercontent import _thumb, cached_cover
         enc, _, rest = id_.partition("?")
         path = QUrl.fromPercentEncoding(enc.encode())
         # "&" sonrası (mtime@sürüm) yalnızca önbellek anahtarı: yok sayılır
@@ -218,7 +218,7 @@ class FilePreviewProvider(QQuickImageProvider):
         if fam in ("code", "archive", "package"):  # bu nesneler küçük resim taşımaz
             return _none()
         if fam == "audio":
-            cover = find_cover(os.path.dirname(path))
+            cover = cached_cover(os.path.dirname(path))
             thumb = _thumb(cover) if cover else None
         else:
             thumb = _thumb(path)

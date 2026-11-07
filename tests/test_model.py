@@ -132,6 +132,20 @@ class LazyTypeTests(TempDirCase):
         self.assertIn("arbor-file:", e.icon)
         self.assertNotEqual(e.icon.split("|")[0], "application-x-executable")
         self.assertTrue(e.icon.startswith("arbor-file:"), e.icon)
+        # "DESKTOP" hapa sığmaz ("DESKT…"): kısayol etiketi "APP"
+        self.assertTrue(e.icon.startswith("arbor-file:application/x-executable:APP|"), e.icon)
+
+    def test_trusted_desktop_own_icon_first(self):
+        """Güvenilir kısayol kendi simgesini gösterir; yoksa (temada bulunmazsa) Arbor'un nesnesi gelir."""
+        from unittest import mock
+        p = os.path.join(self.tmp, "y.desktop")
+        with open(p, "w") as fh:
+            fh.write("[Desktop Entry]\nType=Application\nName=Ornek\nExec=true\nIcon=firefox\n")
+        with mock.patch.object(M, "is_trusted_desktop", return_value=True):
+            e = M.build_entry(p, "y.desktop", QMimeDatabase())
+        names = e.icon.split("|")
+        self.assertEqual(names[0], "firefox")
+        self.assertTrue(names[1].startswith("arbor-file:"), e.icon)
 
     def test_roles_resolve_on_read(self):
         make_files(self.tmp, 40)

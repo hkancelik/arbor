@@ -12,9 +12,12 @@ Item {
     property real mtime: 0
     property int size: 64
     property bool isDir: false
+    // düz küçük resim (medya galerisi): nesneye yerleştirilmeden, en-boy oranı korunarak; nesne yalnız yedek
+    property bool plain: false
     readonly property bool hasFolderPreview: folderPrev.status === Image.Ready && folderPrev.implicitWidth > 1
     readonly property bool hasFilePreview: filePrev.status === Image.Ready && filePrev.implicitWidth > 1
-    readonly property bool hasThumb: hasFilePreview || hasFolderPreview
+    readonly property bool hasPlainThumb: plainThumb.status === Image.Ready
+    readonly property bool hasThumb: hasFilePreview || hasFolderPreview || hasPlainThumb
     // dosya nesnesinin "<mime>:<UZANTI>" kısmı ("arbor-file:" adı yoksa boş)
     readonly property string fileSpec: {
         var m = /(?:^|\|)arbor-file:([^|]*)/.exec(root.iconName)
@@ -67,13 +70,29 @@ Item {
         asynchronous: true
         cache: true
         sourceSize: Qt.size(256, 256)
-        source: !root.isDir && root.path && root.fileSpec !== ""
+        source: !root.plain && !root.isDir && root.path && root.fileSpec !== ""
                 && (root.thumbable || root.fileSpec.indexOf("audio/") === 0)
                 ? "image://fileprev/" + encodeURIComponent(root.path) + "?"
                   + encodeURIComponent(root.labeled ? root.fileSpec : root.fileSpec.replace(/:[^:]*$/, ":"))
                   + "&" + Math.floor(root.mtime) + "@" + Theme.rev
                 : ""
         opacity: root.hasFilePreview ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
+    }
+
+    // düz kip: freedesktop küçük resmi olduğu gibi (medya galerisi)
+    Image {
+        id: plainThumb
+        anchors.centerIn: parent
+        width: root.size
+        height: root.size
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        cache: true
+        sourceSize: Qt.size(256, 256)
+        source: root.plain && root.thumbable && root.path
+                ? "image://thumb/" + encodeURIComponent(root.path) + "?" + Math.floor(root.mtime) : ""
+        opacity: root.hasPlainThumb ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
 }

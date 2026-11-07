@@ -16,7 +16,7 @@ from PySide6.QtCore import (QFile, QMimeData, QMimeDatabase, QObject, QProcess, 
                             QThread, QUrl, Property, Signal, Slot)
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 
-from .util import (HOME, is_regular, is_sensitive, open_regular, TRASH_FILES, display_name, fmt_size, fmt_time_long, natural_key,
+from .util import (HOME, LINK_ICON, is_regular, is_sensitive, open_regular, TRASH_FILES, display_name, fmt_size, fmt_time_long, natural_key,
                    remote_root, special_icon, unique_path)
 from . import i18n
 from .i18n import tr, tr_dyn, tr_noop, trn
@@ -585,6 +585,8 @@ class FileOps(QObject):
 
     # ---- durum ----
     busy = Property(bool, lambda s: s._job is not None, notify=busyChanged)
+    # Arbor'un kendi simgelerinin dosya yolları (Theme.icon'a verilir; URL değil, düz yol)
+    linkIcon = Property(str, lambda s: LINK_ICON, constant=True)
     progress = Property(float, lambda s: s._progress, notify=progressChanged)
     progressLabel = Property(str, lambda s: s._label, notify=progressChanged)
 
@@ -1482,11 +1484,11 @@ class FileOps(QObject):
             mt = self._mdb.mimeTypeForFile(path)
             d["kind"] = mt.comment()
             d["mime"] = mt.name()
-            from .model import file_icon, is_thumbable
+            from .model import desktop_file_icon, file_icon, is_thumbable
             d["icon"] = file_icon(mt, os.path.basename(path))
             if mt.name() == "application/x-desktop":
                 from .apps import desktop_entry, is_trusted_desktop
-                d["icon"] = file_icon(mt, os.path.basename(path), "application/x-executable")
+                d["icon"] = desktop_file_icon(mt, os.path.basename(path))
                 de = desktop_entry(path)
                 if de and not is_trusted_desktop(path):
                     d["kind"] = tr("Güvenilmeyen uygulama kısayolu")

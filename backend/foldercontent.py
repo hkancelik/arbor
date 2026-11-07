@@ -1,4 +1,5 @@
 """Klasör içeriği: cam klasörün arkasında görünecek fotoğraf, albüm kapağı ya da belge kâğıtları."""
+import functools
 import os
 
 from .glassfolder import Content, EMPTY
@@ -18,6 +19,21 @@ def find_cover(dir_path):
         if name in found:
             return found[name]
     return ""
+
+
+@functools.lru_cache(maxsize=256)
+def _cover_at(dir_path, mtime_ns):
+    return find_cover(dir_path)
+
+
+def cached_cover(dir_path):
+    """find_cover, klasörün değişme zamanına göre önbellekli: büyük bir müzik klasöründe her ses dosyası için
+    klasör yeniden taranmaz; kapak eklenip silinince klasörün mtime'ı değişir ve yeniden bakılır."""
+    try:
+        mtime = os.stat(dir_path).st_mtime_ns
+    except OSError:
+        return ""
+    return _cover_at(dir_path, mtime)
 
 
 def _thumb(path):
