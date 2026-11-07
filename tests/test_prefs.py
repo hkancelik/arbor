@@ -37,6 +37,37 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(self.c.dateFormat, "relative")
         self.assertEqual(self.c.terminalFont, 13)
 
+    def test_design_defaults(self):
+        self.assertEqual(self.c.theme, "grafit")
+        self.assertEqual(self.c.glassColor, "arbor")
+        self.assertTrue(self.c.showFolderContents)
+        self.assertEqual(self.c.transparency, "normal")
+        self.assertTrue(self.c.windowGlow)
+        self.assertFalse(self.c.reduceMotion)
+
+    def test_design_invalid_values_fall_back(self):
+        self.c.setTheme("blue"); self.c.setGlassColor("pink"); self.c.setTransparency("max")
+        self.assertEqual((self.c.theme, self.c.glassColor, self.c.transparency), ("grafit", "arbor", "normal"))
+        from PySide6.QtCore import QSettings
+        s = QSettings("Arbor", "arbor"); s.setValue("prefs/theme", "neon"); s.setValue("prefs/glassColor", 42); s.sync()
+        c2 = Config()
+        self.assertEqual((c2.theme, c2.glassColor), ("grafit", "arbor"))
+
+    def test_design_persists_and_resets(self):
+        self.c.setTheme("renk"); self.c.setGlassColor("orange"); self.c.setReduceMotion(True)
+        c2 = Config()
+        self.assertEqual((c2.theme, c2.glassColor, c2.reduceMotion), ("renk", "orange", True))
+        self.c.reset()
+        self.assertEqual((Config().theme, Config().glassColor, Config().reduceMotion), ("grafit", "arbor", False))
+
+    def test_accent_resolution(self):
+        from backend.prefs import resolve_accent
+        self.assertEqual(resolve_accent("grafit", "plasma", "#3DAEE9"), "#F2F2F4")
+        self.assertEqual(resolve_accent("sut", "orange", "#3DAEE9"), "#18181A")
+        self.assertEqual(resolve_accent("renk", "arbor", "#3DAEE9"), "#5FAE52")
+        self.assertEqual(resolve_accent("renk", "plasma", "#3daee9"), "#3DAEE9")
+        self.assertEqual(resolve_accent("renk", "orange", "#3DAEE9"), "#E8913A")
+
     def test_invalid_values_ignored(self):
         self.c.setStartupMode("bogus")
         self.c.setDateFormat("bogus")

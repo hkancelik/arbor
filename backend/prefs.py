@@ -1,4 +1,4 @@
-"""Ayarlar penceresinin tuttuğu tercihler (açılış klasörü, onay soruları, tarih biçimi, terminal).
+"""Ayarlar penceresinin tuttuğu tercihler (açılış klasörü, onay soruları, tarih biçimi, terminal, tasarım tercihleri).
 
 Görünüm tercihleri (simge boyutu, sıralama, gizli dosyalar…) QML'deki `prefs` Settings nesnesinde durur;
 burada yalnızca arka uçta da gereken ya da başka yerde saklanamayan tercihler bulunur. Güvenlik uyarıları
@@ -9,11 +9,33 @@ import os
 from PySide6.QtCore import QObject, QSettings, Property, Signal, Slot
 
 from . import i18n
+from .foldericons import COLORS
 from .util import DATE_FORMATS, date_format, set_date_format
 
 STARTUP_MODES = ("last", "home", "custom")
 TRASH_OVERFLOW = ("warn", "delete")
 FONT_MIN, FONT_MAX = 8, 32
+
+THEMES = ("grafit", "sut", "renk")
+TRANSPARENCY = ("low", "normal", "high")
+ARBOR_GREEN = "#5FAE52"
+GLASS_COLORS = ("plasma", "arbor") + tuple(COLORS)
+# Grafit ve Süt'te vurgu nötr: sistemin mavisi sızmasın
+_NEUTRAL_ACCENT = {"grafit": "#F2F2F4", "sut": "#18181A"}
+
+
+def resolve_accent(theme, glass, system_accent):
+    """Temaya ve cam rengine göre vurgu: yalnızca Renkli cam'da cam rengi etkilidir. Hep büyük harfli #RRGGBB."""
+    if theme in _NEUTRAL_ACCENT:
+        return _NEUTRAL_ACCENT[theme]
+    if glass == "plasma":
+        return system_accent.upper()
+    return COLORS.get(glass, ARBOR_GREEN).upper()
+
+
+def _system_accent():
+    # GEÇİCİ: Task 2 bunu design.system_accent() ile değiştirecek
+    return "#3DAEE9"
 
 
 class Config(QObject):
@@ -53,6 +75,13 @@ class Config(QObject):
     dateFormat = Property(str, lambda self: date_format(), notify=changed)
     language = Property(str, lambda self: i18n.saved_language(), notify=languageChanged)
     terminalFont = Property(int, lambda self: self._font(), notify=changed)
+    theme = Property(str, lambda self: self._str("theme", "grafit", THEMES), notify=changed)
+    glassColor = Property(str, lambda self: self._str("glassColor", "arbor", GLASS_COLORS), notify=changed)
+    showFolderContents = Property(bool, lambda self: self._bool("showFolderContents", True), notify=changed)
+    transparency = Property(str, lambda self: self._str("transparency", "normal", TRANSPARENCY), notify=changed)
+    windowGlow = Property(bool, lambda self: self._bool("windowGlow", True), notify=changed)
+    reduceMotion = Property(bool, lambda self: self._bool("reduceMotion", False), notify=changed)
+    accentColor = Property(str, lambda self: resolve_accent(self.theme, self.glassColor, _system_accent()), notify=changed)
 
     def _font(self):
         try:
@@ -114,6 +143,33 @@ class Config(QObject):
     @Slot(int)
     def setTerminalFont(self, px):
         self._set("terminalFont", max(FONT_MIN, min(FONT_MAX, int(px))))
+
+    @Slot(str)
+    def setTheme(self, name):
+        if name in THEMES:
+            self._set("theme", name)
+
+    @Slot(str)
+    def setGlassColor(self, name):
+        if name in GLASS_COLORS:
+            self._set("glassColor", name)
+
+    @Slot(bool)
+    def setShowFolderContents(self, on):
+        self._set("showFolderContents", bool(on))
+
+    @Slot(str)
+    def setTransparency(self, name):
+        if name in TRANSPARENCY:
+            self._set("transparency", name)
+
+    @Slot(bool)
+    def setWindowGlow(self, on):
+        self._set("windowGlow", bool(on))
+
+    @Slot(bool)
+    def setReduceMotion(self, on):
+        self._set("reduceMotion", bool(on))
 
     @Slot(str, result=str)
     def startFolder(self, last):
