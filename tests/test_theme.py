@@ -32,6 +32,7 @@ def run_probe(scenario):
     assert r.returncode == 0, r.stderr
     out = json.loads(r.stdout.strip().splitlines()[-1])
     out["qmlErrors"] = [ln for ln in r.stderr.splitlines() if _QML_ERR.search(ln)]
+    out["stderr"] = r.stderr
     return out
 
 
@@ -83,6 +84,34 @@ class ThemeTests(unittest.TestCase):
             for key, c in self.out["themes"][name]["all"].items():
                 r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
                 self.assertFalse(b - max(r, g) > 40, "%s.%s mavi: %s" % (name, key, c))
+
+
+
+class GlassPanelTests(unittest.TestCase):
+    def assertNoGlassWarnings(self, out):
+        self.assertEqual(out["qmlErrors"], [])
+        bad = [ln for ln in out["stderr"].splitlines() if re.search(r"GlassPanel|ShaderEffectSource|MultiEffect|recursive", ln)]
+        self.assertEqual(bad, [])
+
+    def test_glass_panel_with_backdrop(self):
+        out = run_probe("glass")
+        self.assertEqual(out["errors"], [])
+        self.assertTrue(out["hasBlur"])
+        self.assertEqual(out["radius"], 16)
+        self.assertNoGlassWarnings(out)
+
+    def test_glass_panel_inside_backdrop_falls_back(self):
+        # backdrop panelin atasıysa yakalama kendini içerir: bulanıklık kapanmalı (GPU'da kapanışta çöküyordu)
+        out = run_probe("glass_ancestor")
+        self.assertEqual(out["errors"], [])
+        self.assertFalse(out["hasBlur"])
+        self.assertNoGlassWarnings(out)
+
+    def test_glass_panel_without_backdrop(self):
+        out = run_probe("glass_no_backdrop")
+        self.assertEqual(out["errors"], [])
+        self.assertFalse(out["hasBlur"])
+        self.assertNoGlassWarnings(out)
 
 
 if __name__ == "__main__":

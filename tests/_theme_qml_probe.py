@@ -79,8 +79,37 @@ def sen_tokens(later, done):
     done()
 
 
+# Qt.createQmlObject'e qml/ içinde bir adres verilir: GlassPanel gibi bileşenler qmldir'de değil,
+# dizin içe aktarmasıyla çözülür (PButton gibi)
+_QML_URL = json.dumps("file://" + os.path.join(ROOT, "qml", "_probe.qml"))
+_FIND = "(function f(it, n) { if (it.objectName === n) return it; var c = it.children || [];" \
+        " for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })"
+
+
+_BACKDROP = "(function () { var b = Qt.createQmlObject('import QtQuick; Rectangle { width: 300; height: 200;" \
+            " color: \\'#5fae52\\' }', contentItem, %s); b.z = -1; return b })()" % _QML_URL
+
+
+def _glass(backdrop, later, done):
+    ev("(function () { var p = Qt.createQmlObject('import QtQuick; GlassPanel { radius: 16; width: 200; height: 100;"
+       " x: 40; y: 60 }', contentItem, %s); p.objectName = 'probeGlass'; p.backdrop = %s; return true })()"
+       % (_QML_URL, backdrop))
+
+    def read():
+        p = "%s(contentItem, 'probeGlass')" % _FIND
+        out["radius"] = ev(p + ".radius")
+        out["hasBlur"] = ev("%s(%s, 'glassBlur').visible" % (_FIND, p))
+        out["fill"] = ev("%s(%s.fill)" % (_HEX, p))
+        done()
+    later(400, read)  # birkaç kare çizilsin: yakalama uyarıları stderr'e düşsün
+
+
 SCENARIOS = {
     "tokens": sen_tokens,
+    # backdrop panelin arkasındaki kardeş katman (gerçek kullanım: zemin ya da ana içerik); ata olursa bulanıklık kapanır
+    "glass": lambda later, done: _glass(_BACKDROP, later, done),
+    "glass_ancestor": lambda later, done: _glass("contentItem", later, done),
+    "glass_no_backdrop": lambda later, done: _glass("null", later, done),
 }
 
 if scenario not in SCENARIOS:
