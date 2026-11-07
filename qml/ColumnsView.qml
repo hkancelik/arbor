@@ -112,7 +112,7 @@ Item {
         function toEnd() { contentX = Math.max(0, contentWidth - width) }
         onContentWidthChanged: Qt.callLater(toEnd)
         onWidthChanged: Qt.callLater(toEnd)
-        Behavior on contentX { enabled: !strip.dragging && !strip.flicking; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on contentX { enabled: !strip.dragging && !strip.flicking; NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
 
         Row {
             id: row

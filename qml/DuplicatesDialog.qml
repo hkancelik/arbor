@@ -174,7 +174,7 @@ Popup {
                     width: parent.width * Math.max(0, Duplicates.progress)
                     height: parent.height; radius: 2
                     color: Theme.accent
-                    Behavior on width { NumberAnimation { duration: 120 } }
+                    Behavior on width { NumberAnimation { duration: Theme.dur(120) } }
                 }
                 Rectangle {
                     id: bounce

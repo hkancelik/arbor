@@ -337,7 +337,7 @@ FocusScope {
             v.contentY = clampY(v, v.contentY + d)
         }
     }
-    NumberAnimation { id: scrollAnim; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
+    NumberAnimation { id: scrollAnim; objectName: "scrollAnim"; property: "contentY"; duration: Theme.dur(160); easing.type: Easing.OutCubic }
 
     // ---- kement seçimi ----
     property bool banding: false
@@ -400,8 +400,9 @@ FocusScope {
         // klasör değişince içerik geliş yönünden kayarak belirir
         ParallelAnimation {
             id: enterAnim
-            NumberAnimation { target: shift; property: "x"; from: 28 * fv.navDir; to: 0; duration: 200; easing.type: Easing.OutCubic }
-            NumberAnimation { target: viewport; property: "opacity"; from: 0.15; to: 1; duration: 170; easing.type: Easing.OutQuad }
+            objectName: "folderEnterAnim"
+            NumberAnimation { target: shift; property: "x"; from: 28 * fv.navDir; to: 0; duration: Theme.dur(200); easing.type: Easing.OutCubic }
+            NumberAnimation { target: viewport; property: "opacity"; from: 0.15; to: 1; duration: Theme.dur(170); easing.type: Easing.OutQuad }
         }
 
         DropArea {

@@ -37,7 +37,8 @@ Item {
         z: 1
     }
 
-    // resim klasörleri: içindeki ilk resimler klasörün ağzından görünür
+    // resim klasörleri: içindeki ilk resimler klasörün ağzından görünür. Ön yüz temanın renginde çizildiği için
+    // adres tema sürümünü de taşır ("@N"; sağlayıcı "&"den sonrasına bakmaz)
     Image {
         id: folderPrev
         anchors.centerIn: parent
@@ -47,10 +48,10 @@ Item {
         cache: true
         sourceSize: Qt.size(256, 256)
         source: root.isDir && root.size >= 48 && root.path
-                ? "image://folderprev/" + encodeURIComponent(root.path) + "?" + encodeURIComponent(root.iconName) + "&" + Math.floor(root.mtime)
+                ? "image://folderprev/" + encodeURIComponent(root.path) + "?" + encodeURIComponent(root.iconName) + "&" + Math.floor(root.mtime) + "@" + Theme.rev
                 : ""
         opacity: root.hasFolderPreview ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+        Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
 
     Image {
@@ -64,6 +65,6 @@ Item {
         sourceSize: Qt.size(256, 256)
         source: root.thumbable && root.path ? "image://thumb/" + encodeURIComponent(root.path) + "?" + Math.floor(root.mtime) : ""
         opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+        Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
 }

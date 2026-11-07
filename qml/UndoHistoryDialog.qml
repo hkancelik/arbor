@@ -24,7 +24,7 @@ Popup {
     padding: 22
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.35) }
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 } }
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.dur(120) } }
     onAboutToShow: { picked = 0; refresh() }
     onOpened: list.forceActiveFocus()
     Connections { target: FileOps; function onUndoChanged() { if (dlg.visible) dlg.refresh() } }

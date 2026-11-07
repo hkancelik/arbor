@@ -63,6 +63,10 @@ class ThemeTests(unittest.TestCase):
         a, b = self.out["iconBefore"], self.out["iconAfter"]
         self.assertTrue(a.startswith("image://icon/go-up|@"))
         self.assertNotEqual(a, b)
+        # bağlı Image.source da değişir (önbellek yeni adresle yeniden ister); sürüm paletinkidir
+        self.assertNotEqual(self.out["boundBefore"], self.out["boundAfter"])
+        self.assertTrue(self.out["boundAfter"].endswith("@%d" % self.out["revAfter"]))
+        self.assertEqual(self.out["revAfter"], self.out["designRev"])
 
     def test_reduce_motion_zeroes_durations(self):
         self.assertEqual(self.out["durNormal"], 180)
@@ -76,7 +80,8 @@ class ThemeTests(unittest.TestCase):
         self.assertAlmostEqual(s["normal"]["glassFillA"], 0.62, places=2)
         self.assertAlmostEqual(s["low"]["glassFillA"], 0.992, places=2)
         self.assertLess(s["high"]["glassFillA"], s["normal"]["glassFillA"])
-        self.assertNotEqual(s["low"]["rev"], s["high"]["rev"])
+        # saydamlık simgeleri değiştirmez: sürüm artıp bütün simgeleri boşuna yeniden istetmesin
+        self.assertEqual(s["low"]["rev"], s["high"]["rev"])
 
     def test_no_blue_in_neutral_themes(self):
         # Grafit ve Süt'te hiçbir renk belirteci mavimsi olmamalı (git renkleri dahil; disk grafiği kategorileri hariç)
@@ -84,6 +89,49 @@ class ThemeTests(unittest.TestCase):
             for key, c in self.out["themes"][name]["all"].items():
                 r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
                 self.assertFalse(b - max(r, g) > 40, "%s.%s mavi: %s" % (name, key, c))
+
+
+class LiveThemeTests(unittest.TestCase):
+    def test_icons_follow_live_theme_switch(self):
+        # Grafit → Süt çalışırken: değişimden sonraki her simge isteği yeni paleti görmeli (QML bağlamaları
+        # Python yuvasından önce çalışırsa is_dark() eski kalıp klasörler eski temanın çizgisiyle çiziliyordu)
+        out = run_probe("live_icons")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["qmlErrors"], [])
+        self.assertEqual((out["grafitLine"], out["sutLine"]), ("#c6c6ca", "#3b3b40"))
+        after = out["after"]
+        self.assertTrue(after)
+        self.assertEqual([r["id"] for r in after if r["dark"]], [])
+        line_folders = [r for r in after if r["id"].startswith("arbor-folder::%7C")]
+        self.assertTrue(line_folders)
+        self.assertEqual({r["color"] for r in line_folders}, {"#3b3b40"})
+
+    def test_trash_icon_uses_line_color(self):
+        # Arbor'un çöp simgesi sabit mavi değil, iki temada da temanın çizgi rengi
+        out = run_probe("live_icons")
+        self.assertEqual(out["errors"], [])
+        before = {r["color"] for r in out["before"] if "trash-line.svg" in r["id"]}
+        after = {r["color"] for r in out["after"] if "trash-line.svg" in r["id"]}
+        self.assertEqual(before, {"#c6c6ca"})
+        self.assertEqual(after, {"#3b3b40"})
+
+    def test_no_blue_in_own_icons(self):
+        # Arbor'un kendi simgeleri ve arka ucu eski mavi çizgiyi (#7fb0ec) taşımamalı
+        hits = []
+        for d in ("qml/icons", "backend"):
+            for base, _dirs, files in os.walk(os.path.join(ROOT, d)):
+                for f in files:
+                    if f.endswith((".svg", ".py")):
+                        with open(os.path.join(base, f), encoding="utf-8", errors="ignore") as fh:
+                            if "7fb0ec" in fh.read().lower():
+                                hits.append(f)
+        self.assertEqual(hits, [])
+
+    def test_reduce_motion_stops_folder_transitions(self):
+        out = run_probe("motion")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["normal"], {"enter": [200, 170], "scroll": 160})
+        self.assertEqual(out["reduced"], {"enter": [0, 0], "scroll": 0})
 
 
 class GlassPanelTests(unittest.TestCase):
@@ -153,11 +201,16 @@ class SheetsTests(unittest.TestCase):
             self.assertFalse(p["ancestor"], name)
             self.assertTrue(p["blurOn"], name)
             self.assertTrue(p["blurVisible"], name)
+        # kapanan menü yakalamayı bırakır
+        self.assertFalse(out["menuClosedBackdrop"])
 
     def test_folder_color_marble(self):
         out = run_probe("sheets")
         self.assertEqual(out["errors"], [])
         self.assertEqual(out["marbleColor"], "#e5534b")
+        # renk tabanda, parlaklık ayrı öğede: aynı öğede gradient rengi ezip bütün bilyeleri aynı yapıyordu
+        self.assertFalse(out["marbleBaseGradient"])
+        self.assertTrue(out["marbleSheenGradient"])
         self.assertTrue(out["marbleVisible"])
         self.assertTrue(out["marbleImageHidden"])
         self.assertTrue(out["plainMarbleHidden"])

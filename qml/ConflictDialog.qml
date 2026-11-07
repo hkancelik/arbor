@@ -51,7 +51,7 @@ Popup {
     padding: 22
     closePolicy: Popup.CloseOnEscape
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.35) }
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 } }
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.dur(120) } }
     onOpened: replaceBtn.forceActiveFocus()
     onClosed: if (jobId !== -1) { FileOps.cancelConflicts(jobId); jobId = -1 }
 

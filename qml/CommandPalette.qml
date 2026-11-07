@@ -22,8 +22,8 @@ Popup {
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, Theme.dark ? 0.4 : 0.22) }
     enter: Transition {
         ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 110 }
-            NumberAnimation { property: "y"; from: 66; to: 80; duration: 160; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.dur(110) }
+            NumberAnimation { property: "y"; from: 66; to: 80; duration: Theme.dur(160); easing.type: Easing.OutCubic }
         }
     }
     background: Rectangle { color: Theme.raised; radius: Theme.rWindow; border.color: Theme.line }

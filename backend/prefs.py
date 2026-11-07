@@ -36,6 +36,7 @@ def resolve_accent(theme, glass, system_accent):
 class Config(QObject):
     changed = Signal()
     languageChanged = Signal()
+    designChanged = Signal()  # design.py paleti uyguladıktan sonra yayar
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -77,6 +78,8 @@ class Config(QObject):
     windowGlow = Property(bool, lambda self: self._bool("windowGlow", True), notify=changed)
     reduceMotion = Property(bool, lambda self: self._bool("reduceMotion", False), notify=changed)
     accentColor = Property(str, lambda self: resolve_accent(self.theme, self.glassColor, design.system_accent()), notify=changed)
+    # uygulama paleti sürümü: simge adresleri Config değil palet değişince değişsin (bkz. design._refresh)
+    designRev = Property(int, lambda self: design.revision(), notify=designChanged)
     # Renkli cam seçilse kullanılacak vurgu: Ayarlar'daki tema kartı önizlemesi etkin temadan bağımsız gösterir
     glassAccent = Property(str, lambda self: resolve_accent("renk", self.glassColor, design.system_accent()), notify=changed)
 

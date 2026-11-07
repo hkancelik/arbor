@@ -63,6 +63,21 @@ def line_color():
     return "#C6C6CA" if is_dark() else "#3B3B40"
 
 
+# Arbor'un kendi çizgi simgeleri (qml/icons): çizgi rengi "currentColor", çizerken temanın çizgi rengi konur
+ICON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qml", "icons")
+
+
+def own_line_svg(path):
+    """qml/icons altındaki .svg ise temaya boyanmış SVG metni, değilse None (sistem/kullanıcı simgesi)."""
+    if os.path.dirname(os.path.realpath(path)) != os.path.realpath(ICON_DIR) or not path.endswith(".svg"):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().replace("currentColor", line_color())
+    except OSError:
+        return None
+
+
 def folder_svg(kind="", color="", open_front=False):
     """open_front: önizleme için yalnızca klasörün ön yüzü (resimler arkasından çıkar)."""
     glyph = GLYPHS.get(kind, "")

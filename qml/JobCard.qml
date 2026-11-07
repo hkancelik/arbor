@@ -57,7 +57,7 @@ Rectangle {
                 width: parent.width * card.source.progress
                 height: parent.height; radius: 2
                 color: Theme.accent
-                Behavior on width { NumberAnimation { duration: 120 } }
+                Behavior on width { NumberAnimation { duration: Theme.dur(120) } }
             }
             // süresi bilinmeyen iş (ör. LibreOffice): kayan bir parça
             Rectangle {

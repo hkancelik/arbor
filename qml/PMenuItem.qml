@@ -42,12 +42,18 @@ MenuItem {
                 anchors.centerIn: parent
                 width: 14; height: 14; radius: 7
                 color: marble ? it.folderColor : "transparent"
-                border.width: 1
-                border.color: Theme.glassEdge
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.38) }
-                    GradientStop { position: 0.5; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.28) }
+                // parlaklık ayrı katmanda: aynı Rectangle'da gradient rengi ezer, bütün bilyeler aynı görünürdü
+                Rectangle {
+                    objectName: "marbleSheen"
+                    anchors.fill: parent
+                    radius: parent.radius
+                    border.width: 1
+                    border.color: Theme.glassEdge
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.38) }
+                        GradientStop { position: 0.5; color: "transparent" }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.28) }
+                    }
                 }
             }
             Image {

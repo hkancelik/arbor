@@ -7,7 +7,7 @@ from PySide6.QtCore import QMimeDatabase, QSize, QUrl, Qt
 from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap
 from PySide6.QtQuick import QQuickImageProvider
 
-from .foldericons import PREFIX, folder_svg, parse_name, render_svg
+from .foldericons import PREFIX, folder_svg, own_line_svg, parse_name, render_svg
 from .sandbox import DECODER, run_tool
 from .util import is_regular
 
@@ -29,6 +29,9 @@ class IconProvider(QQuickImageProvider):
                 kind, color = parse_name(name)
                 return QPixmap.fromImage(render_svg(folder_svg(kind, color), side))
             if name.startswith("/") and os.path.isfile(name):
+                svg = own_line_svg(name)
+                if svg is not None:  # Arbor'un çöp simgesi gibi: sabit renk değil temanın çizgisi
+                    return QPixmap.fromImage(render_svg(svg, side))
                 icon = QIcon(name)
                 break
             if name and QIcon.hasThemeIcon(name):
@@ -141,7 +144,7 @@ def _none():
 
 
 class FolderPreviewProvider(QQuickImageProvider):
-    """image://folderprev/<yol>?<simge adı>&<mtime> → klasörün ağzından ilk üç resim çıkan önizleme.
+    """image://folderprev/<yol>?<simge adı>&<mtime>@<tema sürümü> → klasörün ağzından ilk üç resim çıkan önizleme.
     Klasörde resim yoksa boş döner; QML o zaman normal klasör simgesini gösterir."""
 
     def __init__(self):
@@ -150,6 +153,7 @@ class FolderPreviewProvider(QQuickImageProvider):
     def requestImage(self, id_, size, requested):
         enc, _, rest = id_.partition("?")
         path = QUrl.fromPercentEncoding(enc.encode())
+        # "&" sonrası (mtime@sürüm) yalnızca önbellek anahtarı: yok sayılır
         icon = QUrl.fromPercentEncoding(rest.rsplit("&", 1)[0].encode())
         kind, color = parse_name(icon.split("|")[0]) if icon.startswith(PREFIX) else ("", "")
         # özel klasörler (İndirilenler, Masaüstü…) kendi işaretini korur; Resimler hariç

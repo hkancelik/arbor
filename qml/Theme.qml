@@ -152,11 +152,9 @@ QtObject {
              : c === "doc" ? qsTr("Belge") : c === "archive" ? qsTr("Arşiv") : qsTr("Diğer")
     }
 
-    // görüntü önbelleği URL'ye göre çalışır: tema değişince simgeler yeniden istensin diye adres sürüm taşır
-    property int _rev: 0
-    readonly property string _sig: themeName + "|" + Config.accentColor + "|" + Config.transparency
-    on_SigChanged: _rev++
-    readonly property int rev: _rev
+    // görüntü önbelleği URL'ye göre çalışır: tema değişince simgeler yeniden istensin diye adres sürüm taşır.
+    // Sürüm Config'in değil uygulama paletinin: sağlayıcı is_dark()'a bakar, palet güncellenmeden istek gelmesin
+    readonly property int rev: Config.designRev
     // "@N" sağlayıcıda ne tema simgesi ne yol olduğundan yok sayılır
     function icon(name) { return "image://icon/" + name + "|@" + rev }
 

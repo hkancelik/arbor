@@ -72,6 +72,37 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(a.color(QPalette.Disabled, QPalette.Text).name().upper(), "#8A8A91")
         self.assertEqual(a.color(QPalette.Shadow).name(), "#000000")
 
+    def test_highlighted_text_matches_theme_rule(self):
+        # Renkli cam: vurgu üstü yazı Theme.qml _onColor ile aynı kural (L* > 0.55 koyu, değilse beyaz)
+        cfg = Config(); cfg.reset(); cfg.setTheme("renk"); design.apply(app, cfg)
+        self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), "#0B1A08")  # Arbor yeşili
+        cfg.setGlassColor("violet")
+        self.assertEqual(app.palette().color(QPalette.Highlight).name().upper(), "#9B6BDA")
+        self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), "#FFFFFF")
+        cfg.setGlassColor("yellow")
+        self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), "#0B1A08")
+
+    def test_neutral_themes_ignore_glass_color(self):
+        # Grafit ve Süt'te "Plasma rengi" seçili olsa da vurgu ve üstündeki yazı nötr kalır
+        p = QPalette(); p.setColor(QPalette.Highlight, QColor("#3DAEE9")); app.setPalette(p)
+        design.capture_system(app)
+        cfg = Config(); cfg.reset(); cfg.setGlassColor("plasma"); design.apply(app, cfg)
+        for theme, hl, on in (("grafit", "#F2F2F4", "#111111"), ("sut", "#18181A", "#FFFFFF")):
+            cfg.setTheme(theme)
+            self.assertEqual(app.palette().color(QPalette.Highlight).name().upper(), hl)
+            self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), on)
+
+    def test_revision_bumps_after_palette(self):
+        # simge sürümü palet uygulandıktan sonra artar ve Config.designRev'den okunur
+        cfg = Config(); cfg.reset(); design.apply(app, cfg)
+        seen = []
+        cfg.designChanged.connect(lambda: seen.append((design.is_dark(), cfg.designRev)))
+        before = cfg.designRev
+        cfg.setTheme("sut")
+        self.assertEqual(seen, [(False, before + 1)])
+        cfg.setShowFolderContents(False)  # palet değişmedi: sürüm de değişmez
+        self.assertEqual(len(seen), 1)
+
     def test_capture_is_idempotent_after_apply(self):
         p = QPalette(); p.setColor(QPalette.Highlight, QColor("#E5534B")); app.setPalette(p)
         design.capture_system(app)

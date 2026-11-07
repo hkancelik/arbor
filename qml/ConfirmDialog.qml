@@ -24,7 +24,7 @@ Popup {
     padding: 22
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.35) }
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 } }
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.dur(120) } }
     onOpened: (focusCancel ? cancelBtn : okBtn).forceActiveFocus()
 
     background: Rectangle { color: Theme.raised; radius: Theme.rWindow; border.color: Theme.line }

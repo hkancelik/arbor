@@ -18,8 +18,36 @@ scenario, target = sys.argv[1], sys.argv[2]
 sys.argv = ["main.py", "--standalone", target]
 
 import main  # noqa: E402
+from collections import Counter  # noqa: E402
 from PySide6.QtCore import QTimer  # noqa: E402
 from PySide6.QtQml import QQmlExpression  # noqa: E402
+from backend import design, providers  # noqa: E402
+
+# simge isteklerini kaydet: istek anındaki is_dark() ve çizilen resmin baskın (tam opak) rengi.
+# main.build sağlayıcıyı oluşturmadan sarılır ki Qt'nin çağırdığı sanal yöntem bu olsun
+ICON_REQUESTS = []
+_orig_request = providers.IconProvider.requestPixmap
+
+
+def _dominant(pm):
+    img = pm.toImage()
+    seen = Counter()
+    for y in range(img.height()):
+        for x in range(img.width()):
+            c = img.pixelColor(x, y)
+            if c.alpha() == 255:
+                seen[c.name()] += 1
+    return seen.most_common(1)[0][0] if seen else None
+
+
+def _recording_request(self, id_, size, requested):
+    dark = design.is_dark()
+    pm = _orig_request(self, id_, size, requested)
+    ICON_REQUESTS.append({"id": id_, "dark": dark, "color": _dominant(pm)})
+    return pm
+
+
+providers.IconProvider.requestPixmap = _recording_request
 
 THEMES = ("grafit", "sut", "renk")
 # renk belirteçleri: "mavi yok" denetimi ve gözle karşılaştırma için hepsi okunur
@@ -51,9 +79,19 @@ _HEX = "(function (c) { function h(v) { return ('0' + Math.round(v * 255).toStri
        " return '#' + h(c.r) + h(c.g) + h(c.b) })"
 
 
+# Qt.createQmlObject'e qml/ içinde bir adres verilir: GlassPanel gibi bileşenler qmldir'de değil,
+# dizin içe aktarmasıyla çözülür (PButton gibi)
+_QML_URL = json.dumps("file://" + os.path.join(ROOT, "qml", "_probe.qml"))
+_FIND = "(function f(it, n) { if (it.objectName === n) return it; var c = it.children || [];" \
+        " for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })"
+
 def sen_tokens(later, done):
     themes = {}
     out["iconBefore"] = ev('Theme.icon("go-up")')
+    ev("(function () { var i = Qt.createQmlObject('import QtQuick; Image { source: Theme.icon(\\'go-up\\') }',"
+       " contentItem, %s); i.objectName = 'probeIcon'; return true })()" % _QML_URL)
+    out["boundBefore"] = ev("String(%s(contentItem, 'probeIcon').source)" % _FIND)
+    out["revBefore"] = ev("Theme.rev")
     for name in THEMES:
         ev("Config.setTheme(%r)" % name)
         v = evj("({canvas: Theme.canvas.toString(), accent: Theme.accent.toString(), dark: Theme.dark,"
@@ -62,6 +100,9 @@ def sen_tokens(later, done):
         themes[name] = v
     out["themes"] = themes
     out["iconAfter"] = ev('Theme.icon("go-up")')
+    out["boundAfter"] = ev("String(%s(contentItem, 'probeIcon').source)" % _FIND)
+    out["revAfter"] = ev("Theme.rev")
+    out["designRev"] = ev("Config.designRev")
 
     ev("Config.setReduceMotion(false)")
     out["durNormal"] = ev("Theme.dur(180)")
@@ -79,11 +120,6 @@ def sen_tokens(later, done):
     done()
 
 
-# Qt.createQmlObject'e qml/ içinde bir adres verilir: GlassPanel gibi bileşenler qmldir'de değil,
-# dizin içe aktarmasıyla çözülür (PButton gibi)
-_QML_URL = json.dumps("file://" + os.path.join(ROOT, "qml", "_probe.qml"))
-_FIND = "(function f(it, n) { if (it.objectName === n) return it; var c = it.children || [];" \
-        " for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })"
 _BACKDROP = "(function () { var b = Qt.createQmlObject('import QtQuick; Rectangle { width: 300; height: 200;" \
             " color: \\'#5fae52\\' }', contentItem, %s); b.z = -1; return b })()" % _QML_URL
 
@@ -151,6 +187,7 @@ def sen_sheets(later, done):
     def read_menu():
         out["menu"] = _panel_info("itemMenu.background")
         ev("itemMenu.close()")
+        later(250, lambda: out.__setitem__("menuClosedBackdrop", ev("itemMenu.background.backdrop !== null")))
         ev('toast("deneme")')
         later(300, read_toast)
 
@@ -175,6 +212,11 @@ def sen_sheets(later, done):
         def part(owner, name):
             return "%s(%s(contentItem, '%s'), '%s')" % (_FIND, _FIND, owner, name)
         out["marbleColor"] = ev(_HEX + "(%s.color)" % part("mA", "folderMarble"))
+        # aynı Rectangle'da gradient rengi ezer: taban gradientsiz, parlaklık ayrı çocukta olmalı
+        out["marbleBaseGradient"] = ev("%s.gradient !== null && %s.gradient !== undefined"
+                                       % (part("mA", "folderMarble"), part("mA", "folderMarble")))
+        out["marbleSheenGradient"] = ev("(function (b) { var s = %s(b, 'marbleSheen'); return !!s && s !== b && s.gradient !== null })(%s)"
+                                        % (_FIND, part("mA", "folderMarble")))
         out["marbleVisible"] = ev(part("mA", "folderMarble") + ".visible")
         out["marbleImageHidden"] = ev("!" + part("mA", "iconImage") + ".visible")
         out["plainMarbleHidden"] = ev("!" + part("mB", "folderMarble") + ".visible")
@@ -246,7 +288,50 @@ def sen_settings(later, done):
     later(300, read)
 
 
+def sen_live_icons(later, done):
+    # Grafit'te açılır, çizgi klasör simgesi çizildikten sonra Süt'e geçilir: değişimden sonraki istekler
+    # yeni paleti (is_dark False) görmeli, klasör çizgisi Süt'ün rengi (#3b3b40) olmalı
+    from backend.foldericons import line_color
+    from backend.util import TRASH_ICON
+    ev("Config.setTheme('grafit')")
+    # çöp simgesi (Arbor'un kendi SVG'si) iki temada da istensin
+    ev("(function () { var i = Qt.createQmlObject('import QtQuick; Image { sourceSize: Qt.size(64, 64);"
+       " source: Theme.icon(%s) }', contentItem, %s); i.objectName = 'probeTrash'; return true })()"
+       % (json.dumps(TRASH_ICON + "|user-trash").replace('"', "\\'"), _QML_URL))
+
+    def switch():
+        out["grafitLine"] = line_color().lower()
+        out["before"] = list(ICON_REQUESTS)
+        mark = len(ICON_REQUESTS)
+        ev("Config.setTheme('sut')")
+        out["sutLine"] = line_color().lower()
+
+        def read():
+            out["after"] = ICON_REQUESTS[mark:]
+            done()
+        later(500, read)
+    later(800, switch)
+
+
+def sen_motion(later, done):
+    # "Hareketleri azalt": klasör geçişi ve yumuşak kaydırma süreleri sıfırlanmalı
+    find = ("(function f(o, n) { if (!o) return null; if (o.objectName === n) return o; var c = o.data || [];"
+            " for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })")
+
+    def read(tag):
+        out[tag] = evj("(function (a, s) { return {enter: [a.animations[0].duration, a.animations[1].duration],"
+                       " scroll: s.duration} })(%s(cv, 'folderEnterAnim'), %s(cv, 'scrollAnim'))" % (find, find))
+    ev("Config.setReduceMotion(false)")
+    read("normal")
+    ev("Config.setReduceMotion(true)")
+    read("reduced")
+    ev("Config.setReduceMotion(false)")
+    done()
+
+
 SCENARIOS = {
+    "live_icons": sen_live_icons,
+    "motion": sen_motion,
     "settings": sen_settings,
     "shell": sen_shell,
     "sheets": sen_sheets,
