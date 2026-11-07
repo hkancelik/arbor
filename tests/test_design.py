@@ -33,9 +33,11 @@ class DesignTests(unittest.TestCase):
         self.assertLess(app.palette().color(QPalette.WindowText).lightness(), 60)
         self.assertEqual(app.palette().color(QPalette.Highlight).name().upper(), "#18181A")
         self.assertFalse(design.is_dark())
+        self.assertEqual(design.current_theme(), "sut")
         cfg.setTheme("grafit")
         self.assertLess(app.palette().color(QPalette.Window).lightness(), 30)
         self.assertTrue(design.is_dark())
+        self.assertEqual(design.current_theme(), "grafit")
 
     def test_system_accent_captured_before_override(self):
         p = QPalette(); p.setColor(QPalette.Highlight, QColor("#E5534B")); app.setPalette(p)

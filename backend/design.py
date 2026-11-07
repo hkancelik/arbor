@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor, QPalette
 _FALLBACK_ACCENT = "#3DAEE9"
 _system_accent = _FALLBACK_ACCENT
 _dark = True
+_theme = "grafit"  # o anki tema adı; cam simgeler malzemeyi buna göre seçer
 _applied = None  # en son uygulanan palet; capture_system kendi paletimizi sistem sanmasın
 _last = None  # (tema, vurgu): değişmediyse setPalette yeniden cilalama yapmasın
 _bound = None  # changed sinyaline bağlı tek yapılandırma; eskisi bayat palet basmasın
@@ -46,6 +47,10 @@ def is_dark():
     return _dark
 
 
+def current_theme():
+    return _theme
+
+
 def revision():
     return _rev
 
@@ -82,9 +87,10 @@ def palette_for(theme, accent):
 
 
 def _refresh(app, config, force=False):
-    global _dark, _applied, _last, _rev
+    global _dark, _theme, _applied, _last, _rev
     theme = config.theme
     _dark = theme != "sut"
+    _theme = theme
     key = (theme, config.accentColor)
     if not force and key == _last:
         return
