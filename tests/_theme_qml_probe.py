@@ -209,7 +209,45 @@ def sen_shell(later, done):
     later(300, read)
 
 
+def sen_settings(later, done):
+    # Ayarlar: kategori listesi, Tasarım sayfası, tema kartına tıklama ve cam rengi satırının görünürlüğü.
+    # Popup içeriği pencerenin contentItem'ı altında değil, yer paylaşımında: arama popup'ın kendi öğesinden başlar
+    ev('Config.setLanguage("tr")')  # kategori adları Türkçe karşılaştırılır: sistem dili ne olursa olsun
+    ev("Config.setReduceMotion(true)")
+    ev("settingsDialog.open()")
+    sroot = "settingsDialog.contentItem.parent"
+    nav = "%s(%s, 'settingsNav')" % (_FIND, sroot)
+
+    def read():
+        out["categories"] = evj("(function (n) { var r = []; if (!n) return r; var c = n.children;"
+                                " for (var i = 0; i < c.length; i++) if (c[i].label !== undefined) r.push(c[i].label);"
+                                " return r })(%s)" % nav)
+        ev("(function (n) { var c = n.children; for (var i = 0; i < c.length; i++)"
+           " if (c[i].label === 'Tasarım') c[i].activate(); return true })(%s)" % nav)
+        out["pageAfterNav"] = ev("settingsDialog.page")
+        out["sheet"] = _panel_info("settingsDialog.background")
+
+        def after(name):
+            ev("%s(%s, 'themeCard_%s').activate()" % (_FIND, sroot, name))
+            return evj("({theme: Config.theme, canvas: Theme.canvas.toString(),"
+                       " glassColorVisible: %s(%s, 'glassColorRow').visible})" % (_FIND, sroot))
+        out["afterClickSut"] = after("sut")
+        out["afterClickRenk"] = after("renk")
+        out["marbles"] = ev("%s(%s, 'glassColorRow').marbleCount" % (_FIND, sroot))
+        sw = "%s(%s, 'reduceMotionSwitch')" % (_FIND, sroot)
+        ev("Config.setReduceMotion(false)")
+        ev(sw + ".click()")
+        out["switchClick"] = evj("({checked: %s.checked, reduceMotion: Config.reduceMotion})" % sw)
+        ev("Config.setGlassColor('blue')")
+        out["accentAfterBlue"] = ev("Config.accentColor")
+        ev("settingsDialog.resetAll()")
+        out["afterReset"] = evj("({theme: Config.theme, glassColor: Config.glassColor, switchChecked: %s.checked})" % sw)
+        done()
+    later(300, read)
+
+
 SCENARIOS = {
+    "settings": sen_settings,
     "shell": sen_shell,
     "sheets": sen_sheets,
     "tokens": sen_tokens,

@@ -77,6 +77,8 @@ class Config(QObject):
     windowGlow = Property(bool, lambda self: self._bool("windowGlow", True), notify=changed)
     reduceMotion = Property(bool, lambda self: self._bool("reduceMotion", False), notify=changed)
     accentColor = Property(str, lambda self: resolve_accent(self.theme, self.glassColor, design.system_accent()), notify=changed)
+    # Renkli cam seçilse kullanılacak vurgu: Ayarlar'daki tema kartı önizlemesi etkin temadan bağımsız gösterir
+    glassAccent = Property(str, lambda self: resolve_accent("renk", self.glassColor, design.system_accent()), notify=changed)
 
     def _font(self):
         try:

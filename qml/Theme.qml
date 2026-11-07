@@ -71,6 +71,20 @@ QtObject {
     })
     readonly property var _c: _t[themeName] || _t.grafit
 
+    // Ayarlar'daki tema kartları için bir temanın kendi renkleri, etkin temadan bağımsız (hex'ler burada kalsın).
+    // Renkli cam'ın vurgusu tablodaki gibi etkin temadan değil, seçili cam renginden gelir.
+    // body1/body2: klasör gövdesi (spec 3 malzeme tablosu); Renkli cam'da renk ve renk × 0.55
+    function preview(name) {
+        var c = _t[name] || _t.grafit
+        var a = name === "renk" ? Qt.color(Config.glassAccent) : c.primary
+        return {
+            canvas: c.canvas, glassFill: c.glassFill, glassEdge: c.glassEdge, glassHi: c.glassHi,
+            glow: name === "renk" ? tint(a, 0.13) : c.glow, accent: a,
+            body1: name === "renk" ? a : name === "sut" ? "#3a3a3e" : "#2a2a2d",
+            body2: name === "renk" ? Qt.rgba(a.r * 0.55, a.g * 0.55, a.b * 0.55, 1) : name === "sut" ? "#1c1c1f" : "#121214"
+        }
+    }
+
     // cam
     readonly property color glassFill: _glass(_c.glassFill)
     readonly property color glassEdge: _c.glassEdge

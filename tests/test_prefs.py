@@ -60,6 +60,12 @@ class ConfigTests(unittest.TestCase):
         self.c.reset()
         self.assertEqual((Config().theme, Config().glassColor, Config().reduceMotion), ("grafit", "arbor", False))
 
+    def test_glass_accent_independent_of_theme(self):
+        # Ayarlar'daki Renkli cam önizlemesi, tema Grafit iken de cam rengini göstermeli
+        self.c.setGlassColor("orange")
+        self.assertEqual(self.c.accentColor, "#F2F2F4")
+        self.assertEqual(self.c.glassAccent, "#E8913A")
+
     def test_accent_resolution(self):
         from backend.prefs import resolve_accent
         self.assertEqual(resolve_accent("grafit", "plasma", "#3DAEE9"), "#F2F2F4")

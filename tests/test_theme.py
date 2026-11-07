@@ -195,5 +195,33 @@ class ShellTests(unittest.TestCase):
             self.assertTrue(p["blurVisible"], name)
 
 
+class SettingsTests(unittest.TestCase):
+    def test_settings_design_page(self):
+        out = run_probe("settings")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["categories"], ["Genel", "Tasarım", "Görünüm", "Onaylar", "Çöp", "Terminal"])
+        self.assertEqual(out["afterClickSut"]["theme"], "sut")
+        self.assertEqual(out["afterClickSut"]["canvas"], "#f2f2f4")
+        self.assertFalse(out["afterClickSut"]["glassColorVisible"])
+        self.assertTrue(out["afterClickRenk"]["glassColorVisible"])
+
+    def test_settings_sheet_and_marbles(self):
+        # cam yaprak (R4: arkası pencere içeriği, ata değil); Plasma hapı + Arbor yeşili + on renk; sıfırlama tasarımı da döndürür
+        out = run_probe("settings")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["qmlErrors"], [])
+        self.assertEqual(out["pageAfterNav"], 1)
+        self.assertTrue(out["sheet"]["glass"])
+        self.assertTrue(out["sheet"]["backdrop"])
+        self.assertFalse(out["sheet"]["ancestor"])
+        self.assertEqual(out["marbles"], 12)
+        self.assertEqual(out["accentAfterBlue"], "#5B7FE6")
+        self.assertEqual(out["afterReset"]["theme"], "grafit")
+        self.assertEqual(out["afterReset"]["glassColor"], "arbor")
+        # anahtar tıklanınca tercih değişir; sıfırlamadan sonra bağlama kopmamış olmalı
+        self.assertEqual(out["switchClick"], {"checked": True, "reduceMotion": True})
+        self.assertFalse(out["afterReset"]["switchChecked"])
+
+
 if __name__ == "__main__":
     unittest.main()
