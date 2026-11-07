@@ -235,7 +235,55 @@ def sen_livecount(later, done):
     later(400, pick)
 
 
-SCENARIOS = {"selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+def sen_enter(later, done):
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    ev("Config.setReduceMotion(false)")
+    ev("setViewMode('grid')")
+    zin = "%s(%s, 'folderZoomAnim')" % (_FIND_DATA, fv)
+    zout = "%s(%s, 'folderZoomBackAnim')" % (_FIND_DATA, fv)
+    sums = ("(function (a) { var t = 0; for (var i = 0; i < a.animations.length; i++)"
+            " t += a.animations[i].duration; return t })(%s)")
+    out["root"] = None
+
+    def start():
+        out["root"] = ev(fv + ".model.path")
+        out["rowsAtStart"] = ev(fv + ".model.count")
+        out["normalIn"] = ev(sums % zin)
+        out["normalOut"] = ev(sums % zout)
+        defer(fv + ".activate(0, false)")
+        later(2200, entered)
+
+    def entered():
+        out["inPath"] = ev(fv + ".model.path")
+        out["inRuns"] = ev(zin + ".runs")
+        vp = "%s(%s, 'folderViewport')" % (_FIND, fv)
+        out["inScale"] = ev(vp + ".scale")
+        out["inOpacity"] = ev(vp + ".opacity")
+        defer(fv + ".back()")
+        later(2200, left)
+
+    def left():
+        out["backPath"] = ev(fv + ".model.path")
+        out["outRuns"] = ev(zout + ".runs")
+        ev("Config.setReduceMotion(true)")
+        out["reducedIn"] = ev(sums % zin)
+        out["reducedOut"] = ev(sums % zout)
+        defer(fv + ".activate(0, false)")
+        later(800, reduced)
+
+    def reduced():
+        out["rPath"] = ev(fv + ".model.path")
+        defer(fv + ".back()")
+        later(800, reduced2)
+
+    def reduced2():
+        out["rBack"] = ev(fv + ".model.path")
+        ev("Config.setReduceMotion(false)")
+        done()
+    later(600, start)
+
+
+SCENARIOS = {"enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
 
@@ -245,6 +293,9 @@ if scenario == "selection":
         os.makedirs(os.path.join(target, "klasor%d" % i))
     for i in range(2):
         open(os.path.join(target, "dosya%d.txt" % i), "w").write("x")
+elif scenario == "enter":
+    os.makedirs(os.path.join(target, "a", "b"))
+    os.makedirs(os.path.join(target, "c"))
 elif scenario == "livecount":
     for i in range(600):
         os.makedirs(os.path.join(target, "k%03d" % i))

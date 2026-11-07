@@ -40,6 +40,15 @@ FocusScope {
     property bool keyboardNav: false
     property int pendingSingle: -1
     property int navDir: 1   // geçiş animasyonu yönü: 1 içeri/ileri, -1 geri/yukarı
+    // klasöre girme/çıkma geçişi: girilen/çıkılan klasörün viewport içindeki dikdörtgeni
+    property rect enterFrom: Qt.rect(0, 0, 0, 0)
+    property string zoomKind: ""      // sıradaki yol değişiminin geçişi: "enter" | "leave" | "" (sade kayma)
+    property bool zoomBusy: false     // anlık görüntü alınırken ikinci geçiş başlamasın
+    property bool leavePending: false // geri/yukarı: önceki klasörün hücresi yüklenince ters geçiş başlar
+    property string leaveName: ""
+    property int leaveRow: -1         // ters geçişte kapağı kalkacak klasör satırı
+    property var zoomNext: null
+    property var zoomGrab: null
     readonly property var activeView: shownMode === "grid" ? grid
                                     : shownMode === "columns" && colsLoader.item ? colsLoader.item
                                     : shownMode === "media" && mediaLoader.item ? mediaLoader.item : list
@@ -80,6 +89,7 @@ FocusScope {
         nameFilters: Picker.active ? Picker.globs : []
         dirsOnly: Picker.active && (Picker.directory || Picker.mode === "savefiles")
         onRowFocused: (row) => {
+            if (fv.leavePending && fm.get(row).name === fv.leaveName) Qt.callLater(fv.startLeave, row)
             fv.activeView.currentIndex = row
             fv.activeView.positionViewAtIndex(row, GridView.Contain)
             if (fv.pendingCtxName !== "" && fm.get(row).name === fv.pendingCtxName) {
@@ -92,7 +102,7 @@ FocusScope {
             }
         }
         onPathChanged: {
-            enterAnim.restart()
+            fv.beginTransition()
             fv.renamingRow = -1
             grid.currentIndex = -1
             list.currentIndex = -1
@@ -157,7 +167,9 @@ FocusScope {
         var from = fm.path
         if (FileOps.parentOf(from) === p) fm.focusName = FileOps.baseName(from)
         navDir = -1
-        fm.path = p
+        leaveName = FileOps.parentOf(from) === p ? FileOps.baseName(from) : ""
+        if (leaveName !== "" && shownMode === "grid") zoomNav("leave", null, function () { fm.path = p })
+        else fm.path = p
     }
     function forward() {
         if (!canForward) return
@@ -174,14 +186,131 @@ FocusScope {
         backStack = backStack.concat([from])
         fwdStack = []
         navDir = -1
-        fm.path = FileOps.parentOf(from)
-        Places.visit(fm.path)
+        leaveName = FileOps.baseName(from)
+        var parentPath = FileOps.parentOf(from)
+        if (shownMode === "grid") zoomNav("leave", null, function () { fm.path = parentPath })
+        else fm.path = parentPath
+        Places.visit(parentPath)
     }
+
+    // ---- klasöre girme / çıkma geçişi ----
+    // Izgarada row satırının FileIcon'u (yoksa null)
+    function iconAt(row) {
+        if (shownMode !== "grid") return null
+        var cell = grid.itemAtIndex(row)
+        if (!cell) return null
+        for (var i = 0; i < cell.children.length; i++)
+            if (cell.children[i].objectName === "fileIcon") return cell.children[i]
+        return null
+    }
+    function iconRect(ic) {
+        var p = ic.mapToItem(viewport, 0, 0)
+        return Qt.rect(p.x, p.y, ic.width, ic.height)
+    }
+    // Eski görünümün anlık görüntüsünü alıp fn'i (yol değişimi) çalıştırır; geçiş türü kind
+    function zoomNav(kind, liveItem, fn) {
+        if (zoomBusy || viewport.width <= 0) { zoomKind = ""; fn(); return }
+        zoomBusy = true
+        zoomNext = function () {
+            var ok = viewport.grabToImage(function (r) {
+                zoomGrab = r
+                snap.source = r.url
+                snap.opacity = 1
+                zoomKind = kind
+                fn()
+                zoomKind = ""
+                zoomBusy = false
+            })
+            if (!ok) { zoomKind = ""; zoomBusy = false; fn() }
+        }
+        if (liveItem && !Config.reduceMotion) {
+            coverAnim.target = liveItem
+            coverAnim.from = liveItem.coverAngle
+            coverAnim.restart()
+        } else {
+            zoomNext()
+        }
+    }
+    // Yol değişince çağrılır: türüne göre geçişi başlatır
+    function beginTransition() {
+        enterAnim.stop(); folderZoomAnim.stop(); folderZoomBackAnim.stop()
+        var kind = zoomKind
+        zoomKind = ""
+        if (kind === "enter" && enterFrom.width > 0) {
+            folderZoomAnim.start()
+        } else if (kind === "leave") {
+            leavePending = true
+            leaveFallback.restart()
+        } else {
+            snap.opacity = 0
+            snap.source = ""
+            enterAnim.restart()
+        }
+    }
+    function startLeave(row) {
+        if (!leavePending) return
+        var ic = iconAt(row)
+        if (!ic) return
+        leavePending = false
+        leaveFallback.stop()
+        enterFrom = iconRect(ic)
+        leaveRow = row
+        folderZoomBackAnim.start()
+        coverUpTimer.restart()
+    }
+    function endZoom() {
+        snap.opacity = 0
+        snap.source = ""
+        snap.scale = 1; snap.x = 0; snap.y = 0
+        viewport.scale = 1; viewport.opacity = 1; shift.x = 0; shift.y = 0
+        zoomGrab = null
+    }
+    Timer {
+        id: leaveFallback
+        interval: 450
+        onTriggered: {
+            if (!fv.leavePending) return
+            fv.leavePending = false
+            snap.opacity = 0
+            snap.source = ""
+            enterAnim.restart()
+        }
+    }
+    // kapak inme aşaması (girme) ve kalkma aşaması (çıkma)
+    NumberAnimation {
+        id: coverAnim
+        property: "coverAngle"
+        to: -82
+        duration: Theme.dur(180)
+        easing.type: Easing.OutCubic
+        onFinished: if (fv.zoomNext) fv.zoomNext()
+    }
+    NumberAnimation { id: coverUp; property: "coverAngle"; to: 0; duration: Theme.dur(220); easing.type: Easing.OutCubic
+                      onFinished: fv.leaveRow = -1 }
+    Timer {
+        id: coverUpTimer
+        interval: 120
+        onTriggered: {
+            var ic = fv.iconAt(fv.leaveRow)
+            if (ic && ic.liveItem && !Config.reduceMotion) {
+                ic.liveItem.coverAngle = -82
+                coverUp.target = ic.liveItem
+                coverUp.from = -82
+                coverUp.restart()
+            } else fv.leaveRow = -1
+        }
+    }
+
     function activate(row, newTab) {
         var e = fm.get(row)
         if (!e.path) return
         if (e.isDir) {
-            if (newTab) openInNewTab(e.path); else go(e.path)
+            if (newTab) { openInNewTab(e.path); return }
+            var ic = iconAt(row)
+            if (ic) {
+                enterFrom = iconRect(ic)
+                zoomNav("enter", ic.liveItem, function () { go(e.path) })
+            } else go(e.path)
         } else if (Picker.active) {
             pickFile(e.path)
         } else if (FileOps.isArchive(e.path) && !/\.jar$/i.test(e.path)) {
@@ -398,10 +527,27 @@ FocusScope {
     }
 
     // ---- yerleşim ----
+    // eski görünümün anlık görüntüsü (geçişte viewport'un üstünde, kardeşi)
     Item {
-        id: viewport
         anchors.fill: parent
         clip: true
+        z: 5
+        visible: snap.opacity > 0
+        Image {
+            id: snap
+            objectName: "folderSnap"
+            width: viewport.width; height: viewport.height
+            transformOrigin: Item.TopLeft
+            cache: false
+            opacity: 0
+        }
+    }
+    Item {
+        id: viewport
+        objectName: "folderViewport"
+        anchors.fill: parent
+        clip: true
+        transformOrigin: Item.TopLeft
         transform: Translate { id: shift }
 
         // klasör değişince içerik geliş yönünden kayarak belirir
@@ -410,6 +556,39 @@ FocusScope {
             objectName: "folderEnterAnim"
             NumberAnimation { target: shift; property: "x"; from: 28 * fv.navDir; to: 0; duration: Theme.dur(200); easing.type: Easing.OutCubic }
             NumberAnimation { target: viewport; property: "opacity"; from: 0.15; to: 1; duration: Theme.dur(170); easing.type: Easing.OutQuad }
+        }
+
+        // girme: eski görünüm büyüyüp söner, yeni içerik girilen klasörün yerinden büyür
+        ParallelAnimation {
+            id: folderZoomAnim
+            objectName: "folderZoomAnim"
+            property int runs: 0
+            onStarted: runs++
+            onFinished: fv.endZoom()
+            NumberAnimation { target: viewport; property: "scale"; from: 0.22; to: 1; duration: Theme.dur(480); easing.type: Easing.OutCubic }
+            NumberAnimation { target: shift; property: "x"; from: (fv.enterFrom.x + fv.enterFrom.width / 2) * 0.78; to: 0; duration: Theme.dur(480); easing.type: Easing.OutCubic }
+            NumberAnimation { target: shift; property: "y"; from: (fv.enterFrom.y + fv.enterFrom.height / 2) * 0.78; to: 0; duration: Theme.dur(480); easing.type: Easing.OutCubic }
+            NumberAnimation { target: viewport; property: "opacity"; from: 0; to: 1; duration: Theme.dur(240); easing.type: Easing.OutQuad }
+            NumberAnimation { target: snap; property: "scale"; from: 1; to: 1.12; duration: Theme.dur(480); easing.type: Easing.OutCubic }
+            NumberAnimation { target: snap; property: "x"; from: 0; to: -viewport.width * 0.06; duration: Theme.dur(480); easing.type: Easing.OutCubic }
+            NumberAnimation { target: snap; property: "y"; from: 0; to: -viewport.height * 0.06; duration: Theme.dur(480); easing.type: Easing.OutCubic }
+            NumberAnimation { target: snap; property: "opacity"; from: 1; to: 0; duration: Theme.dur(320); easing.type: Easing.OutQuad }
+        }
+        // çıkma: eski içerik klasörün yerine küçülür, üst klasör geri gelir
+        ParallelAnimation {
+            id: folderZoomBackAnim
+            objectName: "folderZoomBackAnim"
+            property int runs: 0
+            onStarted: runs++
+            onFinished: fv.endZoom()
+            NumberAnimation { target: snap; property: "scale"; from: 1; to: 0.22; duration: Theme.dur(420); easing.type: Easing.OutCubic }
+            NumberAnimation { target: snap; property: "x"; from: 0; to: (fv.enterFrom.x + fv.enterFrom.width / 2) * 0.78; duration: Theme.dur(420); easing.type: Easing.OutCubic }
+            NumberAnimation { target: snap; property: "y"; from: 0; to: (fv.enterFrom.y + fv.enterFrom.height / 2) * 0.78; duration: Theme.dur(420); easing.type: Easing.OutCubic }
+            NumberAnimation { target: snap; property: "opacity"; from: 1; to: 0; duration: Theme.dur(360); easing.type: Easing.InQuad }
+            NumberAnimation { target: viewport; property: "scale"; from: 1.06; to: 1; duration: Theme.dur(420); easing.type: Easing.OutCubic }
+            NumberAnimation { target: shift; property: "x"; from: -viewport.width * 0.03; to: 0; duration: Theme.dur(420); easing.type: Easing.OutCubic }
+            NumberAnimation { target: shift; property: "y"; from: -viewport.height * 0.03; to: 0; duration: Theme.dur(420); easing.type: Easing.OutCubic }
+            NumberAnimation { target: viewport; property: "opacity"; from: 0.4; to: 1; duration: Theme.dur(300); easing.type: Easing.OutQuad }
         }
 
         DropArea {
@@ -549,7 +728,7 @@ FocusScope {
                     Behavior on y { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
                     Behavior on scale { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
                     // canlı yalnızca üzerine gelinen, seçimin en son öğesi ve bırakma hedefi
-                    live: cell.isDir && (hit.containsMouse || dropHere.containsDrag || (cell.selected && fv.liveRow === cell.index))
+                    live: cell.isDir && (hit.containsMouse || dropHere.containsDrag || (cell.selected && fv.liveRow === cell.index) || fv.leaveRow === cell.index)
                     lift: cell.isDir && (hit.containsMouse || cell.selected || dropHere.containsDrag) ? 1 : 0
                     size: fv.iconSize
                     isDir: cell.isDir

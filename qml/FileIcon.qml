@@ -20,6 +20,7 @@ Item {
     property real lift: 0
     Behavior on lift { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
     readonly property bool liveActive: live && isDir && size > 32 && path !== ""
+    readonly property var liveItem: liveLoader.item
     readonly property bool liveShown: liveLoader.item !== null && liveLoader.item.ready
     readonly property bool hasFolderPreview: folderPrev.status === Image.Ready && folderPrev.implicitWidth > 1
     readonly property bool hasFilePreview: filePrev.status === Image.Ready && filePrev.implicitWidth > 1

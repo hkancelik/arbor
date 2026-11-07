@@ -114,5 +114,27 @@ class SelectionTests(unittest.TestCase):
         self.assertGreaterEqual(o["live"], 1)
 
 
+class FolderTransitionTests(unittest.TestCase):
+    def test_enter_and_leave_transitions(self):
+        o = run_probe("enter")
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        start = o["root"]
+        # girme: gezinme bugünkü gibi, geçiş çalışır ve temiz biter
+        self.assertEqual(o["inPath"], start + "/a")
+        self.assertEqual(o["inRuns"], 1)
+        self.assertEqual(o["inScale"], 1)
+        self.assertEqual(o["inOpacity"], 1)
+        # geri: ters geçiş çalışır
+        self.assertEqual(o["backPath"], start)
+        self.assertEqual(o["outRuns"], 1)
+        # azaltılmış hareket: iki geçişin süresi <= 120 ms
+        self.assertLessEqual(o["reducedIn"], 120)
+        self.assertLessEqual(o["reducedOut"], 120)
+        self.assertGreater(o["normalIn"], 120)
+        self.assertEqual(o["rPath"], start + "/a")
+        self.assertEqual(o["rBack"], start)
+
+
 if __name__ == "__main__":
     unittest.main()
