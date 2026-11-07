@@ -13,11 +13,10 @@ from PySide6.QtQuickControls2 import QQuickStyle
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from backend import i18n, model  # noqa: E402,F401  (FolderModel'i QML'e kaydeder)
+from backend import design, i18n, model  # noqa: E402,F401  (FolderModel'i QML'e kaydeder)
 from backend.apps import Apps  # noqa: E402
 from backend.archivelist import ArchiveLister  # noqa: E402
 from backend.cloud import Cloud  # noqa: E402
-from backend import design  # noqa: E402
 from backend.diskusage import DiskUsage  # noqa: E402
 from backend.convertjobs import Converter  # noqa: E402
 from backend.duplicates import DuplicateFinder  # noqa: E402

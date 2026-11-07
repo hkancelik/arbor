@@ -59,6 +59,26 @@ class DesignTests(unittest.TestCase):
         a.setTheme("sut")  # eski yapılandırma artık paleti sürmemeli
         self.assertTrue(design.is_dark())
 
+    def test_palette_for_independent_of_app_palette(self):
+        def roles(p):
+            return [(g, r, p.color(g, r).name()) for g in (QPalette.Active, QPalette.Disabled)
+                    for r in list(QPalette.ColorRole)[:-1]]
+        app.setPalette(design.palette_for("grafit", "#F2F2F4"))
+        a = design.palette_for("sut", "#18181A")
+        light = QPalette(); light.setColor(QPalette.Window, QColor("#ffffff")); light.setColor(QPalette.Shadow, QColor("#123456"))
+        app.setPalette(light)
+        b = design.palette_for("sut", "#18181A")
+        self.assertEqual(roles(a), roles(b))
+        self.assertEqual(a.color(QPalette.Disabled, QPalette.Text).name().upper(), "#8A8A91")
+        self.assertEqual(a.color(QPalette.Shadow).name(), "#000000")
+
+    def test_capture_is_idempotent_after_apply(self):
+        p = QPalette(); p.setColor(QPalette.Highlight, QColor("#E5534B")); app.setPalette(p)
+        design.capture_system(app)
+        cfg = Config(); cfg.reset(); design.apply(app, cfg)
+        design.capture_system(app)
+        self.assertEqual(design.system_accent(), "#E5534B")
+
 
 if __name__ == "__main__":
     unittest.main()
