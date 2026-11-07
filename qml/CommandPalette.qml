@@ -49,6 +49,9 @@ Popup {
         for (i = 0; i < std.length; i++) add("dir", std[i].name, std[i].path, std[i].icon, std[i].path)
         var pin = Places.pinned
         for (i = 0; i < pin.length; i++) add("dir", pin[i].name, pin[i].path, pin[i].icon, pin[i].path)
+        // sık gidilenler (en sık önce): yolun parçalarıyla da bulunurlar ("proj arb")
+        var fr = Frecency.top(300)
+        for (i = 0; i < fr.length; i++) add("dir", FileOps.displayName(fr[i]), fr[i], "folder-recent|folder", fr[i])
         var rec = Places.recent
         for (i = 0; i < rec.length; i++) add("dir", FileOps.displayName(rec[i]), rec[i], "folder-recent|folder", rec[i])
         if (view) {
@@ -56,25 +59,8 @@ Popup {
             for (i = 0; i < subs.length; i++) add("dir", subs[i].name, subs[i].path, "folder", subs[i].path)
         }
         pool = p
-    }
-
-    // ardışık ve kelime başı eşleşmeleri ödüllendiren alt dizi eşleşmesi
-    function score(q, s) {
-        if (!q) return 1
-        s = s.toLocaleLowerCase()
-        var qi = 0, sc = 0, prev = -2
-        for (var i = 0; i < s.length && qi < q.length; i++) {
-            if (s[i] === q[qi]) {
-                var bonus = 1
-                if (i === 0 || " -_./".indexOf(s[i - 1]) >= 0) bonus += 3
-                if (prev === i - 1) bonus += 2
-                sc += bonus
-                prev = i
-                qi++
-            }
-        }
-        if (qi < q.length) return 0
-        return sc - s.length * 0.02
+        // eşleşme ve sıralama arka uçta (backend/frecency.py): havuz bir kez gider, her tuşta yalnızca sorgu
+        Frecency.setPool(p)
     }
 
     function filter() {
@@ -90,15 +76,9 @@ Popup {
                 if (subs[j].name.toLocaleLowerCase().indexOf(frag) === 0)
                     out.push({ kind: "dir", title: subs[j].name, sub: subs[j].path, icon: "folder", data: subs[j].path })
         } else {
-            var q = t.toLocaleLowerCase().replace(/\s+/g, "")
-            var scored = []
-            for (var i = 0; i < pool.length; i++) {
-                var it = pool[i]
-                var s = Math.max(score(q, it.title) * 1.3, it.kind === "dir" ? score(q, it.sub) * 0.6 : 0)
-                if (s > 0) scored.push({ s: s + (it.kind === "action" && !q ? 0 : 0), it: it })
-            }
-            if (q) scored.sort(function (a, b) { return b.s - a.s })
-            for (i = 0; i < scored.length && i < 60; i++) out.push(scored[i].it)
+            // bulanık eşleşme × sık gidilme; birkaç kelime yazılırsa yolun parçalarıyla eşleşir (i/ı/İ/I eşdeğer)
+            var idx = Frecency.rank(t)
+            for (var i = 0; i < idx.length; i++) out.push(pool[idx[i]])
         }
         results = out
         resultList.currentIndex = out.length ? 0 : -1
@@ -121,7 +101,7 @@ Popup {
             implicitHeight: 40
             font.pixelSize: Theme.fsLead
             leftPadding: 16
-            placeholderText: "Klasöre git, komut ara ya da / ile yol yazın"
+            placeholderText: qsTr("Klasöre git, komut ara ya da / ile yol yazın")
             background: Rectangle { color: "transparent" }
             onTextChanged: pal.filter()
             Keys.onDownPressed: resultList.incrementCurrentIndex()

@@ -43,9 +43,9 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 12
-        Text { textFormat: Text.PlainText; text: "Ağ konumu ekle"; font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
+        Text { textFormat: Text.PlainText; text: qsTr("Ağ konumu ekle"); font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
         Segmented {
-            options: [{ value: "sftp", label: "SFTP / SSH" }, { value: "smb", label: "Windows (SMB)" },
+            options: [{ value: "sftp", label: "SFTP / SSH" }, { value: "smb", label: qsTr("Windows (SMB)") },
                       { value: "ftp", label: "FTP" }, { value: "webdav", label: "WebDAV" }]
             value: dlg.proto
             onPicked: (v) => dlg.proto = v
@@ -55,24 +55,24 @@ Popup {
             columns: 2
             columnSpacing: 10
             rowSpacing: 8
-            Text { textFormat: Text.PlainText; text: "Sunucu"; font.pixelSize: Theme.fsSmall; color: Theme.dim }
+            Text { textFormat: Text.PlainText; text: qsTr("Sunucu"); font.pixelSize: Theme.fsSmall; color: Theme.dim }
             RowLayout {
                 Layout.fillWidth: true
-                PTextField { id: server; Layout.fillWidth: true; placeholderText: dlg.proto === "smb" ? "nas.local ya da 192.168.1.10" : "ornek.com"; Keys.onReturnPressed: dlg.accept() }
+                PTextField { id: server; Layout.fillWidth: true; placeholderText: dlg.proto === "smb" ? qsTr("nas.local ya da 192.168.1.10") : "ornek.com"; Keys.onReturnPressed: dlg.accept() }
                 PTextField { id: port; Layout.preferredWidth: 70; placeholderText: "port"; validator: IntValidator { bottom: 1; top: 65535 } }
             }
-            Text { textFormat: Text.PlainText; text: "Kullanıcı"; font.pixelSize: Theme.fsSmall; color: Theme.dim }
-            PTextField { id: user; Layout.fillWidth: true; placeholderText: "isteğe bağlı"; Keys.onReturnPressed: dlg.accept() }
-            Text { textFormat: Text.PlainText; text: dlg.proto === "smb" ? "Paylaşım" : "Klasör"; font.pixelSize: Theme.fsSmall; color: Theme.dim }
-            PTextField { id: folder; Layout.fillWidth: true; placeholderText: dlg.proto === "smb" ? "/Belgeler" : "/home/kullanici"; Keys.onReturnPressed: dlg.accept() }
-            Text { textFormat: Text.PlainText; text: "Ad"; font.pixelSize: Theme.fsSmall; color: Theme.dim }
-            PTextField { id: name; Layout.fillWidth: true; placeholderText: "kenar çubuğunda görünecek ad"; Keys.onReturnPressed: dlg.accept() }
+            Text { textFormat: Text.PlainText; text: qsTr("Kullanıcı"); font.pixelSize: Theme.fsSmall; color: Theme.dim }
+            PTextField { id: user; Layout.fillWidth: true; placeholderText: qsTr("isteğe bağlı"); Keys.onReturnPressed: dlg.accept() }
+            Text { textFormat: Text.PlainText; text: dlg.proto === "smb" ? qsTr("Paylaşım") : qsTr("Klasör"); font.pixelSize: Theme.fsSmall; color: Theme.dim }
+            PTextField { id: folder; Layout.fillWidth: true; placeholderText: dlg.proto === "smb" ? qsTr("/Belgeler") : "/home/kullanici"; Keys.onReturnPressed: dlg.accept() }
+            Text { textFormat: Text.PlainText; text: qsTr("Ad"); font.pixelSize: Theme.fsSmall; color: Theme.dim }
+            PTextField { id: name; Layout.fillWidth: true; placeholderText: qsTr("kenar çubuğunda görünecek ad"); Keys.onReturnPressed: dlg.accept() }
         }
         Text {
             textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.WrapAnywhere
-            text: dlg.url ? dlg.url : "Adres burada görünecek"
+            text: dlg.url ? dlg.url : qsTr("Adres burada görünecek")
             font.family: "monospace"
             font.pixelSize: Theme.fsSmall
             color: dlg.url ? Theme.text : Theme.faint
@@ -81,15 +81,15 @@ Popup {
             textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Parola gerekirse Plasma'nın parola penceresi açılır ve isterseniz KDE Cüzdanı'nda saklanır. Yol çubuğuna doğrudan sftp:// ya da smb:// adresi de yazabilirsiniz."
+            text: qsTr("Parola gerekirse Plasma'nın parola penceresi açılır ve isterseniz KDE Cüzdanı'nda saklanır. Yol çubuğuna doğrudan sftp:// ya da smb:// adresi de yazabilirsiniz.")
             font.pixelSize: Theme.fsSmall
             color: Theme.faint
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight
             spacing: 8
-            PButton { text: "Vazgeç"; onClicked: dlg.close() }
-            PButton { primary: true; text: "Kaydet ve bağlan"; enabled: dlg.url !== ""; onClicked: dlg.accept() }
+            PButton { text: qsTr("Vazgeç"); onClicked: dlg.close() }
+            PButton { primary: true; text: qsTr("Kaydet ve bağlan"); enabled: dlg.url !== ""; onClicked: dlg.accept() }
         }
     }
 }

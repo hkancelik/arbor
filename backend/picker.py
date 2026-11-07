@@ -6,6 +6,7 @@ import sys
 from PySide6.QtCore import QCoreApplication, QMimeDatabase, QObject, QSettings, QUrl, Property, Signal, Slot
 
 from .util import HOME, is_sensitive
+from .i18n import tr
 
 
 def _safe_name(n):
@@ -19,25 +20,21 @@ def _risk(mode, paths, app):
     """Uygulamaya verilecek erişim tehlikeliyse kullanıcıya gösterilecek (başlık, açıklama); değilse None.
     Portal, burada seçilen yollara sandbox'taki uygulamanın erişmesine izin verir: ~/.config/autostart'a bir
     .desktop ya da ~/.bashrc'ye bir satır yazdırmak, sandbox'tan çıkıp bilgisayarı ele geçirmek demektir."""
-    who = f"“{app}”" if app else "Bu uygulama"
+    who = f"“{app}”" if app else tr("Bu uygulama")
     if mode in ("save", "savefiles"):
         bad = [p for p in paths if is_sensitive(p) or p.lower().endswith((".desktop", ".service", ".timer"))]
         if bad:
-            return ("Bu konuma kaydetmek tehlikeli olabilir",
-                    f"{who} şu dosyayı yazmak istiyor:\n{bad[0]}\n\nGizli ayar klasörlerine, ~/bin'e ya da uygulama "
-                    "kısayolu olarak kaydedilen dosyalar oturum açılışında, bir sonraki terminalde ya da uygulama "
-                    "menüsünden program çalıştırabilir. Uygulamaya güvenmiyorsanız İndirilenler'e kaydedin.")
+            return (tr("Bu konuma kaydetmek tehlikeli olabilir"),
+                    tr("%1 şu dosyayı yazmak istiyor:\n%2\n\nGizli ayar klasörlerine, ~/bin'e ya da uygulama kısayolu olarak kaydedilen dosyalar oturum açılışında, bir sonraki terminalde ya da uygulama menüsünden program çalıştırabilir. Uygulamaya güvenmiyorsanız İndirilenler'e kaydedin.", who, bad[0]))
         return None
     for p in paths:
         real = os.path.realpath(p)
         if mode == "open" and os.path.isdir(p) and (real == "/" or HOME == real or HOME.startswith(real.rstrip("/") + "/")):
-            return ("Tüm ev klasörünüze erişim verilecek",
-                    f"{who} şu klasörün tamamına erişebilecek:\n{real}\n\nBu, anahtarlarınızı, parolalarınızı ve "
-                    "ayar dosyalarınızı da kapsar. Uygulamanın gerçekten ihtiyaç duyduğu alt klasörü seçin.")
+            return (tr("Tüm ev klasörünüze erişim verilecek"),
+                    tr("%1 şu klasörün tamamına erişebilecek:\n%2\n\nBu, anahtarlarınızı, parolalarınızı ve ayar dosyalarınızı da kapsar. Uygulamanın gerçekten ihtiyaç duyduğu alt klasörü seçin.", who, real))
         if is_sensitive(p):
-            return ("Gizli bir klasörden seçiyorsunuz",
-                    f"{who} şunu okuyabilecek:\n{real}\n\nGizli klasörlerde SSH anahtarları, parolalar ve "
-                    "tarayıcı verileri durur.")
+            return (tr("Gizli bir klasörden seçiyorsunuz"),
+                    tr("%1 şunu okuyabilecek:\n%2\n\nGizli klasörlerde SSH anahtarları, parolalar ve tarayıcı verileri durur.", who, real))
     return None
 
 
@@ -104,7 +101,7 @@ class Picker(QObject):
             # "Kaydet"e basmak tek tuşla kalıcı kod çalıştırma olurdu)
             if cand and os.path.isdir(cand) and not is_sensitive(cand):
                 return cand
-        dl = os.path.join(HOME, "İndirilenler")
+        dl = os.path.join(HOME, tr("İndirilenler"))
         return dl if self.mode == "save" and os.path.isdir(dl) else HOME
 
     @Slot("QVariantList")

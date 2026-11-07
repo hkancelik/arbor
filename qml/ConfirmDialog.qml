@@ -6,7 +6,7 @@ Popup {
     id: dlg
     property string title
     property string message
-    property string confirmText: "Tamam"
+    property string confirmText: qsTr("Tamam")
     property bool danger: true
     property var onAccept: null
     property bool focusCancel: false     // Enter yanlışlıkla onaylamasın (ör. güvenilmeyen program)
@@ -53,7 +53,7 @@ Popup {
             Layout.topMargin: 10
             Layout.alignment: Qt.AlignRight
             spacing: 8
-            PButton { id: cancelBtn; text: "Vazgeç"; onClicked: dlg.close(); Keys.onReturnPressed: clicked() }
+            PButton { id: cancelBtn; text: qsTr("Vazgeç"); onClicked: dlg.close(); Keys.onReturnPressed: clicked() }
             PButton {
                 id: okBtn
                 text: dlg.confirmText

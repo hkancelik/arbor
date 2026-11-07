@@ -21,6 +21,7 @@ import time
 from . import convert_formats as F
 from .sandbox import _base_args, available
 from .util import CLOUD_ROOT, HOME, KIOFUSE_RE, is_sensitive, natural_key, unique_path
+from .i18n import tr, tr_dyn, trn
 
 LABELS = F.LABELS
 kind_of = F.kind_of
@@ -53,7 +54,7 @@ def targets_for(paths):
             return []
         t = F.targets(p)
         common = t if common is None else [f for f in common if f in t]
-    return [{"format": f, "label": F.LABELS[f]} for f in common or []]
+    return [{"format": f, "label": tr_dyn(F.LABELS[f])} for f in common or []]
 
 
 def info(paths):
@@ -66,7 +67,7 @@ def info(paths):
     merge = ""
     if available() and all(os.path.isfile(p) and not _link_escapes(p) for p in paths):
         mk = F.merge_kind(paths)
-        merge = {"pdf": "PDF'leri tek PDF'te birleştir", "image": "Tek PDF'te birleştir"}.get(mk, "")
+        merge = {"pdf": tr("PDF'leri tek PDF'te birleştir"), "image": tr("Tek PDF'te birleştir")}.get(mk, "")
     return {"targets": tg, "kind": kind, "merge": merge}
 
 
@@ -88,17 +89,16 @@ def _open_input(path, media):
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
     except OSError as ex:
-        raise ConvertError(f"“{os.path.basename(path)}” açılamadı: {ex.strerror}")
+        raise ConvertError(tr("“%1” açılamadı: %2", os.path.basename(path), ex.strerror))
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
-            raise ConvertError(f"“{os.path.basename(path)}” sıradan bir dosya değil")
+            raise ConvertError(tr("“%1” sıradan bir dosya değil", os.path.basename(path)))
         # açılan dosyanın gerçek yeri tanıtıcıdan okunur: denetimden sonra bağlantı değiştirilse de fark etmez
         if _link_escapes(path, os.readlink(f"/proc/self/fd/{fd}")):
-            raise ConvertError(f"“{os.path.basename(path)}” başka bir klasördeki dosyayı gösteren bir bağlantı, "
-                               "dönüştürülmedi. Asıl dosyayı kendi klasöründe dönüştürün.")
+            raise ConvertError(tr("“%1” başka bir klasördeki dosyayı gösteren bir bağlantı, dönüştürülmedi. Asıl dosyayı kendi klasöründe dönüştürün.", os.path.basename(path)))
         if st.st_size > (_MEDIA_IN if media else _DOC_IN):
-            raise ConvertError(f"“{os.path.basename(path)}” dönüştürmek için çok büyük")
+            raise ConvertError(tr("“%1” dönüştürmek için çok büyük", os.path.basename(path)))
         return fd, st.st_size
     except BaseException:
         os.close(fd)
@@ -124,13 +124,13 @@ def _open_dest(dest, src_dir):
     try:
         dfd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
     except OSError as ex:
-        raise ConvertError(f"Hedef klasör açılamadı: {ex.strerror}")
+        raise ConvertError(tr("Hedef klasör açılamadı: %1", ex.strerror))
     try:
         real = os.readlink(f"/proc/self/fd/{dfd}")
         if real != os.path.realpath(src_dir) and is_sensitive(real) and not _remote(real):
-            raise ConvertError("Gizli ya da ayar klasörlerine dönüştürülmez; başka bir klasör seçin")
+            raise ConvertError(tr("Gizli ya da ayar klasörlerine dönüştürülmez; başka bir klasör seçin"))
         if not os.access(f"/proc/self/fd/{dfd}", os.W_OK):
-            raise ConvertError("Hedef klasöre yazılamıyor")
+            raise ConvertError(tr("Hedef klasöre yazılamıyor"))
         return dfd
     except BaseException:
         os.close(dfd)
@@ -209,9 +209,9 @@ def _inspect(sandbox, fd, inner, cmd, what):
         r = subprocess.run(full, pass_fds=(fd,), stdin=subprocess.DEVNULL, capture_output=True, timeout=30,
                            preexec_fn=_limits(False))
     except subprocess.TimeoutExpired:
-        raise ConvertError("Dosya incelenirken zaman aşımı oldu, dönüştürülmedi")
+        raise ConvertError(tr("Dosya incelenirken zaman aşımı oldu, dönüştürülmedi"))
     if r.returncode != 0:
-        raise ConvertError(f"Dosya okunamadı: geçerli bir {what} değil")
+        raise ConvertError(tr("Dosya okunamadı: geçerli bir %1 değil", what))
     return r.stdout.decode(errors="replace")
 
 
@@ -220,7 +220,7 @@ def _probe_media(sandbox, fd, inner):
     gigabaytlarca bellek ayırtır; böyleleri baştan reddedilir. Süre ilerleme çubuğu için de kullanılır."""
     text = _inspect(sandbox, fd, inner, ["ffprobe", "-v", "error", "-protocol_whitelist", "file",
                                          "-show_entries", "stream=width,height:format=duration",
-                                         "-of", "default=nw=1", inner], "ses ya da video dosyası")
+                                         "-of", "default=nw=1", inner], tr("ses ya da video dosyası"))
     vals = {}
     for line in text.splitlines()[:64]:
         k, _eq, v = line.partition("=")
@@ -229,10 +229,10 @@ def _probe_media(sandbox, fd, inner):
         except ValueError:
             pass
     if any(w * h > MAX_VIDEO_PIXELS for w, h in zip(vals.get("width", []), vals.get("height", []))):
-        raise ConvertError("Video çözünürlüğü çok yüksek (8K'dan büyük), dönüştürülmedi")
+        raise ConvertError(tr("Video çözünürlüğü çok yüksek (8K'dan büyük), dönüştürülmedi"))
     durations = vals.get("duration", [])
     if any(d > MAX_DURATION for d in durations):
-        raise ConvertError("Dosya 12 saatten uzun görünüyor, dönüştürülmedi")
+        raise ConvertError(tr("Dosya 12 saatten uzun görünüyor, dönüştürülmedi"))
     return durations[0] if durations else None
 
 
@@ -289,11 +289,11 @@ def _run(argv, fds, media, work, outdir, out_limit, should_stop, on_progress, mo
                 raise Stopped()
             now = time.monotonic()
             if now - start > timeout:
-                raise ConvertError("Dönüştürme çok uzun sürdü, durduruldu")
+                raise ConvertError(tr("Dönüştürme çok uzun sürdü, durduruldu"))
             if now - last_check > 0.2:
                 last_check = now
                 if _dir_bytes(work) > out_limit:
-                    raise ConvertError("Dönüştürme beklenenden çok büyük bir çıktı üretti, durduruldu")
+                    raise ConvertError(tr("Dönüştürme beklenenden çok büyük bir çıktı üretti, durduruldu"))
                 if mode == "pages" and total:
                     on_progress(min(0.99, _count(outdir, pattern) / total))
             if not streams:
@@ -308,7 +308,7 @@ def _run(argv, fds, media, work, outdir, out_limit, should_stop, on_progress, mo
                 read_total += len(chunk)
                 if read_total > _STREAM_CAP:
                     # ffmpeg'in ilerleme satırları dakikada birkaç KB'tır; sel, Arbor'un kendisini yorar
-                    raise ConvertError("Dönüştürücü anlamsız miktarda çıktı üretti, durduruldu")
+                    raise ConvertError(tr("Dönüştürücü anlamsız miktarda çıktı üretti, durduruldu"))
                 if streams[f] == "err":
                     err_tail = (err_tail + chunk)[-4096:]
                 elif mode == "ffmpeg" and total:
@@ -326,8 +326,8 @@ def _run(argv, fds, media, work, outdir, out_limit, should_stop, on_progress, mo
         p.stderr.close()
     if p.returncode != 0:
         lines = [ln for ln in err_tail.decode(errors="replace").splitlines() if ln.strip()]
-        why = lines[-1][:200] if lines else f"araç {p.returncode} koduyla çıktı"
-        raise ConvertError(f"Dönüştürülemedi: {why}")
+        why = lines[-1][:200] if lines else tr("araç %1 koduyla çıktı", p.returncode)
+        raise ConvertError(tr("Dönüştürülemedi: %1", why))
 
 
 def _kill(p):
@@ -360,7 +360,7 @@ def _move_out(src, size, name, dir_fd):
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_size != size:
-            raise ConvertError("Dönüştürücünün çıktısı denetimden sonra değişti, alınmadı")
+            raise ConvertError(tr("Dönüştürücünün çıktısı denetimden sonra değişti, alınmadı"))
         out = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644, dir_fd=dir_fd)
         try:
             left = size
@@ -391,9 +391,9 @@ def _collect(label, stem, fmt, expect, outdir, dfd, out_limit, min_gain=0):
     if isinstance(expect, str):
         size = _take(outdir, expect, out_limit)
         if not size:
-            raise ConvertError(f"“{label}” dönüştürülemedi (araç geçerli bir çıktı üretmedi)")
+            raise ConvertError(tr("“%1” dönüştürülemedi (araç geçerli bir çıktı üretmedi)", label))
         if min_gain and size >= min_gain:
-            raise ConvertError(f"“{label}” zaten küçük, daha fazla küçültülemedi")
+            raise ConvertError(tr("“%1” zaten küçük, daha fazla küçültülemedi", label))
         pages = [(expect, size)]
     else:
         # PDF → sayfa resimleri
@@ -401,11 +401,11 @@ def _collect(label, stem, fmt, expect, outdir, dfd, out_limit, min_gain=0):
         pages = [(n, _take(outdir, n, out_limit)) for n in names[:F.MAX_PAGES]]
         pages = [(n, sz) for n, sz in pages if sz]
         if not pages:
-            raise ConvertError(f"“{label}” dönüştürülemedi (sayfa üretilmedi)")
+            raise ConvertError(tr("“%1” dönüştürülemedi (sayfa üretilmedi)", label))
     total = sum(sz for _n, sz in pages)
     st = os.fstatvfs(dfd)
     if total > out_limit or total > st.f_bavail * st.f_frsize * 0.95:
-        raise ConvertError("Dönüştürülen dosya için hedef klasörde yeterli yer yok")
+        raise ConvertError(tr("Dönüştürülen dosya için hedef klasörde yeterli yer yok"))
     out = F.out_ext(fmt)
     if len(pages) == 1:
         name = os.path.basename(unique_path(at, F.output_name(stem, fmt) if isinstance(expect, str) else f"{stem}.{out}"))
@@ -430,7 +430,7 @@ def _collect(label, stem, fmt, expect, outdir, dfd, out_limit, min_gain=0):
 # ---- dışa açık işlevler ----
 def _execute(paths, kind, fmt, opts, dest, should_stop, on_progress, merge):
     if not available():
-        raise ConvertError("Dönüştürme için bubblewrap (bwrap) gerekli")
+        raise ConvertError(tr("Dönüştürme için bubblewrap (bwrap) gerekli"))
     media = F.is_media(kind, fmt)
     src_dir = os.path.dirname(os.path.abspath(paths[0]))
     dfd = _open_dest(dest, src_dir)
@@ -442,7 +442,7 @@ def _execute(paths, kind, fmt, opts, dest, should_stop, on_progress, merge):
             fds.append(fd)
             size += sz
         if merge and size > _DOC_IN:
-            raise ConvertError("Seçilen dosyalar birleştirmek için çok büyük")
+            raise ConvertError(tr("Seçilen dosyalar birleştirmek için çok büyük"))
         inners = [_inner(i, p) for i, p in enumerate(paths, 1)]
         if merge:
             cmd, expect, mode = F.merge_plan(kind, inners)
@@ -462,10 +462,10 @@ def _execute(paths, kind, fmt, opts, dest, should_stop, on_progress, merge):
                 if pages:
                     total = max(1, min(pages, opts["last"]) - opts["first"] + 1)
                     if opts["first"] > pages:
-                        raise ConvertError(f"PDF'te {pages} sayfa var; {opts['first']}. sayfadan başlanamaz")
+                        raise ConvertError(tr("PDF'te %1 sayfa var; %2. sayfadan başlanamaz", pages, opts['first']))
             free = shutil.disk_usage(work).free
             if free < max(size, 64 << 20):
-                raise ConvertError("Diskte dönüşüm için yeterli boş alan yok")
+                raise ConvertError(tr("Diskte dönüşüm için yeterli boş alan yok"))
             out_limit = min((8 << 30) if media else (1 << 30), int(free * 0.9))
             argv = sandbox + _binds(fds, inners) + ["--bind", outdir, "/out", "--chdir", "/tmp"] + cmd
             _run(argv, fds, media, work, outdir, out_limit, should_stop, on_progress, mode, total,
@@ -473,7 +473,7 @@ def _execute(paths, kind, fmt, opts, dest, should_stop, on_progress, merge):
             if merge:
                 first = os.path.basename(paths[0])
                 stem = _short(os.path.basename(src_dir) or (first.rsplit(".", 1)[0] or first))
-                label = f"{len(paths)} dosya"
+                label = trn("%n dosya", len(paths))
             else:
                 label = os.path.basename(paths[0])
                 stem = _short(label.rsplit(".", 1)[0] or label)
@@ -492,7 +492,7 @@ def convert(path, fmt, should_stop, on_progress, opts=None, dest=None):
     on_progress(oran) ilerlemeyi, on_progress(None) ilerlemenin bilinmediğini bildirir."""
     kind = F.kind_of(path)
     if kind is None or fmt not in F.targets(path):
-        raise ConvertError(f"“{os.path.basename(path)}” {F.LABELS.get(fmt, 'bu')} biçimine dönüştürülemez")
+        raise ConvertError(tr("“%1” %2 biçimine dönüştürülemez", os.path.basename(path), tr_dyn(F.LABELS.get(fmt, 'bu'))))
     return _execute([path], kind, fmt, F.clean_options(opts), dest, should_stop, on_progress, False)
 
 
@@ -501,5 +501,5 @@ def merge(paths, should_stop, on_progress, dest=None):
     paths = sorted(paths, key=lambda p: natural_key(os.path.basename(p)))
     kind = F.merge_kind(paths)
     if kind is None:
-        raise ConvertError("Bu dosyalar tek PDF'te birleştirilemez")
+        raise ConvertError(tr("Bu dosyalar tek PDF'te birleştirilemez"))
     return _execute(paths, kind, "pdf", F.clean_options(None), dest, should_stop, on_progress, True)

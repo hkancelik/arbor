@@ -8,11 +8,15 @@ Rectangle {
     property string currentPath
     signal navigate(string path)
     signal openInTab(string path)
+    signal showUsage(string path)
     signal emptyTrash()
     signal showTag(string name)
+    signal showSavedSearch(string root, string query, string kind)
+    signal renameSavedSearch(string id, string current)
     signal addNetwork()
     signal addCloud()
     signal removeCloud(string name)
+    signal renameEntry(string key, string current)
     signal setCloudPassword()
     signal removeCloudPassword()
 
@@ -21,59 +25,99 @@ Rectangle {
     PMenu {
         id: placeMenu
         property var entry: ({})
-        PMenuItem { visible: placeMenu.entry.mounted !== false; text: "Yeni sekmede aç"; icon.name: "tab-new"; onTriggered: sb.openInTab(placeMenu.entry.path) }
-        PMenuItem { visible: placeMenu.entry.mounted !== false; text: "Terminalde aç"; icon.name: "utilities-terminal"; onTriggered: FileOps.openTerminal(placeMenu.entry.path) }
-        PMenuItem { visible: placeMenu.entry.mounted === false; text: "Bağla"; icon.name: "media-mount|drive-harddisk"; onTriggered: Places.mount(placeMenu.entry.device) }
+        PMenuItem { visible: placeMenu.entry.mounted !== false; text: qsTr("Yeni sekmede aç"); icon.name: "tab-new"; onTriggered: sb.openInTab(placeMenu.entry.path) }
+        PMenuItem { visible: placeMenu.entry.mounted !== false; text: qsTr("Terminalde aç"); icon.name: "utilities-terminal"; onTriggered: FileOps.openTerminal(placeMenu.entry.path) }
+        PMenuItem { visible: placeMenu.entry.mounted !== false && placeMenu.entry.path !== FileOps.trashPath(); text: qsTr("Disk kullanımını göster"); icon.name: "drive-harddisk|filelight"; onTriggered: sb.showUsage(placeMenu.entry.path) }
+        PMenuItem { visible: placeMenu.entry.mounted === false; text: qsTr("Bağla"); icon.name: "media-mount|drive-harddisk"; onTriggered: Places.mount(placeMenu.entry.device) }
+        PMenuSeparator {}
+        PMenuItem { text: qsTr("Adı değiştir…"); icon.name: "edit-rename"; onTriggered: sb.renameEntry(placeMenu.entry.key, placeMenu.entry.name) }
+        PMenuItem { text: qsTr("Özgün adı geri getir"); icon.name: "edit-undo"; onTriggered: Places.setEntryName(placeMenu.entry.key, "") }
+        PMenu {
+            title: qsTr("Simge")
+            Repeater {
+                model: [[qsTr("Klasör"), "folder"], [qsTr("Yıldız"), "folder-favorites|starred"], [qsTr("Ev"), "user-home"], [qsTr("Belge"), "folder-documents"],
+                        [qsTr("Resim"), "folder-pictures"], [qsTr("Müzik"), "folder-music"], [qsTr("Video"), "folder-videos"], [qsTr("İndirilenler"), "folder-download"],
+                        [qsTr("Sürücü"), "drive-harddisk"], [qsTr("Kod"), "folder-development|text-x-script"]]
+                delegate: PMenuItem {
+                    required property var modelData
+                    text: modelData[0]
+                    icon.name: modelData[1]
+                    onTriggered: Places.setEntryIcon(placeMenu.entry.key, modelData[1])
+                }
+            }
+            PMenuSeparator {}
+            PMenuItem { text: qsTr("Varsayılan simge"); onTriggered: Places.setEntryIcon(placeMenu.entry.key, "") }
+        }
+        PMenuItem { text: qsTr("Gizle"); icon.name: "view-hidden"; onTriggered: Places.setEntryHidden(placeMenu.entry.key, true) }
         PMenuSeparator {}
         PMenuItem {
             visible: placeMenu.entry.kind !== "drive" && placeMenu.entry.path !== FileOps.trashPath()
-            text: placeMenu.entry.kind === "pinned" ? "Sabitlemeyi kaldır" : "Sabitle"
+            text: placeMenu.entry.kind === "pinned" ? qsTr("Sabitlemeyi kaldır") : qsTr("Sabitle")
             icon.name: placeMenu.entry.kind === "pinned" ? "window-unpin|unpin" : "window-pin|pin"
             onTriggered: placeMenu.entry.kind === "pinned" ? Places.unpin(placeMenu.entry.path) : Places.pin(placeMenu.entry.path)
         }
         PMenuItem {
             visible: placeMenu.entry.path === FileOps.trashPath()
-            text: "Çöpü boşalt…"
+            text: qsTr("Çöpü boşalt…")
             icon.name: "trash-empty"
             danger: true
             onTriggered: sb.emptyTrash()
         }
         PMenuItem {
             visible: placeMenu.entry.kind === "drive" && placeMenu.entry.removable === true && placeMenu.entry.mounted !== false
-            text: "Güvenle çıkar"
+            text: qsTr("Güvenle çıkar")
             icon.name: "media-eject"
             onTriggered: Places.unmount(placeMenu.entry.device)
         }
     }
 
     PMenu {
+        id: hiddenMenu
+        Repeater {
+            model: Places.hiddenEntries
+            delegate: PMenuItem {
+                required property var modelData
+                text: qsTr("%1 — göster").arg(modelData.name)
+                icon.name: modelData.icon
+                onTriggered: Places.setEntryHidden(modelData.key, false)
+            }
+        }
+    }
+
+    PMenu {
         id: netCtx
         property var entry: ({})
-        PMenuItem { text: "Yeni sekmede aç"; icon.name: "tab-new"; onTriggered: sb.openInTab(netCtx.entry.url) }
-        PMenuItem { text: "Adresi kopyala"; icon.name: "edit-copy"; onTriggered: FileOps.copyText(netCtx.entry.url) }
-        PMenuItem { text: "Listeden kaldır"; icon.name: "list-remove"; onTriggered: Places.removeNetwork(netCtx.entry.url) }
+        PMenuItem { text: qsTr("Yeni sekmede aç"); icon.name: "tab-new"; onTriggered: sb.openInTab(netCtx.entry.url) }
+        PMenuItem { text: qsTr("Adresi kopyala"); icon.name: "edit-copy"; onTriggered: FileOps.copyText(netCtx.entry.url) }
+        PMenuItem { text: qsTr("Listeden kaldır"); icon.name: "list-remove"; onTriggered: Places.removeNetwork(netCtx.entry.url) }
     }
 
     PMenu {
         id: cloudCtx
         property var entry: ({})
-        PMenuItem { visible: cloudCtx.entry.mounted === true; text: "Yeni sekmede aç"; icon.name: "tab-new"; onTriggered: sb.openInTab(cloudCtx.entry.path) }
-        PMenuItem { visible: cloudCtx.entry.mounted !== true; text: "Bağla"; icon.name: "network-connect|media-mount"; onTriggered: Cloud.mount(cloudCtx.entry.name) }
-        PMenuItem { visible: cloudCtx.entry.mounted === true; text: "Bağlantıyı kes"; icon.name: "network-disconnect|media-eject"; onTriggered: Cloud.unmount(cloudCtx.entry.name) }
+        PMenuItem { visible: cloudCtx.entry.mounted === true; text: qsTr("Yeni sekmede aç"); icon.name: "tab-new"; onTriggered: sb.openInTab(cloudCtx.entry.path) }
+        PMenuItem { visible: cloudCtx.entry.mounted !== true; text: qsTr("Bağla"); icon.name: "network-connect|media-mount"; onTriggered: Cloud.mount(cloudCtx.entry.name) }
+        PMenuItem { visible: cloudCtx.entry.mounted === true; text: qsTr("Bağlantıyı kes"); icon.name: "network-disconnect|media-eject"; onTriggered: Cloud.unmount(cloudCtx.entry.name) }
         PMenuSeparator {}
-        PMenuItem { visible: Cloud.encrypted && !Cloud.locked; text: "Kilitle"; icon.name: "lock|object-locked"; onTriggered: Cloud.lock() }
-        PMenuItem { visible: !Cloud.locked; text: Cloud.encrypted ? "Parolayı değiştir…" : "Parolayla koru…"; icon.name: "lock|object-locked"; onTriggered: sb.setCloudPassword() }
-        PMenuItem { visible: Cloud.encrypted && !Cloud.locked; text: "Parola korumasını kaldır…"; icon.name: "unlock|object-unlocked"; onTriggered: sb.removeCloudPassword() }
+        PMenuItem { visible: Cloud.encrypted && !Cloud.locked; text: qsTr("Kilitle"); icon.name: "lock|object-locked"; onTriggered: Cloud.lock() }
+        PMenuItem { visible: !Cloud.locked; text: Cloud.encrypted ? qsTr("Parolayı değiştir…") : qsTr("Parolayla koru…"); icon.name: "lock|object-locked"; onTriggered: sb.setCloudPassword() }
+        PMenuItem { visible: Cloud.encrypted && !Cloud.locked; text: qsTr("Parola korumasını kaldır…"); icon.name: "unlock|object-unlocked"; onTriggered: sb.removeCloudPassword() }
         PMenuSeparator {}
-        PMenuItem { visible: !Cloud.locked; text: "Hesabı kaldır…"; icon.name: "list-remove"; danger: true; onTriggered: sb.removeCloud(cloudCtx.entry.name) }
+        PMenuItem { visible: !Cloud.locked; text: qsTr("Hesabı kaldır…"); icon.name: "list-remove"; danger: true; onTriggered: sb.removeCloud(cloudCtx.entry.name) }
     }
 
     PMenu {
+        id: savedCtx
+        property var entry: ({})
+        PMenuItem { text: qsTr("Yeniden adlandır…"); icon.name: "edit-rename"; onTriggered: sb.renameSavedSearch(savedCtx.entry.id, savedCtx.entry.name) }
+        PMenuItem { text: qsTr("Sil"); icon.name: "edit-delete|list-remove"; danger: true; onTriggered: Searches.remove(savedCtx.entry.id) }
+    }
+    PMenu {
         id: tagCtx
         property string tag
-        PMenuItem { text: "Bu etiketi taşıyanları göster"; icon.name: "tag|search"; onTriggered: sb.showTag(tagCtx.tag) }
+        PMenuItem { text: qsTr("Bu etiketi taşıyanları göster"); icon.name: "tag|search"; onTriggered: sb.showTag(tagCtx.tag) }
         PMenu {
-            title: "Renk"
+            title: qsTr("Renk")
             Repeater {
                 model: ["#E5534B", "#E8913A", "#D9B53B", "#4FB477", "#3FA7C9", "#5B7FE6", "#9B6BDA", "#D466A6"]
                 delegate: PMenuItem {
@@ -84,7 +128,7 @@ Rectangle {
                 }
             }
         }
-        PMenuItem { text: "Listeden kaldır"; icon.name: "list-remove"; onTriggered: Tags.forget(tagCtx.tag) }
+        PMenuItem { text: qsTr("Listeden kaldır"); icon.name: "list-remove"; onTriggered: Tags.forget(tagCtx.tag) }
     }
 
     Flickable {
@@ -117,13 +161,13 @@ Rectangle {
             width: sb.width - 20
             spacing: 1
 
-            SectionLabel { text: "Yerler" }
+            SectionLabel { text: qsTr("Yerler") }
             Repeater {
                 model: Places.standard
                 delegate: PlaceRow { required property var modelData; entry: modelData; kind: "place" }
             }
 
-            SectionLabel { text: "Sabitlenenler"; Layout.topMargin: 14 }
+            SectionLabel { text: qsTr("Sabitlenenler"); Layout.topMargin: 14 }
             Repeater {
                 model: Places.pinned
                 delegate: PlaceRow { required property var modelData; entry: modelData; kind: "pinned" }
@@ -143,13 +187,13 @@ Rectangle {
                     anchors.fill: parent
                     anchors.margins: 9
                     wrapMode: Text.Wrap
-                    text: pinDrop.containsDrag ? "Bırakın, sabitlensin" : "Sık kullandığınız klasörleri buraya sürükleyin"
+                    text: pinDrop.containsDrag ? qsTr("Bırakın, sabitlensin") : qsTr("Sık kullandığınız klasörleri buraya sürükleyin")
                     font.pixelSize: Theme.fsSmall
                     color: Theme.dim
                 }
             }
 
-            SectionLabel { text: "Ağ"; Layout.topMargin: 14 }
+            SectionLabel { text: qsTr("Ağ"); Layout.topMargin: 14 }
             Repeater {
                 model: Places.network
                 delegate: Rectangle {
@@ -196,12 +240,12 @@ Rectangle {
                     anchors.leftMargin: 10
                     spacing: 10
                     Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: "image://icon/list-add"; opacity: 0.7 }
-                    Text { textFormat: Text.PlainText; text: FileOps.remoteBusy ? "Bağlanılıyor…" : "Ağ konumu ekle"; font.pixelSize: Theme.fs; color: Theme.dim }
+                    Text { textFormat: Text.PlainText; text: FileOps.remoteBusy ? qsTr("Bağlanılıyor…") : qsTr("Ağ konumu ekle"); font.pixelSize: Theme.fs; color: Theme.dim }
                 }
                 MouseArea { id: addNetMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sb.addNetwork() }
             }
 
-            SectionLabel { text: "Bulut"; Layout.topMargin: 14 }
+            SectionLabel { text: qsTr("Bulut"); Layout.topMargin: 14 }
             Repeater {
                 model: Cloud.remotes
                 delegate: Rectangle {
@@ -242,7 +286,7 @@ Rectangle {
                         }
                         Text {
                             textFormat: Text.PlainText
-                            text: cloudRow.modelData.busy ? "bağlanıyor…" : cloudRow.modelData.mounted ? ""
+                            text: cloudRow.modelData.busy ? qsTr("bağlanıyor…") : cloudRow.modelData.mounted ? ""
                                 : Cloud.locked ? "🔒" : cloudRow.modelData.kindLabel
                             font.pixelSize: 11
                             color: Theme.faint
@@ -281,12 +325,12 @@ Rectangle {
                     anchors.leftMargin: 10
                     spacing: 10
                     Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: "image://icon/list-add"; opacity: 0.7 }
-                    Text { textFormat: Text.PlainText; text: Cloud.adding ? "Oturum bekleniyor…" : "Bulut hesabı ekle"; font.pixelSize: Theme.fs; color: Theme.dim }
+                    Text { textFormat: Text.PlainText; text: Cloud.adding ? qsTr("Oturum bekleniyor…") : qsTr("Bulut hesabı ekle"); font.pixelSize: Theme.fs; color: Theme.dim }
                 }
                 MouseArea { id: addCloudMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sb.addCloud() }
             }
 
-            SectionLabel { text: "Etiketler"; Layout.topMargin: 14; visible: Tags.all.length > 0 }
+            SectionLabel { text: qsTr("Etiketler"); Layout.topMargin: 14; visible: Tags.all.length > 0 }
             Repeater {
                 model: Tags.all
                 delegate: Rectangle {
@@ -318,10 +362,61 @@ Rectangle {
                 }
             }
 
-            SectionLabel { text: "Sürücüler"; Layout.topMargin: 14; visible: Places.drives.length > 0 }
+            SectionLabel { text: qsTr("Kayıtlı aramalar"); Layout.topMargin: 14; visible: Searches.items.length > 0 }
+            Repeater {
+                model: Searches.items
+                delegate: Rectangle {
+                    id: ssRow
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 30
+                    radius: Theme.rControl
+                    color: ssMa.containsMouse ? Theme.hover : "transparent"
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+                        Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: "image://icon/system-search|edit-find"; opacity: ssRow.modelData.missing ? 0.4 : 0.8 }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ssRow.modelData.name; elide: Text.ElideRight; font.pixelSize: Theme.fs; color: ssRow.modelData.missing ? Theme.faint : Theme.text }
+                    }
+                    MouseArea {
+                        id: ssMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: (m) => {
+                            if (m.button === Qt.RightButton) { savedCtx.entry = ssRow.modelData; savedCtx.popup() }
+                            else sb.showSavedSearch(ssRow.modelData.root, ssRow.modelData.query, ssRow.modelData.kind)
+                        }
+                    }
+                    PToolTip { visible: ssMa.containsMouse; text: ssRow.modelData.query + "\n" + ssRow.modelData.root }
+                }
+            }
+
+            SectionLabel { text: qsTr("Sürücüler"); Layout.topMargin: 14; visible: Places.drives.length > 0 }
             Repeater {
                 model: Places.drives
                 delegate: PlaceRow { required property var modelData; entry: modelData; kind: "drive" }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: 14
+                implicitHeight: 28
+                visible: Places.hiddenEntries.length > 0
+                radius: Theme.rControl
+                color: hidMa.containsMouse ? Theme.hover : "transparent"
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 10
+                    text: qsTr("Gizlenenler (%1)").arg(Places.hiddenEntries.length)
+                    font.pixelSize: Theme.fsSmall
+                    color: Theme.faint
+                }
+                MouseArea { id: hidMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hiddenMenu.popup() }
             }
         }
 
@@ -403,7 +498,7 @@ Rectangle {
             Text {
                 textFormat: Text.PlainText
                 visible: pr.isDrive
-                text: pr.mounting ? "bağlanıyor…" : (pr.entry.freeText || "")
+                text: pr.mounting ? qsTr("bağlanıyor…") : (pr.entry.freeText || "")
                 font.pixelSize: 11
                 color: Theme.faint
                 Layout.alignment: Qt.AlignBottom

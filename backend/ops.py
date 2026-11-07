@@ -8,6 +8,7 @@ import stat
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
 import zipfile
 
@@ -17,6 +18,10 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication
 
 from .util import (HOME, is_regular, is_sensitive, open_regular, TRASH_FILES, display_name, fmt_size, fmt_time_long, natural_key,
                    remote_root, special_icon, unique_path)
+from . import i18n
+from .i18n import tr, tr_dyn, tr_noop, trn
+from . import undolog
+from .undohist import UndoHistory
 
 
 class Cancelled(Exception):
@@ -43,8 +48,9 @@ class _Job(QThread):
     progress = Signal(float, str)
     result = Signal(object)
 
-    VERBS = {"copy": "Kopyalanıyor", "move": "Taşınıyor", "delete": "Siliniyor",
-             "movepairs": "Geri alınıyor", "compress": "Sıkıştırılıyor", "extract": "Açılıyor"}
+    VERBS = {"copy": tr_noop("Kopyalanıyor"), "move": tr_noop("Taşınıyor"), "delete": tr_noop("Siliniyor"),
+             "movepairs": tr_noop("Geri alınıyor"), "compress": tr_noop("Sıkıştırılıyor"), "extract": tr_noop("Açılıyor"),
+             "duplicate": tr_noop("Çoğaltılıyor")}
 
     def __init__(self, kind, sources, dest=None, pairs=None, decisions=None):
         super().__init__()
@@ -58,7 +64,8 @@ class _Job(QThread):
 
     def run(self):
         out = {"kind": self.kind, "pairs": [], "errors": [], "cancelled": False,
-               "dest": self.dest, "sources": self.sources, "replaced": 0, "skipped": 0}
+               "dest": self.dest, "sources": self.sources, "replaced": 0, "skipped": 0,
+               "decisions_mount": bool(self.decisions.get("mount"))}
         try:
             getattr(self, "_do_" + self.kind)(out)
         except Cancelled:
@@ -104,7 +111,7 @@ class _Job(QThread):
             os.mkfifo(d, stat.S_IMODE(mode))
             return
         if not stat.S_ISREG(mode):
-            raise OSError(f"“{os.path.basename(s)}” özel bir dosya (aygıt ya da soket), kopyalanmadı")
+            raise OSError(tr("“%1” özel bir dosya (aygıt ya da soket), kopyalanmadı", os.path.basename(s)))
         try:
             with open_regular(s) as fi, open(d, "wb") as fo:
                 fdi, fdo = fi.fileno(), fo.fileno()
@@ -136,7 +143,7 @@ class _Job(QThread):
     @staticmethod
     def _trash(path):
         if not QFile(path).moveToTrash():
-            raise OSError(f"“{os.path.basename(path)}” değiştirilemedi: çöpe taşınamadı")
+            raise OSError(tr("“%1” değiştirilemedi: çöpe taşınamadı", os.path.basename(path)))
 
     def _target(self, s, out):
         """Hedef yolu ve birleştirme gerekip gerekmediğini döndürür; atlanacaksa (None, False)."""
@@ -207,13 +214,40 @@ class _Job(QThread):
         self._total = self._measure(self.sources)
         for s in self.sources:
             if os.path.isdir(s) and _inside(self.dest, s):
-                out["errors"].append(f"“{os.path.basename(s)}” kendi içine kopyalanamaz.")
+                out["errors"].append(tr("“%1” kendi içine kopyalanamaz.", os.path.basename(s)))
                 continue
             try:
                 d, merge = self._target(s, out)
                 if d is None:
                     continue
                 self._copy_any(s, d, merge)
+                out["pairs"].append((s, d))
+            except Cancelled:
+                raise
+            except OSError as ex:
+                out["errors"].append(f"{os.path.basename(s)}: {ex.strerror or ex}")
+        self._tick(True)
+
+    def _do_duplicate(self, out):
+        """Aynı klasörde kopya: her öğe kendi klasöründe benzersiz ada ("ad (2).ext") kopyalanır, çakışma sorulmaz.
+        Kopyalama _copy_any ile yapılır: bağlantılar izlenmez, FIFO yeniden oluşturulur, aygıt/soket kopyalanmaz."""
+        self._total = self._measure(self.sources)
+        for s in self.sources:
+            s = s.rstrip("/")
+            d = unique_path(os.path.dirname(s), os.path.basename(s))
+            created = False
+            try:
+                try:
+                    if _is_dir(s):
+                        os.mkdir(d)          # var olan bir klasöre karışmasın: yoksa hata verir
+                        created = True
+                        self._copy_any(s, d, merge=True)
+                    else:
+                        self._copy_any(s, d)
+                except BaseException:
+                    if created:              # yarım kalan kopya (iptal ya da hata) geride kalmasın
+                        shutil.rmtree(d, ignore_errors=True)
+                    raise
                 out["pairs"].append((s, d))
             except Cancelled:
                 raise
@@ -247,7 +281,7 @@ class _Job(QThread):
             if os.path.dirname(s.rstrip("/")) == self.dest.rstrip("/"):
                 continue
             if os.path.isdir(s) and _inside(self.dest, s):
-                out["errors"].append(f"“{os.path.basename(s)}” kendi içine taşınamaz.")
+                out["errors"].append(tr("“%1” kendi içine taşınamaz.", os.path.basename(s)))
                 continue
             self._label = os.path.basename(s)
             try:
@@ -349,11 +383,12 @@ class _Job(QThread):
         """Sıkıştırma bombası diski doldurmasın: açılmış boyut boş alanı aşıyorsa hiç başlama."""
         free = shutil.disk_usage(dest).free
         if self._total > free * 0.95:
-            raise OSError(f"Arşiv açıldığında {fmt_size(self._total)} yer kaplıyor, diskte {fmt_size(free)} boş")
+            raise OSError(tr("Arşiv açıldığında %1 yer kaplıyor, diskte %2 boş", fmt_size(self._total), fmt_size(free)))
 
     def _do_extract(self, out):
         archive = self.sources[0]
         dest = self.dest
+        mount = self.decisions.get("mount")     # gezme için önbelleğe aç: kök klasör sarmalama/benzersiz ad yok
         tmp = tempfile.mkdtemp(prefix=".arbor-acilan-", dir=dest)
         try:
             low = archive.lower()
@@ -396,12 +431,21 @@ class _Job(QThread):
                 self._tick(True)
                 tool = shutil.which("bsdtar")
                 if not tool:
-                    raise OSError("Bu arşiv türünü açmak için bsdtar gerekli")
+                    raise OSError(tr("Bu arşiv türünü açmak için bsdtar gerekli"))
                 self._total = max(1, _bsdtar_total(tool, archive))
                 self._check_space(dest)
                 r = subprocess.run([tool, "-xf", archive, "-C", tmp], capture_output=True, text=True)
                 if r.returncode != 0:
-                    raise OSError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "Arşiv açılamadı")
+                    raise OSError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else tr("Arşiv açılamadı"))
+            if mount:
+                for root, dirs, fs in os.walk(tmp):
+                    for f in fs:
+                        fp = os.path.join(root, f)
+                        if not os.path.islink(fp):
+                            os.chmod(fp, os.stat(fp).st_mode & ~0o222)   # önbellekteki kopya düzenlenmesin
+                os.rename(tmp, mount)
+                out["pairs"].append((archive, mount))
+                return
             entries = os.listdir(tmp)
             if len(entries) == 1:
                 final = unique_path(dest, entries[0])
@@ -426,7 +470,7 @@ def _bsdtar_total(tool, archive):
     r = subprocess.run([tool, "-tvf", archive, "--numeric-owner"], capture_output=True, text=True,
                        errors="replace", env=dict(os.environ, LC_ALL="C.UTF-8"), timeout=120)
     if r.returncode != 0:
-        raise OSError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "Arşiv okunamadı")
+        raise OSError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else tr("Arşiv okunamadı"))
     total = 0
     for line in r.stdout.splitlines():
         m = _BSDTAR_SIZE.match(line)
@@ -452,13 +496,13 @@ class _RemoteJob(QThread):
                                QDBusConnection.sessionBus())
         iface.setTimeout(180000)
         if not iface.isValid():
-            self.done.emit(self.url, "", "KIO-FUSE hizmetine ulaşılamadı (kio-fuse paketi kurulu mu?)")
+            self.done.emit(self.url, "", tr("KIO-FUSE hizmetine ulaşılamadı (kio-fuse paketi kurulu mu?)"))
             return
         reply = iface.call("mountUrl", self.url)
         err = reply.errorMessage()
         args = reply.arguments()
         local = args[0] if args and not err else ""
-        self.done.emit(self.url, local, err or ("" if local else "Bağlanılamadı"))
+        self.done.emit(self.url, local, err or ("" if local else tr("Bağlanılamadı")))
 
 
 class _SizeJob(QThread):
@@ -493,7 +537,7 @@ class _SizeJob(QThread):
 
 
 def _plural_items(n):
-    return f"{n} öğe"
+    return trn("%n öğe", n)
 
 
 class FileOps(QObject):
@@ -504,8 +548,16 @@ class FileOps(QObject):
     notify = Signal(str, bool)        # mesaj, geri alınabilir mi
     conflictsFound = Signal(int, str, "QVariantList")
     failed = Signal(str)
+    nearbyFound = Signal(str, "QVariantMap")
+    placesFound = Signal(str, "QVariantList")
+    folderLocationsFound = Signal(str, "QVariantList")
+    placeResolved = Signal(float, float, str)
+    withoutLocationFound = Signal(str, "QVariantList")
+    _exifDone = Signal(list, list, str, str)
+    infoChanged = Signal(str)         # dosyanın içindeki bilgi değişti (panel yenilensin)
     sizeReady = Signal(str, float, int, int)
     revealed = Signal(str, str)       # klasör, seçilecek ad
+    archiveReady = Signal(str)        # gezilecek açılmış arşiv klasörü
     remoteReady = Signal(str, str)    # url, yerel yol
     itemsChanged = Signal("QVariantList")   # içerik dışı değişiklik (klasör rengi gibi)
     remoteBusyChanged = Signal()
@@ -522,6 +574,8 @@ class FileOps(QObject):
         self._progress = 0.0
         self._label = ""
         self._undo = []
+        self._hist = UndoHistory(self)      # imza, doğrulama, kalıcılık ve geçmiş penceresi (undohist.py)
+        self._exifDone.connect(self._exif_finished)
         self._size_jobs = {}
         self._alive = set()
         self._pending = {}
@@ -538,7 +592,7 @@ class FileOps(QObject):
         if not self._job:
             return ""
         n = len(self._job.sources or self._job.pairs)
-        return f"{_Job.VERBS.get(self._job.kind, '')}: {_plural_items(n)}"
+        return tr("%1: %2", tr_dyn(_Job.VERBS.get(self._job.kind, "")), _plural_items(n))
 
     jobTitle = Property(str, _job_title, notify=busyChanged)
     canUndo = Property(bool, lambda s: bool(s._undo), notify=undoChanged)
@@ -574,36 +628,43 @@ class FileOps(QObject):
         kind, pairs, errors = out["kind"], out["pairs"], out["errors"]
         n = len(pairs)
         if out["replaced"] and n and kind in ("copy", "move"):
-            verb = "kopyalandı" if kind == "copy" else "taşındı"
-            self.notify.emit(f"{_plural_items(n)} {verb}, eşleşen eski öğeler çöpe taşındı", False)
+            verb = tr("kopyalandı") if kind == "copy" else tr("taşındı")
+            self.notify.emit(tr("%1 %2, eşleşen eski öğeler çöpe taşındı", _plural_items(n), verb), False)
         elif kind == "copy" and n:
             self._push_undo({"type": "copy", "paths": [d for _s, d in pairs],
-                             "text": f"{_plural_items(n)} kopyalamayı"})
-            self.notify.emit(f"{_plural_items(n)} kopyalandı", True)
+                             "text": tr("%1 kopyalamayı", _plural_items(n))})
+            self.notify.emit(tr("%1 kopyalandı", _plural_items(n)), True)
         elif kind == "move" and n:
             self._push_undo({"type": "move", "pairs": [(d, s) for s, d in pairs],
-                             "text": f"{_plural_items(n)} taşımayı"})
-            self.notify.emit(f"{_plural_items(n)} taşındı", True)
+                             "text": tr("%1 taşımayı", _plural_items(n))})
+            self.notify.emit(tr("%1 taşındı", _plural_items(n)), True)
         elif kind == "delete" and n:
-            self.notify.emit(f"{_plural_items(n)} kalıcı olarak silindi", False)
+            self.notify.emit(tr("%1 kalıcı olarak silindi", _plural_items(n)), False)
         elif kind == "compress" and n:
             made = pairs[0][1]
-            self._push_undo({"type": "create", "paths": [made], "text": "sıkıştırmayı"})
+            self._push_undo({"type": "create", "paths": [made], "op": "compress", "text": tr("sıkıştırmayı")})
             self.revealed.emit(os.path.dirname(made), os.path.basename(made))
-            self.notify.emit(f"“{os.path.basename(made)}” oluşturuldu", True)
+            self.notify.emit(tr("“%1” oluşturuldu", os.path.basename(made)), True)
+        elif kind == "extract" and n and out["decisions_mount"]:
+            self.archiveReady.emit(pairs[0][1])
         elif kind == "extract" and n:
             made = pairs[0][1]
-            self._push_undo({"type": "create", "paths": [made], "text": "arşivi açmayı"})
+            self._push_undo({"type": "create", "paths": [made], "op": "extract", "text": tr("arşivi açmayı")})
             self.revealed.emit(os.path.dirname(made), os.path.basename(made))
-            self.notify.emit(f"“{os.path.basename(made)}” olarak açıldı", True)
+            self.notify.emit(tr("“%1” olarak açıldı", os.path.basename(made)), True)
+        elif kind == "duplicate" and n:
+            made = [d for _s, d in pairs]
+            self.push_created(made, tr("%1 çoğaltmayı", _plural_items(n)), "duplicate")
+            self._reveal_many(made)
+            self.notify.emit(tr("%1 çoğaltıldı", _plural_items(n)), True)
         elif kind == "movepairs" and n:
-            self.notify.emit("Geri alındı", False)
+            self.notify.emit(tr("Geri alındı"), False)
         if out["skipped"] and not n and not errors:
-            self.notify.emit(f"{_plural_items(out['skipped'])} atlandı, hiçbir şey değişmedi", False)
+            self.notify.emit(tr("%1 atlandı, hiçbir şey değişmedi", _plural_items(out['skipped'])), False)
         if out["cancelled"]:
-            self.notify.emit("İşlem durduruldu", False)
+            self.notify.emit(tr("İşlem durduruldu"), False)
         if errors:
-            more = f" (+{len(errors) - 1} hata daha)" if len(errors) > 1 else ""
+            more = trn(" (+%n hata daha)", len(errors) - 1) if len(errors) > 1 else ""
             self.failed.emit(errors[0] + more)
         self._next()
 
@@ -613,26 +674,52 @@ class FileOps(QObject):
             self._job.cancelled = True
         self._queue.clear()
 
-    def push_created(self, paths, text):
+    def push_created(self, paths, text, op="create"):
         """Başka bir işin (dönüştürme gibi) oluşturduğu dosyalar için geri alma kaydı. Geri alırken yalnızca
-        gerçekten oluşturulan şey çöpe gitsin, sonradan yerine konmuş başka bir şey değil."""
-        ids = {}
-        for p in paths:
-            try:
-                st = os.lstat(p)
-                ids[p] = (st.st_dev, st.st_ino)
-            except OSError:
-                pass
-        self._push_undo({"type": "create", "paths": list(paths), "ids": ids, "text": text})
+        gerçekten oluşturulan şey çöpe gitsin, sonradan yerine konmuş ya da değiştirilmiş başka bir şey değil
+        (kayıt anındaki imza _push_undo'da alınır)."""
+        self._push_undo({"type": "create", "paths": list(paths), "op": op, "text": text})
 
-    def push_callback_undo(self, fn, text):
-        """Dosya dışı işlemler (duvar kâğıdı gibi) için geri alma kaydı."""
-        self._push_undo({"type": "callback", "fn": fn, "text": text})
+    def _reveal_many(self, paths):
+        """Oluşan öğeler seçili gelsin: ilk öğenin klasöründekiler, adları satır satır (revealed → focusName)."""
+        if paths:
+            parent = os.path.dirname(paths[0])
+            self.revealed.emit(parent, "\n".join(os.path.basename(p) for p in paths
+                                                 if os.path.dirname(p) == parent))
+
+    def push_callback_undo(self, fn, text, op="callback"):
+        """Dosya dışı işlemler (duvar kâğıdı gibi) için geri alma kaydı. İşlev diske yazılamaz:
+        bu kayıtlar yalnızca açık oturumda geçerlidir."""
+        self._push_undo({"type": "callback", "fn": fn, "op": op, "text": text})
 
     def _push_undo(self, rec):
+        self._hist.prepare(rec)
         self._undo.append(rec)
-        del self._undo[:-30]
+        del self._undo[:-undolog.MAX_RECORDS]
         self.undoChanged.emit()
+        self._hist.changed()
+
+    # ---- kalıcı geçmiş ve geçmiş penceresi (ayrıntılar undohist.py'de) ----
+    def enable_undo_persistence(self, path=None):
+        """Geri alma geçmişini $XDG_STATE_HOME/arbor/undo.json'a yazmaya başlar, öncekini yükler."""
+        self._hist.enable(path)
+
+    def flush_undo(self):
+        self._hist.flush()
+
+    @Slot(result="QVariantList")
+    def undoHistory(self):
+        """Geçmiş penceresi için satırlar, en yeniden eskiye: {index, ts, when, kind, count, desc, saved}."""
+        return self._hist.rows()
+
+    @Slot(int)
+    def undoTo(self, index):
+        """En yeniden başlayıp index'teki kayda kadar (o dahil) sırayla geri alır; bir adımda öğe atlanırsa durur."""
+        self._hist.undo_to(index)
+
+    @Slot()
+    def clearUndoHistory(self):
+        self._hist.clear()
 
     # ---- temel işlemler ----
     def _start(self, kind, paths, dest):
@@ -659,7 +746,7 @@ class FileOps(QObject):
     @Slot(int)
     def cancelConflicts(self, job_id):
         if self._pending.pop(job_id, None):
-            self.notify.emit("İşlem iptal edildi", False)
+            self.notify.emit(tr("İşlem iptal edildi"), False)
 
     @Slot("QVariantList", str)
     def copy(self, paths, dest):
@@ -671,6 +758,75 @@ class FileOps(QObject):
         paths = [p for p in paths if os.path.dirname(p.rstrip("/")) != dest.rstrip("/")]
         if paths:
             self._start("move", list(paths), dest)
+
+    def _here_error(self, paths, link=False):
+        """Çoğaltma/bağlantı öğenin kendi klasöründe yapılır: çöp, yazılamayan klasör (bağlantıda ağ/bulut da)
+        için gösterilecek hata; sorun yoksa boş."""
+        for p in paths:
+            parent = os.path.dirname(p.rstrip("/"))
+            if _inside(parent, TRASH_FILES):
+                return tr("Çöpteki öğelere bağlantı oluşturulamaz.") if link else \
+                    tr("Çöpteki öğeler çoğaltılamaz; önce geri yükleyin.")
+            if link and self._is_remote_dest(parent):
+                return tr("Bulut ve ağ konumlarında bağlantı oluşturulamaz.")
+            if not os.access(parent, os.W_OK):
+                return tr("“%1” klasörüne yazma izniniz yok.", os.path.basename(parent) or "/")
+        return ""
+
+    @Slot("QVariantList")
+    def duplicate(self, paths):
+        """Seçili öğelerin aynı klasörde kopyası; iş kuyruğundan geçer, geri alınabilir."""
+        paths = [p for p in paths if isinstance(p, str) and os.path.lexists(p)]
+        if not paths:
+            return
+        err = self._here_error(paths)
+        if err:
+            self.failed.emit(err)
+            return
+        self._enqueue(_Job("duplicate", paths))
+
+    @staticmethod
+    def _link_name(path):
+        """"rapor.pdf" → "rapor (bağlantı).pdf": uzantı korunur ki bağlantı aynı uygulamayla açılsın."""
+        name = os.path.basename(path.rstrip("/"))
+        if _is_dir(path) or name.startswith(".") and name.count(".") == 1:
+            stem, ext = name, ""
+        else:
+            stem, ext = os.path.splitext(name)
+            if stem.endswith(".tar"):
+                stem, ext = stem[:-4], ".tar" + ext
+        return f"{stem} ({tr('bağlantı')}){ext}"
+
+    def _make_links(self, pairs):
+        """pairs: [(kaynak, hedef klasör, ad)]. Mutlak hedefli sembolik bağlar; geri alma kaydı ve seçim."""
+        made, errors = [], []
+        for src, dest, name in pairs:
+            link = unique_path(dest, name)
+            try:
+                os.symlink(os.path.abspath(src), link)
+                made.append(link)
+            except OSError as ex:
+                errors.append(f"{os.path.basename(src)}: {ex.strerror or ex}")
+        if made:
+            self.push_created(made, tr("bağlantı oluşturmayı"), "link")
+            self._reveal_many(made)
+            self.notify.emit(tr("“%1” oluşturuldu", os.path.basename(made[0])) if len(made) == 1
+                             else trn("%n bağlantı oluşturuldu", len(made)), True)
+        if errors:
+            more = trn(" (+%n hata daha)", len(errors) - 1) if len(errors) > 1 else ""
+            self.failed.emit(errors[0] + more)
+
+    @Slot("QVariantList")
+    def makeLinks(self, paths):
+        """Seçili öğelere aynı klasörde sembolik bağ ("ad (bağlantı).ext")."""
+        paths = [p for p in paths if isinstance(p, str) and os.path.lexists(p)]
+        if not paths:
+            return
+        err = self._here_error(paths, link=True)
+        if err:
+            self.failed.emit(err)
+            return
+        self._make_links([(p, os.path.dirname(p.rstrip("/")), self._link_name(p)) for p in paths])
 
     @Slot("QVariantList")
     def deletePermanently(self, paths):
@@ -688,10 +844,10 @@ class FileOps(QObject):
                 errors.append(os.path.basename(p))
         if done:
             self._push_undo({"type": "trash", "pairs": done,
-                             "text": f"{_plural_items(len(done))} çöpe taşımayı"})
-            self.notify.emit(f"{_plural_items(len(done))} çöpe taşındı", True)
+                             "text": tr("%1 çöpe taşımayı", _plural_items(len(done)))})
+            self.notify.emit(tr("%1 çöpe taşındı", _plural_items(len(done))), True)
         if errors:
-            self.failed.emit(f"“{errors[0]}” çöpe taşınamadı. Kalıcı silmek için Shift+Delete kullanın.")
+            self.failed.emit(tr("“%1” çöpe taşınamadı. Kalıcı silmek için Shift+Delete kullanın.", errors[0]))
 
     def _restore_trashed(self, trashed, orig):
         target = orig if not os.path.lexists(orig) else unique_path(
@@ -729,7 +885,7 @@ class FileOps(QObject):
             except OSError as ex:
                 self.failed.emit(f"{os.path.basename(p)}: {ex.strerror or ex}")
         if n:
-            self.notify.emit(f"{_plural_items(n)} geri yüklendi", False)
+            self.notify.emit(tr("%1 geri yüklendi", _plural_items(n)), False)
 
     # ---- toplu yeniden adlandırma ----
     @staticmethod
@@ -745,7 +901,7 @@ class FileOps(QObject):
             try:
                 rx = re.compile(o["find"] if o.get("regex") else re.escape(o["find"]), flags)
             except re.error as ex:
-                return [{"old": os.path.basename(p), "new": os.path.basename(p), "error": f"Geçersiz desen: {ex}"} for p in paths]
+                return [{"old": os.path.basename(p), "new": os.path.basename(p), "error": tr("Geçersiz desen: %1", ex)} for p in paths]
         for i, p in enumerate(paths):
             old = os.path.basename(p.rstrip("/"))
             is_dir = os.path.isdir(p)
@@ -756,7 +912,7 @@ class FileOps(QObject):
                 except OSError:
                     mtime = ""
                 num = str(n + i).zfill(pad) if pad else str(n + i)
-                new_stem = (o.get("template") or "{ad}").replace("{ad}", stem).replace("{n}", num).replace("{tarih}", mtime)
+                new_stem = (o.get("template") or "{ad}").replace("{ad}", stem).replace("{name}", stem).replace("{n}", num).replace("{tarih}", mtime).replace("{date}", mtime)
             elif rx is not None:
                 new_stem = rx.sub(o.get("replace", ""), stem)
             else:
@@ -774,15 +930,15 @@ class FileOps(QObject):
             parent = os.path.dirname(p.rstrip("/"))
             key = (parent, r["new"])
             if not r["new"] or "/" in r["new"]:
-                r["error"] = "Geçersiz ad"
+                r["error"] = tr("Geçersiz ad")
             elif key in seen:
-                r["error"] = "Aynı ad iki kez çıkıyor"
+                r["error"] = tr("Aynı ad iki kez çıkıyor")
                 seen[key]["error"] = r["error"]
             else:
                 seen[key] = r
                 others = {os.path.basename(x.rstrip("/")) for x in paths if os.path.dirname(x.rstrip("/")) == parent}
                 if r["new"] != r["old"] and os.path.lexists(os.path.join(parent, r["new"])) and r["new"] not in others:
-                    r["error"] = "Bu adda bir öğe zaten var"
+                    r["error"] = tr("Bu adda bir öğe zaten var")
         return out
 
     @Slot("QVariantList", "QVariantMap", result="QVariantList")
@@ -794,7 +950,7 @@ class FileOps(QObject):
         paths = list(paths)
         plan = self._batch_names(paths, dict(opts))
         if any(r["error"] for r in plan):
-            return "Önce işaretli sorunları düzeltin."
+            return tr("Önce işaretli sorunları düzeltin.")
         moves = [(p, os.path.join(os.path.dirname(p.rstrip("/")), r["new"]))
                  for p, r in zip(paths, plan) if r["new"] != r["old"]]
         if not moves:
@@ -813,9 +969,9 @@ class FileOps(QObject):
                 if os.path.lexists(tmp):
                     os.rename(tmp, src)
             return ex.strerror or str(ex)
-        self._push_undo({"type": "batch", "pairs": [(dst, src) for src, dst in moves],
-                         "text": f"{_plural_items(len(moves))} yeniden adlandırmayı"})
-        self.notify.emit(f"{_plural_items(len(moves))} yeniden adlandırıldı", True)
+        self._push_undo({"type": "batch", "pairs": [(dst, src) for src, dst in moves], "op": "batchrename",
+                         "text": tr("%1 yeniden adlandırmayı", _plural_items(len(moves)))})
+        self.notify.emit(tr("%1 yeniden adlandırıldı", _plural_items(len(moves))), True)
         return ""
 
     # ---- ağ konumları ----
@@ -837,7 +993,7 @@ class FileOps(QObject):
             if local and os.path.isdir(local):
                 self.remoteReady.emit(u, local)
             else:
-                self.failed.emit(f"{u} açılamadı: {err or 'klasör bulunamadı'}")
+                self.failed.emit(tr("%1 açılamadı: %2", u, err or tr("klasör bulunamadı")))
         job.done.connect(finished)
         job.finished.connect(lambda: self._alive.discard(job))
         job.start()
@@ -861,7 +1017,7 @@ class FileOps(QObject):
     @Slot(result="QVariantList")
     def folderColors(self):
         from .foldericons import COLOR_LABELS, COLORS
-        return [{"name": k, "label": COLOR_LABELS[k], "hex": v} for k, v in COLORS.items()]
+        return [{"name": k, "label": tr_dyn(COLOR_LABELS[k]), "hex": v} for k, v in COLORS.items()]
 
     @Slot("QVariantList", str)
     def setFolderColor(self, paths, color):
@@ -874,7 +1030,7 @@ class FileOps(QObject):
                 set_folder_color(p, color)
                 done.append(p)
             except OSError as ex:
-                self.failed.emit(f"{os.path.basename(p)}: renk kaydedilemedi ({ex.strerror or ex})")
+                self.failed.emit(tr("%1: renk kaydedilemedi (%2)", os.path.basename(p), ex.strerror or ex))
         if done:
             self.itemsChanged.emit(done)
 
@@ -892,11 +1048,43 @@ class FileOps(QObject):
         if not paths:
             return
         parent = os.path.dirname(paths[0])
-        stem = os.path.basename(paths[0].rstrip("/")) if len(paths) == 1 else (os.path.basename(parent) or "Arşiv")
+        stem = os.path.basename(paths[0].rstrip("/")) if len(paths) == 1 else (os.path.basename(parent) or tr("Arşiv"))
         if len(paths) == 1 and not _is_dir(paths[0]):
             stem = os.path.splitext(stem)[0] or stem
         target = unique_path(parent, f"{stem}.{fmt}")
         self._enqueue(_Job("compress", list(paths), parent, decisions={"format": fmt, "target": target}))
+
+    ARCHIVE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+                                 "arbor", "archives")
+
+    @Slot(str)
+    def browseArchive(self, path):
+        """Arşivi klasör gibi gez: önbelleğe (salt okunur) açılır, yan yana açılan kopya yeniden kullanılır."""
+        if not self.isArchive(path):
+            return
+        import hashlib
+        st = os.stat(path)
+        key = hashlib.sha1(f"{os.path.realpath(path)}\0{st.st_size}\0{st.st_mtime_ns}".encode()).hexdigest()[:20]
+        root = self.ARCHIVE_CACHE
+        os.makedirs(root, exist_ok=True)
+        target = os.path.join(root, key, os.path.basename(path))
+        if os.path.isdir(target):
+            self.archiveReady.emit(target)
+            return
+        # bir haftadan eski önbellek kopyalarını sil
+        cutoff = time.time() - 7 * 86400
+        for n in os.listdir(root):
+            d = os.path.join(root, n)
+            try:
+                if os.path.getmtime(d) < cutoff:
+                    for r, ds, _fs in os.walk(d):
+                        for x in ds:
+                            os.chmod(os.path.join(r, x), 0o700)
+                    shutil.rmtree(d, ignore_errors=True)
+            except OSError:
+                pass
+        os.makedirs(os.path.join(root, key), exist_ok=True)
+        self._enqueue(_Job("extract", [path], os.path.join(root, key), decisions={"mount": target}))
 
     @Slot("QVariantList")
     def extractHere(self, paths):
@@ -931,82 +1119,45 @@ class FileOps(QObject):
         if not new_name or new_name == os.path.basename(path):
             return ""
         if "/" in new_name or new_name in (".", ".."):
-            return "Ad “/” içeremez."
+            return tr("Ad “/” içeremez.")
         dest = os.path.join(os.path.dirname(path), new_name)
         if os.path.lexists(dest) and os.path.normcase(dest) != os.path.normcase(path):
-            return f"“{new_name}” adında bir öğe zaten var."
+            return tr("“%1” adında bir öğe zaten var.", new_name)
         try:
             os.rename(path, dest)
         except OSError as ex:
             return ex.strerror or str(ex)
-        self._push_undo({"type": "rename", "from": dest, "to": path, "text": "yeniden adlandırmayı"})
+        self._push_undo({"type": "rename", "from": dest, "to": path, "op": "rename", "text": tr("yeniden adlandırmayı")})
         return ""
 
     @Slot(str, str, result=str)
     def newFolder(self, parent, name):
-        path = unique_path(parent, name.strip() or "Yeni klasör")
+        path = unique_path(parent, name.strip() or tr("Yeni klasör"))
         try:
             os.mkdir(path)
         except OSError as ex:
             self.failed.emit(ex.strerror or str(ex))
             return ""
-        self._push_undo({"type": "create", "paths": [path], "text": "klasör oluşturmayı"})
+        self._push_undo({"type": "create", "paths": [path], "op": "newfolder", "text": tr("klasör oluşturmayı")})
         return os.path.basename(path)
 
     @Slot(str, str, result=str)
     def newFile(self, parent, name):
-        path = unique_path(parent, name.strip() or "Yeni metin dosyası.txt")
+        path = unique_path(parent, name.strip() or tr("Yeni metin dosyası.txt"))
         try:
             with open(path, "x"):
                 pass
         except OSError as ex:
             self.failed.emit(ex.strerror or str(ex))
             return ""
-        self._push_undo({"type": "create", "paths": [path], "text": "dosya oluşturmayı"})
+        self._push_undo({"type": "create", "paths": [path], "op": "newfile", "text": tr("dosya oluşturmayı")})
         return os.path.basename(path)
 
     @Slot()
     def undo(self):
-        if not self._undo:
-            return
-        rec = self._undo.pop()
-        self.undoChanged.emit()
-        t = rec["type"]
-        try:
-            if t == "callback":
-                rec["fn"]()
-                self.notify.emit("Geri alındı", False)
-            elif t == "rename":
-                os.rename(rec["from"], rec["to"])
-                self.notify.emit("Ad geri alındı", False)
-            elif t == "batch":
-                temps = []
-                for i, (cur, orig) in enumerate(rec["pairs"]):
-                    tmp = os.path.join(os.path.dirname(cur), f".arbor-ad-geri-{i}")
-                    os.rename(cur, tmp)
-                    temps.append((tmp, orig))
-                for tmp, orig in temps:
-                    os.rename(tmp, orig)
-                self.notify.emit("Adlar geri alındı", False)
-            elif t in ("copy", "create"):
-                ids = rec.get("ids")
-                for p in rec["paths"]:
-                    if not os.path.lexists(p):
-                        continue
-                    if ids is not None:
-                        st = os.lstat(p)
-                        if ids.get(p) != (st.st_dev, st.st_ino):
-                            continue
-                    QFile(p).moveToTrash()
-                self.notify.emit("Geri alındı, oluşturulanlar çöpe taşındı", False)
-            elif t == "move":
-                self._enqueue(_Job("movepairs", [], pairs=rec["pairs"]))
-            elif t == "trash":
-                for orig, trashed in rec["pairs"]:
-                    self._restore_trashed(trashed, orig)
-                self.notify.emit(f"{_plural_items(len(rec['pairs']))} geri yüklendi", False)
-        except (OSError, subprocess.SubprocessError) as ex:
-            self.failed.emit(f"Geri alınamadı: {getattr(ex, 'strerror', None) or ex}")
+        """En yeni kaydı geri alır; kayıt anındaki imzayla uyuşmayan öğelere dokunulmaz (undohist.py)."""
+        if self._undo:
+            self._hist.undo_one()
 
     # ---- pano ----
     @Slot("QVariantList", bool)
@@ -1023,8 +1174,8 @@ class FileOps(QObject):
         md.setData("x-special/gnome-copied-files", gnome.encode())
         QGuiApplication.clipboard().setMimeData(md)
         self._own_clip = (sorted(paths), bool(cut))
-        verb = "kesildi" if cut else "panoya kopyalandı"
-        self.notify.emit(f"{_plural_items(len(paths))} {verb}", False)
+        n = len(paths)
+        self.notify.emit(trn("%n öğe kesildi", n) if cut else trn("%n öğe panoya kopyalandı", n), False)
 
     def _clip(self):
         md = QGuiApplication.clipboard().mimeData()
@@ -1077,7 +1228,7 @@ class FileOps(QObject):
     @Slot(str)
     def copyText(self, text):
         QGuiApplication.clipboard().setText(text)
-        self.notify.emit("Panoya kopyalandı", False)
+        self.notify.emit(tr("Panoya kopyalandı"), False)
 
     @Slot("QVariantList", str, int)
     def drop(self, urls, dest, proposed):
@@ -1092,9 +1243,21 @@ class FileOps(QObject):
         if os.path.abspath(dest) == TRASH_FILES:
             self.trash(paths)
             return
+        self._drop_with(paths, dest, QGuiApplication.queryKeyboardModifiers())
+
+    def _drop_with(self, paths, dest, mods):
+        """Bırakılan öğeler: Ctrl+Shift bağlantı (KDE geleneği), Ctrl kopya, Shift ya da aynı disk taşıma."""
         from PySide6.QtCore import Qt
-        mods = QGuiApplication.queryKeyboardModifiers()
-        if mods & Qt.ControlModifier:
+        if mods & Qt.ControlModifier and mods & Qt.ShiftModifier:
+            if self._is_remote_dest(dest):
+                self.failed.emit(tr("Bulut ve ağ konumlarında bağlantı oluşturulamaz."))
+            elif not os.access(dest, os.W_OK):
+                self.failed.emit(tr("“%1” klasörüne yazma izniniz yok.", os.path.basename(dest.rstrip("/")) or "/"))
+            else:
+                same = dest.rstrip("/")
+                self._make_links([(p, dest, self._link_name(p) if os.path.dirname(p.rstrip("/")) == same
+                                   else os.path.basename(p.rstrip("/"))) for p in paths])
+        elif mods & Qt.ControlModifier:
             self.copy(paths, dest)
         elif mods & Qt.ShiftModifier or all(_same_device(p, dest) for p in paths):
             self.move(paths, dest)
@@ -1121,7 +1284,7 @@ class FileOps(QObject):
 
     def _open_default(self, path):
         if not QDesktopServices.openUrl(QUrl.fromLocalFile(path)):
-            self.failed.emit(f"“{os.path.basename(path)}” için açacak uygulama bulunamadı.")
+            self.failed.emit(tr("“%1” için açacak uygulama bulunamadı.", os.path.basename(path)))
 
     # Varsayılan uygulaması dosyayı açmak yerine doğrudan çalıştıran türler (wine, AppImage başlatıcıları, java)
     PROGRAM_MIMES = ("application/x-executable", "application/x-pie-executable", "application/x-sharedlib",
@@ -1139,7 +1302,7 @@ class FileOps(QObject):
         # betik yalnızca çalıştırılabilir işaretliyse çalışabilir (tar ve USB bellekten öyle gelir); kabuk
         # betiği türü x-executable'dan türediği için önce bakılır, yoksa her .sh uyarı verirdi
         if any(mt.inherits(m) for m in self.SCRIPT_MIMES):
-            return (mt.comment() or mt.name()) + " (çalıştırılabilir)" if os.access(path, os.X_OK) else ""
+            return (mt.comment() or mt.name()) + tr(" (çalıştırılabilir)") if os.access(path, os.X_OK) else ""
         if any(mt.inherits(m) for m in self.PROGRAM_MIMES):
             return mt.comment() or mt.name()
         return ""
@@ -1156,10 +1319,10 @@ class FileOps(QObject):
         from .apps import desktop_entry, launch_desktop_file, remember_trusted
         de = desktop_entry(path)
         if not de or de["exec"] != command:
-            self.failed.emit(f"“{os.path.basename(path)}” onaydan sonra değişti, çalıştırılmadı.")
+            self.failed.emit(tr("“%1” onaydan sonra değişti, çalıştırılmadı.", os.path.basename(path)))
             return
         if not launch_desktop_file(path, trusted=True):
-            self.failed.emit(f"“{os.path.basename(path)}” başlatılamadı.")
+            self.failed.emit(tr("“%1” başlatılamadı.", os.path.basename(path)))
             return
         remember_trusted(path)
 
@@ -1181,7 +1344,7 @@ class FileOps(QObject):
             if shutil.which(cmd):
                 QProcess.startDetached(cmd, args, path)
                 return
-        self.failed.emit("Terminal uygulaması bulunamadı.")
+        self.failed.emit(tr("Terminal uygulaması bulunamadı."))
 
     # ---- yol yardımcıları ----
     @Slot(result=str)
@@ -1239,11 +1402,11 @@ class FileOps(QObject):
                 out.append({"name": part, "path": cur})
             return out
         if path == HOME or path.startswith(HOME + "/"):
-            out.append({"name": "Ev", "path": HOME})
+            out.append({"name": tr("Ev"), "path": HOME})
             rest = path[len(HOME):]
             cur = HOME
         else:
-            out.append({"name": "Sistem", "path": "/"})
+            out.append({"name": tr("Sistem"), "path": "/"})
             rest = path
             cur = ""
         for part in [p for p in rest.split("/") if p]:
@@ -1311,12 +1474,12 @@ class FileOps(QObject):
                 d["hiddenChildren"] = len(names) - d["children"]
             except OSError:
                 d["children"] = -1
-            d["kind"] = "Klasör"
+            d["kind"] = tr("Klasör")
             d["icon"] = special_icon(path)
             d["thumbable"] = False
         else:
             d["size"] = fmt_size(st.st_size)
-            d["bytes"] = f"{st.st_size:,}".replace(",", ".") + " bayt"
+            d["bytes"] = tr("%1 bayt", f"{st.st_size:,}".replace(",", "." if i18n.decimal_sep() == "," else ","))
             mt = self._mdb.mimeTypeForFile(path)
             d["kind"] = mt.comment()
             d["mime"] = mt.name()
@@ -1325,10 +1488,10 @@ class FileOps(QObject):
                 from .apps import desktop_entry, is_trusted_desktop
                 de = desktop_entry(path)
                 if de and not is_trusted_desktop(path):
-                    d["kind"] = "Güvenilmeyen uygulama kısayolu"
+                    d["kind"] = tr("Güvenilmeyen uygulama kısayolu")
                     d["command"] = de["exec"]
                 elif de:
-                    d["kind"] = "Uygulama kısayolu: " + de["name"]
+                    d["kind"] = tr("Uygulama kısayolu: ") + de["name"]
                     if de["icon"]:
                         d["icon"] = de["icon"] + "|application-x-executable|" + d["icon"]
             from .model import is_thumbable
@@ -1339,11 +1502,138 @@ class FileOps(QObject):
                 from .sandbox import DECODER
                 s = DECODER.size(path)
                 if s:
-                    d["dimensions"] = f"{s[0]} × {s[1]} piksel"
+                    d["dimensions"] = tr("%1 × %2 piksel", s[0], s[1])
+                from . import photoexif
+                meta = photoexif.read(path)
+                if meta.get("taken"):
+                    d["taken"] = meta["taken"]
+                if meta.get("camera"):
+                    d["camera"] = meta["camera"]
+                if "lat" in meta:
+                    d["gps"] = photoexif.format_coords(meta["lat"], meta["lon"])
+                    d["gpsUrl"] = photoexif.map_url(meta["lat"], meta["lon"])
+                    d["gpsLat"], d["gpsLon"] = meta["lat"], meta["lon"]
             d["isText"] = mt.inherits("text/plain") or mt.name() in (
                 "application/json", "application/x-shellscript", "application/xml",
                 "application/javascript", "application/x-yaml", "application/toml")
         return d
+
+    # ---- fotoğraf konumu / çekim tarihi (EXIF) ----
+    @Slot("QVariantList", result=bool)
+    def canGeotag(self, paths):
+        from . import photoexif
+        if not paths or not photoexif.available():
+            return False
+        return all(os.path.isfile(p) and p.lower().endswith(photoexif.IMAGE_EXT) and os.access(p, os.W_OK)
+                   for p in paths)
+
+    @Slot(str)
+    def findNearbyLocation(self, path):
+        """Aynı klasörde çekim saati yakın, konumlu bir fotoğraf arar; sonuç nearbyFound ile gelir."""
+        from . import photoexif
+        threading.Thread(target=lambda: self.nearbyFound.emit(path, photoexif.nearby(path)), daemon=True).start()
+
+    @Slot(str)
+    def findFolderLocations(self, path):
+        """Fotoğrafın klasöründeki konumlu fotoğrafların yerleri; sonuç folderLocationsFound ile gelir."""
+        from . import photoexif
+        threading.Thread(target=lambda: self.folderLocationsFound.emit(path, photoexif.folder_locations(path)),
+                         daemon=True).start()
+
+    @Slot(float, float)
+    def reversePlace(self, lat, lon):
+        """Koordinatın adresini ağdan sorar (OpenStreetMap Nominatim); sonuç placeResolved ile gelir."""
+        from . import photoexif
+        threading.Thread(target=lambda: self.placeResolved.emit(lat, lon, photoexif.reverse_place(lat, lon)),
+                         daemon=True).start()
+
+    @Slot(str)
+    def searchPlaces(self, query):
+        """Yer adını ağda arar (OpenStreetMap Nominatim); sonuç placesFound ile gelir."""
+        from . import photoexif
+        threading.Thread(target=lambda: self.placesFound.emit(query, photoexif.search_places(query)),
+                         daemon=True).start()
+
+    @Slot(str)
+    def selectPhotosWithoutLocation(self, folder):
+        """Klasördeki konumsuz fotoğrafları bulur; sonuç withoutLocationFound ile gelir."""
+        from . import photoexif
+        threading.Thread(target=lambda: self.withoutLocationFound.emit(folder, photoexif.without_location(folder)),
+                         daemon=True).start()
+
+    @Slot(str, result="QVariantMap")
+    def parseCoords(self, text):
+        from . import photoexif
+        c = photoexif.parse_coords(text)
+        return {"ok": True, "lat": c[0], "lon": c[1]} if c else {"ok": False}
+
+    @Slot("QVariantList", float, float)
+    def setPhotoLocation(self, paths, lat, lon):
+        from . import photoexif
+        label = photoexif.format_coords(lat, lon)
+        self._exif_job(paths, lambda p: (photoexif.gps_commands(lat, lon), ""), tr("Konum eklendi: %1", label),
+                       tr("konum eklemeyi"))
+
+    @Slot("QVariantList")
+    def removePhotoLocation(self, paths):
+        from . import photoexif
+        self._exif_job(paths, lambda p: (photoexif.gps_remove_commands(), ""), tr("Konum kaldırıldı"),
+                       tr("konum kaldırmayı"))
+
+    @Slot("QVariantList", str)
+    def changePhotoDate(self, paths, text):
+        """text: '05.11.2026 14:30' (tam tarih) ya da '+2 saat', '-1 gün 30 dk' (kaydırma)."""
+        from . import photoexif
+        change = photoexif.parse_date_change(text)
+        if not change:
+            self.failed.emit(tr("Tarih anlaşılamadı. Örnek: 05.11.2026 14:30 ya da +2 saat, -1 gün"))
+            return
+        self._exif_job(paths, lambda p: photoexif.date_commands(p, change), tr("Çekim tarihi güncellendi"),
+                       tr("çekim tarihini değiştirmeyi"))
+
+    def _exif_job(self, paths, make_cmds, done_msg, undo_text):
+        """Seçili fotoğraflara EXIF değişikliği uygular: önce yedek, sonra yalıtılmış yazma; geri alınabilir."""
+        from . import photoexif
+        paths = [p for p in paths if isinstance(p, str)]
+        self.notify.emit(tr("Yazılıyor…") if len(paths) > 1 else tr("Yazılıyor"), False)
+
+        def work():
+            done, errors = [], []
+            for p in paths:
+                cmds, err = make_cmds(p)
+                if err:
+                    errors.append(f"{os.path.basename(p)}: {err}")
+                    continue
+                bak = photoexif.backup(p)
+                err = photoexif.modify(p, cmds)
+                if err:
+                    errors.append(f"{os.path.basename(p)}: {err}")
+                    if bak:
+                        os.unlink(bak)
+                else:
+                    done.append((p, bak))
+            self._exifDone.emit(done, errors, done_msg, undo_text)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _exif_finished(self, done, errors, done_msg, undo_text):
+        from . import photoexif
+        if done:
+            pairs = [(p, b) for p, b in done if b]
+
+            if pairs:       # yedekler kalıcı önbellekte: kayıt diske yazılabilir (undohist.py geri yükler)
+                self._push_undo({"type": "exif", "pairs": pairs, "op": "exif", "text": undo_text})
+            n = len(done)
+            self.notify.emit(done_msg + (tr(" (%1 fotoğraf)", n) if n > 1 else ""), bool(pairs))
+            for p, _b in done:
+                self.infoChanged.emit(p)
+        if errors:
+            more = f" (+{len(errors) - 1})" if len(errors) > 1 else ""
+            self.failed.emit(errors[0] + more)
+
+    @Slot(str, result=bool)
+    def openUrl(self, url):
+        """Yalnızca https adreslerini varsayılan tarayıcıda açar."""
+        return url.startswith("https://") and QDesktopServices.openUrl(QUrl(url))
 
     @Slot(str, int, result=str)
     def readText(self, path, limit):

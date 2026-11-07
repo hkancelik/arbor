@@ -62,14 +62,14 @@ Popup {
         Text {
             textFormat: Text.PlainText
             Layout.fillWidth: true
-            text: dlg.paths.length === 1 ? "“" + FileOps.baseName(dlg.paths[0]) + "” dönüştür" : dlg.paths.length + " dosyayı dönüştür"
+            text: dlg.paths.length === 1 ? qsTr("“%1” dönüştür").arg(FileOps.baseName(dlg.paths[0])) : qsTr("%n dosyayı dönüştür", "", dlg.paths.length)
             elide: Text.ElideMiddle
             font.pixelSize: Theme.fsLead + 1
             font.weight: Font.DemiBold
             color: Theme.text
         }
 
-        Label { text: "Biçim" }
+        Label { text: qsTr("Biçim") }
         Flow {
             Layout.fillWidth: true
             spacing: 6
@@ -100,22 +100,22 @@ Popup {
             }
         }
 
-        Label { text: "En uzun kenar (piksel)"; visible: dlg.opts.indexOf("size") >= 0 }
+        Label { text: qsTr("En uzun kenar (piksel)"); visible: dlg.opts.indexOf("size") >= 0 }
         Segmented {
             id: size
             visible: dlg.opts.indexOf("size") >= 0
-            options: [{ value: "0", label: "Özgün" }, { value: "3840", label: "3840" }, { value: "2560", label: "2560" },
+            options: [{ value: "0", label: qsTr("Özgün") }, { value: "3840", label: "3840" }, { value: "2560", label: "2560" },
                       { value: "1920", label: "1920" }, { value: "1280", label: "1280" }, { value: "800", label: "800" }]
         }
 
-        Label { text: "Kalite"; visible: dlg.opts.indexOf("quality") >= 0 }
+        Label { text: qsTr("Kalite"); visible: dlg.opts.indexOf("quality") >= 0 }
         Segmented {
             id: quality
             visible: dlg.opts.indexOf("quality") >= 0
-            options: [{ value: "low", label: "Küçük dosya" }, { value: "medium", label: "Dengeli" }, { value: "high", label: "Yüksek kalite" }]
+            options: [{ value: "low", label: qsTr("Küçük dosya") }, { value: "medium", label: qsTr("Dengeli") }, { value: "high", label: qsTr("Yüksek kalite") }]
         }
 
-        Label { text: "Sayfalar (en çok 300)"; visible: dlg.opts.indexOf("pages") >= 0 }
+        Label { text: qsTr("Sayfalar (en çok 300)"); visible: dlg.opts.indexOf("pages") >= 0 }
         RowLayout {
             visible: dlg.opts.indexOf("pages") >= 0
             spacing: 8
@@ -124,18 +124,18 @@ Popup {
             PTextField { id: last; Layout.preferredWidth: 80; placeholderText: "son"; validator: IntValidator { bottom: 1; top: 100000 } }
         }
 
-        Label { text: "Hedef klasör" }
+        Label { text: qsTr("Hedef klasör") }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             PTextField { id: destField; Layout.fillWidth: true; Keys.onReturnPressed: dlg.accept(); Keys.onEnterPressed: dlg.accept() }
-            PButton { text: "Diğer bölme"; visible: dlg.otherPath !== ""; onClicked: destField.text = dlg.otherPath }
+            PButton { text: qsTr("Diğer bölme"); visible: dlg.otherPath !== ""; onClicked: destField.text = dlg.otherPath }
         }
         Text {
             textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dlg.fmt === "mkv"
-            text: "MKV yeniden kodlamadan yalnızca kabı değiştirir; boyut ve kalite uygulanmaz."
+            text: qsTr("MKV yeniden kodlamadan yalnızca kabı değiştirir; boyut ve kalite uygulanmaz.")
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fsSmall
             color: Theme.faint
@@ -144,8 +144,8 @@ Popup {
         RowLayout {
             Layout.alignment: Qt.AlignRight
             spacing: 8
-            PButton { text: "Vazgeç"; onClicked: dlg.close() }
-            PButton { primary: true; text: "Dönüştür"; enabled: dlg.fmt !== "" && destField.text.trim() !== ""; onClicked: dlg.accept() }
+            PButton { text: qsTr("Vazgeç"); onClicked: dlg.close() }
+            PButton { primary: true; text: qsTr("Dönüştür"); enabled: dlg.fmt !== "" && destField.text.trim() !== ""; onClicked: dlg.accept() }
         }
     }
 }

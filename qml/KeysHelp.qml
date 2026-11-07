@@ -15,21 +15,21 @@ Popup {
     background: Rectangle { color: Theme.raised; radius: Theme.rWindow; border.color: Theme.line }
 
     readonly property var groups: [
-        ["Gezinme", [["Klasörü aç", "Enter, çift tık"], ["Yeni sekmede aç", "Orta tık"], ["Geri / ileri", "Alt+Sol / Alt+Sağ, Backspace"],
-                     ["Üst klasör", "Alt+Yukarı"], ["Ev klasörü", "Alt+Home"], ["Yol yaz", "Ctrl+L"], ["Komut paleti", "Ctrl+K"]]],
-        ["Seçim ve görüntü", [["Süzmeye başla", "Yazmaya başlayın"], ["Alt klasörlerde ara", "Ctrl+F, sonra Enter"], ["İçerikte ara", "Shift+Enter"], ["Hızlı bakış", "Boşluk"],
-                              ["Tümünü seç", "Ctrl+A"], ["Izgara / liste", "Ctrl+1 / Ctrl+2"], ["Simge boyutu", "Ctrl+teker, Ctrl+= / Ctrl+-"],
-                              ["Gizli dosyalar", "Ctrl+H"], ["Bölünmüş görünüm", "F3"], ["Ayrıntı paneli", "F11"]]],
-        ["Dosyalar", [["Kopyala / kes / yapıştır", "Ctrl+C / Ctrl+X / Ctrl+V"], ["Yeniden adlandır", "F2"], ["Çöpe taşı", "Delete"],
-                      ["Kalıcı sil", "Shift+Delete"], ["Geri al", "Ctrl+Z"], ["Yeni klasör", "Ctrl+Shift+N"], ["Yolu kopyala", "Ctrl+Shift+C"],
-                      ["Kenar çubuğuna sabitle", "Ctrl+D"], ["Komut paneli", "F4"], ["Konsole", "Shift+F4"], ["Toplu adlandırma", "Çoklu seçim + F2"]]],
-        ["Sürükle-bırak", [["Taşı (aynı disk)", "Sürükleyin"], ["Kopyala", "Ctrl basılı sürükleyin"], ["Klasörü sabitle", "Kenar çubuğuna bırakın"],
-                           ["Çöpe at", "Çöp'e bırakın"]]]
+        [qsTr("Gezinme"), [[qsTr("Klasörü aç"), qsTr("Enter, çift tık")], [qsTr("Yeni sekmede aç"), qsTr("Orta tık")], [qsTr("Geri / ileri"), qsTr("Alt+Sol / Alt+Sağ, Backspace")],
+                     [qsTr("Üst klasör"), qsTr("Alt+Yukarı")], [qsTr("Ev klasörü"), "Alt+Home"], [qsTr("Yol yaz"), "Ctrl+L"], [qsTr("Komut paleti"), "Ctrl+K"], [qsTr("Arbor'dan çık"), "Ctrl+Q"]]],
+        [qsTr("Seçim ve görüntü"), [[qsTr("Süzmeye başla"), qsTr("Yazmaya başlayın")], [qsTr("Alt klasörlerde ara"), qsTr("Ctrl+F, sonra Enter")], [qsTr("İçerikte ara"), "Shift+Enter"], [qsTr("Hızlı bakış"), qsTr("Boşluk")], [qsTr("Hızlı bakışta PDF sayfası"), qsTr("PgUp / PgDn, teker, G")],
+                              [qsTr("Tümünü seç"), "Ctrl+A"], [qsTr("Izgara / liste"), "Ctrl+1 / Ctrl+2"], [qsTr("Sütun / medya görünümü"), "Ctrl+3 / Ctrl+4"], [qsTr("Sütunlarda gir / çık"), qsTr("Sağ / Sol ok")], [qsTr("Simge boyutu"), qsTr("Ctrl+teker, Ctrl+= / Ctrl+-")],
+                              [qsTr("Gizli dosyalar"), "Ctrl+H"], [qsTr("Bölünmüş görünüm"), "F3"], [qsTr("Ayrıntı paneli"), "F11"]]],
+        [qsTr("Dosyalar"), [[qsTr("Kopyala / kes / yapıştır"), "Ctrl+C / Ctrl+X / Ctrl+V"], [qsTr("Yeniden adlandır"), "F2"], [qsTr("Çöpe taşı"), "Delete"],
+                      [qsTr("Kalıcı sil"), "Shift+Delete"], [qsTr("Geri al"), "Ctrl+Z"], [qsTr("Yeni klasör"), "Ctrl+Shift+N"], [qsTr("Yolu kopyala"), "Ctrl+Shift+C"], [qsTr("Çoğalt"), "Ctrl+Shift+D"],
+                      [qsTr("Kenar çubuğuna sabitle"), "Ctrl+D"], [qsTr("Terminal"), "F4"], [qsTr("Konsole"), "Shift+F4"], [qsTr("Toplu adlandırma"), qsTr("Çoklu seçim + F2")]]],
+        [qsTr("Sürükle-bırak"), [[qsTr("Taşı (aynı disk)"), qsTr("Sürükleyin")], [qsTr("Kopyala"), qsTr("Ctrl basılı sürükleyin")], [qsTr("Bağlantı oluştur"), qsTr("Ctrl+Shift basılı sürükleyin")], [qsTr("Klasörü sabitle"), qsTr("Kenar çubuğuna bırakın")],
+                           [qsTr("Çöpe at"), qsTr("Çöp'e bırakın")]]]
     ]
 
     contentItem: ColumnLayout {
         spacing: 16
-        Text { textFormat: Text.PlainText; text: "Klavye kısayolları"; font.pixelSize: Theme.fsLead + 2; font.weight: Font.DemiBold; color: Theme.text }
+        Text { textFormat: Text.PlainText; text: qsTr("Klavye kısayolları"); font.pixelSize: Theme.fsLead + 2; font.weight: Font.DemiBold; color: Theme.text }
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true

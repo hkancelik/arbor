@@ -16,6 +16,7 @@ Rectangle {
     signal togglePreview()
     signal sortMenuRequested(Item anchor)
     signal mainMenuRequested(Item anchor)
+    signal saveSearch()
 
     readonly property var fm: view ? view.model : null
     readonly property string path: fm ? fm.path : ""
@@ -29,6 +30,12 @@ Rectangle {
         pathEdit.forceActiveFocus()
         pathEdit.selectAll()
     }
+    // Enter / Shift+Enter: süzgeç söz dizimi bozuksa aramayı başlatma, uyarıyı göster
+    function runSearch(text, content) {
+        if (!text.trim()) return
+        if (Searches.problem(text) !== "") { searchAssist.attempted = true; return }
+        content ? hb.fm.searchContent(text) : hb.fm.searchRecursive(text)
+    }
     function focusSearch(initial) {
         search.forceActiveFocus()
         if (initial !== undefined) { search.text = search.text + initial; search.cursorPosition = search.text.length }
@@ -40,6 +47,9 @@ Rectangle {
     Connections {
         target: hb.fm
         function onPathChanged() { hb.editing = false }
+        function onSearchChanged() {
+            if (hb.fm.searching && search.text !== hb.fm.searchQuery) search.text = hb.fm.searchQuery
+        }
         function onFilterChanged() {
             if (!hb.fm.searching && search.text !== hb.fm.filterText) search.text = hb.fm.filterText
         }
@@ -51,9 +61,9 @@ Rectangle {
         anchors.rightMargin: 12
         spacing: 2
 
-        IconButton { iconName: "go-previous"; tip: "Geri"; keys: "Alt+Sol"; enabled: hb.view && hb.view.canBack; onClicked: hb.view.back() }
-        IconButton { iconName: "go-next"; tip: "İleri"; keys: "Alt+Sağ"; enabled: hb.view && hb.view.canForward; onClicked: hb.view.forward() }
-        IconButton { iconName: "go-up"; tip: "Üst klasör"; keys: "Alt+Yukarı"; enabled: hb.view && hb.view.canUp; onClicked: hb.view.up() }
+        IconButton { iconName: "go-previous"; tip: qsTr("Geri"); keys: "Alt+Sol"; enabled: hb.view && hb.view.canBack; onClicked: hb.view.back() }
+        IconButton { iconName: "go-next"; tip: qsTr("İleri"); keys: "Alt+Sağ"; enabled: hb.view && hb.view.canForward; onClicked: hb.view.forward() }
+        IconButton { iconName: "go-up"; tip: qsTr("Üst klasör"); keys: "Alt+Yukarı"; enabled: hb.view && hb.view.canUp; onClicked: hb.view.up() }
 
         // ---- konum ----
         Item {
@@ -147,9 +157,9 @@ Rectangle {
                         id: titleText
                         width: Math.min(implicitWidth, parent.width)
                         text: !hb.fm || !hb.fm.searching ? (hb.view ? hb.view.title : "")
-                            : hb.fm.searchKind === "tag" ? "Etiket: " + hb.fm.searchQuery
-                            : hb.fm.searchKind === "content" ? "İçinde “" + hb.fm.searchQuery + "” geçenler"
-                            : "“" + hb.fm.searchQuery + "” araması"
+                            : hb.fm.searchKind === "tag" ? qsTr("Etiket: %1").arg(hb.fm.searchQuery)
+                            : hb.fm.searchKind === "content" ? qsTr("İçinde “%1” geçenler").arg(hb.fm.searchQuery)
+                            : qsTr("“%1” araması").arg(hb.fm.searchQuery)
                         elide: Text.ElideMiddle
                         font.pixelSize: Theme.fsTitle
                         font.weight: Font.DemiBold
@@ -175,14 +185,24 @@ Rectangle {
                         }
                     }
                     Segmented {
+                        id: modeSeg
                         visible: hb.fm && hb.fm.searching && hb.fm.searchKind !== "tag"
                         anchors.left: searchInfo.right
                         anchors.leftMargin: 12
                         anchors.verticalCenter: titleText.verticalCenter
                         implicitHeight: 24
-                        options: [{ value: "name", label: "Adlarda" }, { value: "content", label: "İçeriklerde" }]
+                        options: [{ value: "name", label: qsTr("Adlarda") }, { value: "content", label: qsTr("İçeriklerde") }]
                         value: hb.fm ? hb.fm.searchKind : "name"
                         onPicked: (v) => v === "content" ? hb.fm.searchContent(hb.fm.searchQuery) : hb.fm.searchRecursive(hb.fm.searchQuery)
+                    }
+                    PButton {
+                        visible: hb.fm && hb.fm.searching && hb.fm.searchKind !== "tag"
+                        anchors.left: modeSeg.right
+                        anchors.leftMargin: 8
+                        anchors.verticalCenter: titleText.verticalCenter
+                        implicitHeight: 24
+                        text: qsTr("Aramayı kaydet")
+                        onClicked: hb.saveSearch()
                     }
                     Text {
                         textFormat: Text.PlainText
@@ -191,7 +211,7 @@ Rectangle {
                         anchors.leftMargin: 10
                         anchors.baseline: titleText.baseline
                         visible: hb.fm && hb.fm.searching
-                        text: hb.fm ? (hb.fm.searchBusy ? "aranıyor…" : hb.fm.count + " sonuç" + (hb.fm.searchTruncated ? " (ilk 3000)" : "")) : ""
+                        text: hb.fm ? (hb.fm.searchBusy ? qsTr("aranıyor…") : qsTr("%n sonuç", "", hb.fm.count) + (hb.fm.searchTruncated ? qsTr(" (ilk 3000)") : "")) : ""
                         font.pixelSize: Theme.fsSmall
                         color: Theme.dim
                     }
@@ -218,7 +238,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 iconName: "folder"
-                placeholderText: "Bir yol yazın, Tab ile tamamlayın"
+                placeholderText: qsTr("Bir yol yazın, Tab ile tamamlayın")
                 Keys.onReturnPressed: { hb.view.go(text); hb.editing = false }
                 Keys.onEnterPressed: { hb.view.go(text); hb.editing = false }
                 Keys.onEscapePressed: { hb.editing = false; hb.view.forceActiveFocus() }
@@ -228,15 +248,22 @@ Rectangle {
         }
 
         // ---- arama ----
+        IconButton {
+            id: filterBtn
+            iconName: "view-filter|search"
+            tip: qsTr("Arama süzgeçleri (tür, boyut, tarih)")
+            onClicked: filterMenu.popup(filterBtn, 0, filterBtn.height + 4)
+        }
         PTextField {
             id: search
             Layout.preferredWidth: activeFocus || text ? 280 : 210
             Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
             iconName: "edit-find|system-search"
-            placeholderText: "Bu klasörde süz"
+            placeholderText: qsTr("Bu klasörde süz")
             onTextChanged: if (hb.fm && !hb.fm.searching) hb.fm.filterText = text
-            Keys.onReturnPressed: (e) => { if (text.trim()) (e.modifiers & Qt.ShiftModifier) ? hb.fm.searchContent(text) : hb.fm.searchRecursive(text) }
-            Keys.onEnterPressed: (e) => { if (text.trim()) (e.modifiers & Qt.ShiftModifier) ? hb.fm.searchContent(text) : hb.fm.searchRecursive(text) }
+            Keys.onReturnPressed: (e) => hb.runSearch(text, e.modifiers & Qt.ShiftModifier)
+            Keys.onEnterPressed: (e) => hb.runSearch(text, e.modifiers & Qt.ShiftModifier)
+            Keys.onTabPressed: (e) => { e.accepted = searchAssist.acceptFirst() }
             Keys.onEscapePressed: {
                 if (hb.fm.searching) hb.fm.cancelSearch()
                 text = ""
@@ -249,7 +276,7 @@ Rectangle {
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 visible: search.activeFocus && search.text.trim() !== "" && !(hb.fm && hb.fm.searching)
-                text: "Enter: alt klasörler, Shift+Enter: içerik"
+                text: qsTr("Enter: alt klasörler, Shift+Enter: içerik")
                 font.pixelSize: 11
                 color: Theme.faint
             }
@@ -268,8 +295,10 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 2
                 Repeater {
-                    model: [{ mode: "grid", icon: "view-list-icons", tip: "Izgara", keys: "Ctrl+1" },
-                            { mode: "list", icon: "view-list-details", tip: "Liste", keys: "Ctrl+2" }]
+                    model: [{ mode: "grid", icon: "view-list-icons", tip: qsTr("Izgara"), keys: "Ctrl+1" },
+                            { mode: "list", icon: "view-list-details", tip: qsTr("Liste"), keys: "Ctrl+2" },
+                            { mode: "columns", icon: "view-file-columns|view-list-tree", tip: qsTr("Sütunlar"), keys: "Ctrl+3" },
+                            { mode: "media", icon: "view-preview|image-x-generic", tip: qsTr("Medya"), keys: "Ctrl+4" }]
                     delegate: IconButton {
                         required property var modelData
                         implicitWidth: 34
@@ -283,13 +312,20 @@ Rectangle {
                 }
             }
         }
-        IconButton { iconName: "view-sort|view-sort-ascending"; tip: "Sıralama"; onClicked: hb.sortMenuRequested(this) }
-        IconButton { iconName: "view-split-left-right"; tip: "Bölünmüş görünüm"; keys: "F3"; active: hb.splitActive; onClicked: hb.toggleSplit() }
-        IconButton { iconName: "documentinfo|dialog-information"; tip: "Ayrıntı paneli"; keys: "F11"; active: hb.previewVisible; onClicked: hb.togglePreview() }
-        IconButton { iconName: "application-menu|open-menu-symbolic"; tip: "Menü"; onClicked: hb.mainMenuRequested(this) }
+        IconButton { iconName: "view-sort|view-sort-ascending"; tip: qsTr("Sıralama"); onClicked: hb.sortMenuRequested(this) }
+        IconButton { iconName: "view-split-left-right"; tip: qsTr("Bölünmüş görünüm"); keys: "F3"; active: hb.splitActive; onClicked: hb.toggleSplit() }
+        IconButton { iconName: "documentinfo|dialog-information"; tip: qsTr("Ayrıntı paneli"); keys: "F11"; active: hb.previewVisible; onClicked: hb.togglePreview() }
+        IconButton { iconName: "application-menu|open-menu-symbolic"; tip: qsTr("Menü"); onClicked: hb.mainMenuRequested(this) }
     }
 
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
+
+    SearchAssist { id: searchAssist; field: search }
+    SearchFilterMenu {
+        id: filterMenu
+        onPicked: (tok) => { search.text = Searches.withFilter(search.text, tok); search.cursorPosition = search.text.length; search.forceActiveFocus() }
+        onCleared: { search.text = Searches.withoutFilters(search.text); search.forceActiveFocus() }
+    }
 
     PMenu {
         id: siblingMenu

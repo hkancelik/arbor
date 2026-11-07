@@ -47,6 +47,12 @@ class FileManager1(QObject):
         self._emit("properties", uris, startup_id)
 
 
+def running_instance():
+    """Oturumda çalışan bir Arbor var mı?"""
+    bus = QDBusConnection.sessionBus()
+    return bus.isConnected() and bus.interface().isServiceRegistered(OWN_NAME).value()
+
+
 def forward_to_running(paths):
     """Çalışan bir Arbor varsa klasörleri ona gönderir; başarılıysa True."""
     bus = QDBusConnection.sessionBus()

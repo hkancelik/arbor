@@ -43,7 +43,7 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 12
-        Text { textFormat: Text.PlainText; text: "Bulut hesabı ekle"; font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
+        Text { textFormat: Text.PlainText; text: qsTr("Bulut hesabı ekle"); font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
 
         // rclone kurulu değilse yalnızca kurulum yönergesi
         ColumnLayout {
@@ -54,7 +54,7 @@ Popup {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Bulut hesapları rclone ile bağlanır. Önce rclone paketini kurun:"
+                text: qsTr("Bulut hesapları rclone ile bağlanır. Önce rclone paketini kurun:")
                 font.pixelSize: Theme.fs
                 color: Theme.dim
             }
@@ -68,7 +68,7 @@ Popup {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 4
                     Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "sudo pacman -S rclone"; font.family: "monospace"; font.pixelSize: Theme.fs; color: Theme.text }
-                    IconButton { iconName: "edit-copy"; tip: "Kopyala"; onClicked: FileOps.copyText("sudo pacman -S rclone") }
+                    IconButton { iconName: "edit-copy"; tip: qsTr("Kopyala"); onClicked: FileOps.copyText("sudo pacman -S rclone") }
                 }
             }
         }
@@ -114,12 +114,12 @@ Popup {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { textFormat: Text.PlainText; text: "Ad"; font.pixelSize: Theme.fsSmall; color: Theme.dim }
+                Text { textFormat: Text.PlainText; text: qsTr("Ad"); font.pixelSize: Theme.fsSmall; color: Theme.dim }
                 PTextField {
                     id: name
                     Layout.fillWidth: true
                     enabled: !Cloud.adding
-                    placeholderText: "kenar çubuğunda görünecek ad"
+                    placeholderText: qsTr("kenar çubuğunda görünecek ad")
                     Keys.onReturnPressed: dlg.accept()
                 }
             }
@@ -136,8 +136,8 @@ Popup {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: Cloud.adding
-                      ? "Tarayıcıda " + dlg.kindLabel + " oturum açma sayfası açıldı. Erişime izin verdiğinizde hesap bağlanacak."
-                      : "Oturum tarayıcınızda açılır; parolanız Arbor'a gelmez. Dosyalar açıldıkça indirilir ve önbellekte tutulur."
+                      ? qsTr("Tarayıcıda %1 oturum açma sayfası açıldı. Erişime izin verdiğinizde hesap bağlanacak.").arg(dlg.kindLabel)
+                      : qsTr("Oturum tarayıcınızda açılır; parolanız Arbor'a gelmez. Dosyalar açıldıkça indirilir ve önbellekte tutulur.")
                 font.pixelSize: Theme.fsSmall
                 color: Cloud.adding ? Theme.text : Theme.faint
             }
@@ -145,7 +145,7 @@ Popup {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 visible: !Cloud.adding
-                text: "<a href='#'>S3, MEGA, WebDAV ve diğer servisler için gelişmiş kurulum…</a>"
+                text: qsTr("<a href='#'>S3, MEGA, WebDAV ve diğer servisler için gelişmiş kurulum…</a>")
                 textFormat: Text.StyledText
                 linkColor: Theme.accent
                 font.pixelSize: Theme.fsSmall
@@ -157,11 +157,11 @@ Popup {
         RowLayout {
             Layout.alignment: Qt.AlignRight
             spacing: 8
-            PButton { text: Cloud.adding ? "İptal" : "Kapat"; onClicked: { if (Cloud.adding) Cloud.cancelAdd(); else dlg.close() } }
+            PButton { text: Cloud.adding ? qsTr("İptal") : qsTr("Kapat"); onClicked: { if (Cloud.adding) Cloud.cancelAdd(); else dlg.close() } }
             PButton {
                 visible: Cloud.available
                 primary: true
-                text: Cloud.adding ? "Bekleniyor…" : "Tarayıcıda oturum aç"
+                text: Cloud.adding ? qsTr("Bekleniyor…") : qsTr("Tarayıcıda oturum aç")
                 enabled: !Cloud.adding && dlg.nameError === ""
                 onClicked: dlg.accept()
             }

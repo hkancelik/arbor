@@ -3,6 +3,7 @@ import json
 import os
 
 from PySide6.QtCore import QObject, QSettings, Property, Signal, Slot
+from .i18n import tr
 
 ATTR = "user.xdg.tags"
 PALETTE = ["#E5534B", "#E8913A", "#D9B53B", "#4FB477", "#3FA7C9", "#5B7FE6", "#9B6BDA", "#D466A6"]
@@ -92,7 +93,7 @@ class Tags(QObject):
                 write_tags(p, new)
                 done.append(p)
             except OSError as ex:
-                self.failed.emit(f"{os.path.basename(p)}: etiket yazılamadı ({ex.strerror or ex})")
+                self.failed.emit(tr("%1: etiket yazılamadı (%2)", os.path.basename(p), ex.strerror or ex))
                 break
         if done:
             self.filesChanged.emit(done)

@@ -11,6 +11,7 @@ import time
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QSettings, QTimer, Property, Signal, Slot
 
 from .util import CLOUD_ROOT
+from .i18n import tr
 
 # rclone türü → (görünen ad, simge)
 KINDS = {
@@ -101,6 +102,21 @@ def valid_name(name):
     return bool(name) and NAME_RE.match(name) is not None
 
 
+def _guess_conf_path():
+    """rclone'un yapılandırma dosyası, rclone'u çalıştırmadan (rclone'un kendi kuralı): RCLONE_CONFIG,
+    sonra ~/.config/rclone/rclone.conf, sonra varsa ~/.rclone.conf. Hiçbiri yoksa rclone'un yeni dosya
+    için kullanacağı varsayılan yol döner."""
+    env = os.environ.get("RCLONE_CONFIG")
+    if env:
+        return env
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    default = os.path.join(base, "rclone", "rclone.conf")
+    for p in (default, os.path.expanduser("~/.rclone.conf")):
+        if os.path.isfile(p):
+            return p
+    return default
+
+
 def mount_point(name):
     if not valid_name(name):
         raise ValueError(f"geçersiz hesap adı: {name!r}")
@@ -114,6 +130,7 @@ class Cloud(QObject):
     notify = Signal(str)
     addingChanged = Signal()
     added = Signal(str)
+    _fetched = Signal(object, bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -125,7 +142,8 @@ class Cloud(QObject):
         self._pending = ""       # parola girilince bağlanacak hesap
         self._last_used = {}     # hesap adı → son kullanılma (time.monotonic)
         self._s = QSettings("Arbor", "arbor")
-        self.refresh()
+        self._fetched.connect(self._on_fetched)
+        self._start_up()
         # bağlantı başka yerden kesilirse (fusermount, oturum kapanışı) kenar çubuğu güncel kalsın
         self._timer = QTimer(self)
         self._timer.setInterval(5000)
@@ -178,9 +196,7 @@ class Cloud(QObject):
 
     def _conf_path(self):
         if self._conf is None:
-            r = self._run("config", "file", timeout=5)
-            lines = r.stdout.strip().splitlines() if r else []
-            self._conf = lines[-1].strip() if lines else ""
+            self._conf = _guess_conf_path()
         return self._conf
 
     def _is_encrypted(self):
@@ -198,31 +214,58 @@ class Cloud(QObject):
         return {"name": name, "kind": kind, "kindLabel": label, "icon": icon,
                 "path": mount_point(name), "mounted": mounted, "busy": name in self._busy}
 
+    def _query_remotes(self):
+        """rclone'dan hesap listesi: (liste, başarılı mı). Süreç çalıştırır; ana iş parçacığı dışında da çağrılabilir."""
+        remotes = []
+        r = self._run("listremotes", "--long", timeout=5)
+        for ln in (r.stdout if r else "").splitlines():
+            if ":" in ln:
+                name, kind = ln.split(":", 1)
+                remotes.append((name.strip(), kind.strip()))
+        return remotes, bool(r and r.returncode == 0)
+
+    def _cached_remotes(self, mp):
+        try:
+            remotes = [tuple(x) for x in json.loads(self._s.value("cloudRemotes", "[]"))]
+        except (TypeError, ValueError):
+            remotes = []
+        known = {n for n, _k in remotes}
+        return remotes + [(os.path.basename(m), "") for m in sorted(mp)
+                          if os.path.dirname(m) == CLOUD_ROOT and os.path.basename(m) not in known]
+
+    def _apply_remotes(self, remotes, mp):
+        new = [self._entry(n, k, mount_point(n) in mp) for n, k in remotes if valid_name(n)]
+        if new != self._remotes:
+            self._remotes = new
+            self.changed.emit()
+
     @Slot()
     def refresh(self):
         remotes = []
         mp = _mounted_points()
         if self._rclone() and not self.locked:
-            r = self._run("listremotes", "--long", timeout=5)
-            for ln in (r.stdout if r else "").splitlines():
-                if ":" in ln:
-                    name, kind = ln.split(":", 1)
-                    remotes.append((name.strip(), kind.strip()))
-            if r and r.returncode == 0:
+            remotes, ok = self._query_remotes()
+            if ok:
                 # adlar ve türler gizli değildir; kilitliyken de kenar çubuğunda görünsünler diye saklanır
                 self._s.setValue("cloudRemotes", json.dumps(remotes, ensure_ascii=False))
         elif self._rclone():
-            try:
-                remotes = [tuple(x) for x in json.loads(self._s.value("cloudRemotes", "[]"))]
-            except (TypeError, ValueError):
-                remotes = []
-            known = {n for n, _k in remotes}
-            remotes += [(os.path.basename(m), "") for m in sorted(mp)
-                        if os.path.dirname(m) == CLOUD_ROOT and os.path.basename(m) not in known]
-        new = [self._entry(n, k, mount_point(n) in mp) for n, k in remotes if valid_name(n)]
-        if new != self._remotes:
-            self._remotes = new
-            self.changed.emit()
+            remotes = self._cached_remotes(mp)
+        self._apply_remotes(remotes, mp)
+
+    def _start_up(self):
+        """Açılışta rclone'u beklemeden son bilinen hesapları göster; gerçek liste arka planda gelir."""
+        if not self._rclone():
+            return
+        mp = _mounted_points()
+        self._apply_remotes(self._cached_remotes(mp), mp)
+        if self.locked:
+            return
+        threading.Thread(target=lambda: self._fetched.emit(*self._query_remotes()), daemon=True).start()
+
+    def _on_fetched(self, remotes, ok):
+        if ok:
+            self._s.setValue("cloudRemotes", json.dumps(remotes, ensure_ascii=False))
+            self._apply_remotes(remotes, _mounted_points())
 
     def _rescan_mounts(self):
         if not self._remotes:
@@ -264,7 +307,7 @@ class Cloud(QObject):
         try:
             os.makedirs(path, exist_ok=True)
         except OSError as e:
-            self.failed.emit(f"Bağlama klasörü oluşturulamadı: {e.strerror}")
+            self.failed.emit(tr("Bağlama klasörü oluşturulamadı: %1", e.strerror))
             return
         self._busy.add(name)
         self._rescan_mounts()
@@ -281,10 +324,10 @@ class Cloud(QObject):
                 return
             self._rescan_mounts()
             last = [ln for ln in err.splitlines() if ln.strip()]
-            msg = last[-1].split(": ", 1)[-1] if last else "rclone bağlantıyı kuramadı"
+            msg = last[-1].split(": ", 1)[-1] if last else tr("rclone bağlantıyı kuramadı")
             if "fusermount" in err and "not found" in err:
-                msg = "fuse3 paketi gerekli"
-            self.failed.emit(f"“{name}” bağlanamadı: {msg}")
+                msg = tr("fuse3 paketi gerekli")
+            self.failed.emit(tr("“%1” bağlanamadı: %2", name, msg))
         p.finished.connect(done)
         # --daemon: bağlantı hazır olunca rclone kendini arka plana alır, Arbor kapansa da bağlı kalır
         self._start(p, "mount", f"{name}:", path, "--daemon", "--vfs-cache-mode", "full",
@@ -297,18 +340,18 @@ class Cloud(QObject):
         path = mount_point(name)
         tool = shutil.which("fusermount3") or shutil.which("fusermount")
         if not tool:
-            self.failed.emit("fusermount bulunamadı")
+            self.failed.emit(tr("fusermount bulunamadı"))
             return
         r = subprocess.run([tool, "-u", path], capture_output=True, text=True)
         if r.returncode != 0:
             busy = "busy" in r.stderr.lower()
-            self.failed.emit(f"“{name}” bağlantısı kesilemedi" + (": klasör kullanımda" if busy else ""))
+            self.failed.emit(tr("“%1” bağlantısı kesilemedi", name) + (tr(": klasör kullanımda") if busy else ""))
         else:
             try:
                 os.rmdir(path)
             except OSError:
                 pass
-            self.notify.emit(f"“{name}” bağlantısı kesildi")
+            self.notify.emit(tr("“%1” bağlantısı kesildi", name))
         self._rescan_mounts()
 
     # ---- hesap ekleme / kaldırma ----
@@ -318,11 +361,11 @@ class Cloud(QObject):
     def validateName(self, name):
         name = name.strip()
         if not name:
-            return "Bir ad yazın"
+            return tr("Bir ad yazın")
         if not NAME_RE.match(name):
-            return "Ad harf, rakam, boşluk ve . _ - + @ içerebilir; nokta ya da tireyle başlayamaz"
+            return tr("Ad harf, rakam, boşluk ve . _ - + @ içerebilir; nokta ya da tireyle başlayamaz")
         if any(r["name"] == name for r in self._remotes):
-            return "Bu adla bir hesap zaten var"
+            return tr("Bu adla bir hesap zaten var")
         return ""
 
     @Slot(str, str)
@@ -362,13 +405,13 @@ class Cloud(QObject):
                 st = json.loads(out) if out.strip() else {}
             except ValueError:
                 st = {}
-            error = st.get("Error") or ("" if code == 0 else (err.strip().splitlines() or ["rclone hatası"])[-1])
+            error = st.get("Error") or ("" if code == 0 else (err.strip().splitlines() or [tr("rclone hatası")])[-1])
             if error:
                 self._finish(False, error)
             elif not st.get("State"):
                 self._finish(True)
             elif job["steps"] > 25:
-                self._finish(False, "kurulum tamamlanamadı")
+                self._finish(False, tr("kurulum tamamlanamadı"))
             else:
                 job["steps"] += 1
                 self._step(["config", "update", job["name"], "--continue", "--non-interactive",
@@ -387,7 +430,7 @@ class Cloud(QObject):
             self.added.emit(name)
             self.mount(name)
         else:
-            self.failed.emit("Hesap eklenemedi: " + error.split(": ", 1)[-1])
+            self.failed.emit(tr("Hesap eklenemedi: %1", error.split(": ", 1)[-1]))
 
     def _delete_remote(self, name):
         if self._rclone():
@@ -414,7 +457,7 @@ class Cloud(QObject):
             p.finished.connect(lambda *_: (self.refresh(), p.deleteLater()))
             p.start("konsole", ["--hide-menubar", "-e", rc, "config"])  # parola gerekirse rclone terminalde sorar
         else:
-            self.failed.emit("Gelişmiş kurulum için Konsole gerekli")
+            self.failed.emit(tr("Gelişmiş kurulum için Konsole gerekli"))
 
     @Slot(str)
     def remove(self, name):
@@ -426,9 +469,9 @@ class Cloud(QObject):
                 return
         r = self._run("config", "delete", name)
         if not r or r.returncode != 0:
-            self.failed.emit(f"“{name}” kaldırılamadı")
+            self.failed.emit(tr("“%1” kaldırılamadı", name))
         else:
-            self.notify.emit(f"“{name}” hesabı kaldırıldı (buluttaki dosyalar silinmedi)")
+            self.notify.emit(tr("“%1” hesabı kaldırıldı (buluttaki dosyalar silinmedi)", name))
         self.refresh()
 
     # ---- yapılandırma parolası ----
@@ -445,7 +488,7 @@ class Cloud(QObject):
         r = self._run("listremotes", timeout=10)
         if not r or r.returncode != 0:
             self._pw = old
-            self.passwordFailed.emit("Parola yanlış")
+            self.passwordFailed.emit(tr("Parola yanlış"))
             return
         self.changed.emit()
         self.refresh()
@@ -466,7 +509,7 @@ class Cloud(QObject):
         self._last_used.clear()
         self.changed.emit()
         self.refresh()
-        self.notify.emit("Bulut hesapları kilitlendi")
+        self.notify.emit(tr("Bulut hesapları kilitlendi"))
 
     @Slot(str)
     def setPassword(self, new):
@@ -474,12 +517,12 @@ class Cloud(QObject):
             return
         r = self._run("config", "encryption", "set", "--password-command", PASS_HELPER, new=new)
         if not r or r.returncode != 0 or not self._is_encrypted():
-            self.passwordFailed.emit("Parola ayarlanamadı")
+            self.passwordFailed.emit(tr("Parola ayarlanamadı"))
             return
         changed = self._pw is not None
         self._pw = new
         self.changed.emit()
-        self.notify.emit("Bulut parolası değiştirildi" if changed else "Bulut hesapları artık parolayla korunuyor")
+        self.notify.emit(tr("Bulut parolası değiştirildi") if changed else tr("Bulut hesapları artık parolayla korunuyor"))
 
     @Slot()
     def removePassword(self):
@@ -487,11 +530,11 @@ class Cloud(QObject):
             return
         r = self._run("config", "encryption", "remove")
         if not r or r.returncode != 0 or self._is_encrypted():
-            self.passwordFailed.emit("Parola koruması kaldırılamadı")
+            self.passwordFailed.emit(tr("Parola koruması kaldırılamadı"))
             return
         self._pw = None
         self.changed.emit()
-        self.notify.emit("Parola koruması kaldırıldı")
+        self.notify.emit(tr("Parola koruması kaldırıldı"))
 
     IDLE_UNMOUNT = 15 * 60
 
@@ -514,7 +557,7 @@ class Cloud(QObject):
                     except OSError:
                         pass
                     self._last_used.pop(name, None)
-                    self.notify.emit(f"“{name}” 15 dakikadır kullanılmadığı için bağlantısı kesildi")
+                    self.notify.emit(tr("“%1” 15 dakikadır kullanılmadığı için bağlantısı kesildi", name))
         self._rescan_mounts()
 
     def shutdown(self):

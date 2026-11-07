@@ -53,7 +53,7 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 visible: toast.canUndo && FileOps.canUndo
-                text: "Geri al"
+                text: qsTr("Geri al")
                 font.pixelSize: Theme.fs
                 font.weight: Font.DemiBold
                 color: Qt.lighter(Theme.accent, 1.35)

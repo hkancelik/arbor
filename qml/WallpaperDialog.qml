@@ -67,7 +67,7 @@ Popup {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { textFormat: Text.PlainText; text: "Duvar kâğıdı yap"; font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
+                Text { textFormat: Text.PlainText; text: qsTr("Duvar kâğıdı yap"); font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
                 Text {
                     textFormat: Text.PlainText
                     Layout.fillWidth: true
@@ -78,8 +78,8 @@ Popup {
                 }
             }
             Segmented {
-                options: [{ value: "crop", label: "Doldur" }, { value: "fit", label: "Sığdır" }, { value: "stretch", label: "Uzat" },
-                          { value: "center", label: "Ortala" }, { value: "tile", label: "Döşe" }]
+                options: [{ value: "crop", label: qsTr("Doldur") }, { value: "fit", label: qsTr("Sığdır") }, { value: "stretch", label: qsTr("Uzat") },
+                          { value: "center", label: qsTr("Ortala") }, { value: "tile", label: qsTr("Döşe") }]
                 value: dlg.fill
                 onPicked: (v) => dlg.fill = v
             }
@@ -87,7 +87,7 @@ Popup {
 
         Text {
             textFormat: Text.PlainText
-            text: "Masaüstü: uygulamak istediğiniz monitörlere tıklayın"
+            text: qsTr("Masaüstü: uygulamak istediğiniz monitörlere tıklayın")
             font.pixelSize: Theme.fsSmall
             color: Theme.faint
         }
@@ -131,7 +131,7 @@ Popup {
                             anchors.margins: 5
                             visible: !mon.on
                             color: "#181A20"
-                            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: "Değişmeyecek"; color: "#6B717D"; font.pixelSize: Theme.fsSmall }
+                            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: qsTr("Değişmeyecek"); color: "#6B717D"; font.pixelSize: Theme.fsSmall }
                         }
                     }
                     Rectangle {
@@ -152,7 +152,7 @@ Popup {
                         Text {
                             textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: mon.modelData.label + (mon.modelData.primary ? "  (birincil)" : "")
+                            text: mon.modelData.label + (mon.modelData.primary ? qsTr("  (birincil)") : "")
                             font.pixelSize: Theme.fsSmall
                             font.weight: mon.on ? Font.DemiBold : Font.Normal
                             color: mon.on ? Theme.text : Theme.dim
@@ -160,7 +160,7 @@ Popup {
                         Text {
                             textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: mon.lowRes ? "Resim bu ekrandan küçük, bulanık görünebilir" : mon.modelData.width + " × " + mon.modelData.height
+                            text: mon.lowRes ? qsTr("Resim bu ekrandan küçük, bulanık görünebilir") : mon.modelData.width + " × " + mon.modelData.height
                             font.pixelSize: 11
                             color: mon.lowRes ? Theme.gitModified : Theme.faint
                         }
@@ -203,12 +203,12 @@ Popup {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { textFormat: Text.PlainText; text: "Kilit ekranı"; font.pixelSize: Theme.fs; font.weight: Font.DemiBold; color: Theme.text }
+                    Text { textFormat: Text.PlainText; text: qsTr("Kilit ekranı"); font.pixelSize: Theme.fs; font.weight: Font.DemiBold; color: Theme.text }
                     Text {
                         textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: "Bilgisayarı kilitlediğinizde ve oturum açarken görünür. Tüm monitörlerde aynıdır."
+                        text: qsTr("Bilgisayarı kilitlediğinizde ve oturum açarken görünür. Tüm monitörlerde aynıdır.")
                         font.pixelSize: Theme.fsSmall
                         color: Theme.dim
                     }
@@ -225,16 +225,16 @@ Popup {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Resmin bir kopyası duvar kâğıtları klasörüne alınır; özgün dosyayı silseniz de duvar kâğıdı kalır. Ctrl+Z ile geri alabilirsiniz."
+                text: qsTr("Resmin bir kopyası duvar kâğıtları klasörüne alınır; özgün dosyayı silseniz de duvar kâğıdı kalır. Ctrl+Z ile geri alabilirsiniz.")
                 font.pixelSize: 11
                 color: Theme.faint
             }
-            PButton { text: "Vazgeç"; onClicked: dlg.close() }
+            PButton { text: qsTr("Vazgeç"); onClicked: dlg.close() }
             PButton {
                 primary: true
                 enabled: dlg.pickedCount > 0 || dlg.lock
-                text: dlg.pickedCount === 0 && dlg.lock ? "Kilit ekranına uygula"
-                    : dlg.lock ? "Masaüstüne ve kilit ekranına uygula" : "Masaüstüne uygula"
+                text: dlg.pickedCount === 0 && dlg.lock ? qsTr("Kilit ekranına uygula")
+                    : dlg.lock ? qsTr("Masaüstüne ve kilit ekranına uygula") : qsTr("Masaüstüne uygula")
                 onClicked: dlg.apply()
             }
         }

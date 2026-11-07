@@ -40,21 +40,21 @@ Rectangle {
                 var s = st.fm.stats, n = st.fm.selectionCount
                 if (n > 0) {
                     var si = st.fm.selectionInfo
-                    return n + " / " + s.count + " öğe seçili" + (si.files > 0 ? ", " + si.sizeText : "")
+                    return qsTr("%1 / %2 öğe seçili").arg(n).arg(s.count) + (si.files > 0 ? ", " + si.sizeText : "")
                 }
                 var parts = []
-                if (s.dirs) parts.push(s.dirs + " klasör")
-                if (s.files) parts.push(s.files + " dosya (" + s.sizeText + ")")
+                if (s.dirs) parts.push(qsTr("%n klasör", "", s.dirs))
+                if (s.files) parts.push(qsTr("%n dosya (%1)", "", s.files).arg(s.sizeText))
                 var hidden = st.fm.totalCount - s.count
-                var t = parts.length ? parts.join(", ") : "Boş"
-                if (st.fm.filterText && !st.fm.searching) t = "Süzgeç: " + t
-                else if (hidden > 0 && !st.fm.searching) t += ", " + hidden + " gizli"
+                var t = parts.length ? parts.join(", ") : qsTr("Boş")
+                if (st.fm.filterText && !st.fm.searching) t = qsTr("Süzgeç: %1").arg(t)
+                else if (hidden > 0 && !st.fm.searching) t += qsTr(", %n gizli", "", hidden)
                 return t
             }
         }
 
         Row {
-            visible: st.viewMode === "grid"
+            visible: st.viewMode === "grid" || st.viewMode === "media"
             spacing: 8
             Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: "image://icon/zoom-out"; anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
             Slider {
@@ -91,7 +91,7 @@ Rectangle {
             Text {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
-                text: (st.vol.free || "") + " boş"
+                text: qsTr("%1 boş").arg(st.vol.free || "")
                 font.pixelSize: Theme.fsSmall
                 color: Theme.dim
             }

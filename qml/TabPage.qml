@@ -45,11 +45,20 @@ Item {
         }
     }
     function forceActiveFocus() { view.forceActiveFocus() }
+    // Bölünmüş görünümde kip yalnızca etkin bölmeyi değiştirir; tek bölmede ikisini de genel kipe döndürür.
+    function setPaneMode(m) {
+        if (split) { view.modeOverride = m; return false }
+        left.modeOverride = ""
+        if (rightLoader.item) rightLoader.item.modeOverride = ""
+        return true
+    }
 
     component Pane: FolderView {
         id: pane
         property int paneIndex
-        viewMode: model.searching && model.searchKind === "content" ? "list" : page.viewMode
+        readonly property string wantedMode: modeOverride !== "" ? modeOverride : page.viewMode
+        // arama sonuçları (alt klasörlerden gelir) sütun ve medya görünümünde anlamsız: listede gösterilir
+        viewMode: model.searching && (model.searchKind === "content" || wantedMode === "columns" || wantedMode === "media") ? "list" : wantedMode
         iconSize: page.iconSize
         showHidden: page.showHidden
         sortKey: page.sortKey

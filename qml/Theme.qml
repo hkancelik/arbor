@@ -36,10 +36,20 @@ QtObject {
              : s === "conflict" ? gitConflict : "transparent"
     }
     function gitLabel(s) {
-        return s === "modified" ? "Değişti" : s === "new" ? "Yeni, izlenmiyor" : s === "staged" ? "Hazırlandı"
-             : s === "conflict" ? "Çakışma" : s === "ignored" ? "Yok sayılıyor" : ""
+        return s === "modified" ? qsTr("Değişti") : s === "new" ? qsTr("Yeni, izlenmiyor") : s === "staged" ? qsTr("Hazırlandı")
+             : s === "conflict" ? qsTr("Çakışma") : s === "ignored" ? qsTr("Yok sayılıyor") : ""
     }
     readonly property color shadow: dark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(0.1, 0.12, 0.2, 0.16)
+
+    // disk kullanımı grafiği: dosya türü renkleri (dataviz doğrulayıcısından geçen kategorik basamaklar; koyu için ayrı basamak)
+    readonly property var usageColors: dark
+        ? { image: "#3987e5", video: "#d95926", audio: "#199e70", doc: "#c98500", archive: "#d55181", other: "#898781" }
+        : { image: "#2a78d6", video: "#eb6834", audio: "#1baf7a", doc: "#eda100", archive: "#e87ba4", other: "#898781" }
+    function usageColor(c) { return usageColors[c] || usageColors.other }
+    function usageLabel(c) {
+        return c === "image" ? qsTr("Resim") : c === "video" ? qsTr("Video") : c === "audio" ? qsTr("Ses")
+             : c === "doc" ? qsTr("Belge") : c === "archive" ? qsTr("Arşiv") : qsTr("Diğer")
+    }
 
     readonly property int rWindow: 20
     readonly property int rCard: 16

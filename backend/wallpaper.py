@@ -15,6 +15,7 @@ from PySide6.QtDBus import QDBusConnection, QDBusInterface
 from PySide6.QtGui import QGuiApplication
 
 from .util import is_regular, open_regular
+from .i18n import tr
 
 WALL_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "wallpapers", "arbor")
 FILL_MODES = {"crop": 2, "fit": 1, "stretch": 0, "center": 6, "tile": 3}
@@ -24,7 +25,7 @@ def _script(js):
     iface = QDBusInterface("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell",
                            QDBusConnection.sessionBus())
     if not iface.isValid():
-        raise OSError("Plasma masaüstüne ulaşılamadı")
+        raise OSError(tr("Plasma masaüstüne ulaşılamadı"))
     r = iface.call("evaluateScript", js)
     if r.errorMessage():
         raise OSError(r.errorMessage())
@@ -88,14 +89,14 @@ class Wallpaper(QObject):
                 name = match.model() or conn
                 if brand and brand.lower() not in name.lower():
                     name = f"{brand} {name}"
-                label = "Dizüstü ekranı" if internal else name
+                label = tr("Dizüstü ekranı") if internal else name
                 ratio = match.devicePixelRatio()
                 pw, ph = round(w * ratio), round(h * ratio)
                 is_primary = match == primary
             else:
-                label, model, pw, ph, is_primary = f"Ekran {idx + 1}", "", w, h, False
+                label, model, pw, ph, is_primary, internal = tr("Ekran %1", idx + 1), "", w, h, False, False
             res.append({"index": idx, "label": label, "model": model, "x": x, "y": y,
-                        "width": pw, "height": ph, "primary": is_primary})
+                        "width": pw, "height": ph, "primary": is_primary, "internal": internal})
         res.sort(key=lambda s: (s["x"], s["y"]))
         return res
 
@@ -151,7 +152,7 @@ class Wallpaper(QObject):
         try:
             kept = self._keep_copy(path)
         except OSError as ex:
-            self.failed.emit(f"Resim kopyalanamadı: {ex.strerror or ex}")
+            self.failed.emit(tr("Resim kopyalanamadı: %1", ex.strerror or ex))
             return
         url = QUrl.fromLocalFile(kept).toString()
         mode = FILL_MODES.get(fill, 2)
@@ -166,7 +167,7 @@ class Wallpaper(QObject):
                 _kwrite("Image", url, LOCK_GROUPS)
                 _kwrite("FillMode", str(mode), LOCK_GROUPS)
         except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as ex:
-            self.failed.emit(f"Duvar kâğıdı ayarlanamadı: {ex}")
+            self.failed.emit(tr("Duvar kâğıdı ayarlanamadı: %1", ex))
             return
 
         def undo():
@@ -184,13 +185,13 @@ class Wallpaper(QObject):
         parts = []
         if screens:
             if -1 in screens:
-                parts.append("tüm masaüstleri")
+                parts.append(tr("tüm masaüstleri"))
             else:
                 names = {s["index"]: s["label"] for s in self.screens()}
-                parts += [names.get(s, f"Ekran {s + 1}") for s in screens]
+                parts += [names.get(s, tr("Ekran %1", s + 1)) for s in screens]
         if lock:
-            parts.append("kilit ekranı")
-        text = "Duvar kâğıdı ayarlandı: " + ", ".join(parts)
+            parts.append(tr("kilit ekranı"))
+        text = tr("Duvar kâğıdı ayarlandı: %1", ", ".join(parts))
         if self._ops is not None:
-            self._ops.push_callback_undo(undo, "duvar kâğıdı değişikliğini")
+            self._ops.push_callback_undo(undo, tr("duvar kâğıdı değişikliğini"), "wallpaper")
         self.done.emit(text, self._ops is not None)

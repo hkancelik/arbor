@@ -68,7 +68,7 @@ Rectangle {
                 }
             }
         }
-        IconButton { iconName: "list-add|tab-new"; tip: "Yeni sekme"; keys: "Ctrl+T"; implicitWidth: 28; implicitHeight: 28; onClicked: ts.newRequested() }
+        IconButton { iconName: "list-add|tab-new"; tip: qsTr("Yeni sekme"); keys: "Ctrl+T"; implicitWidth: 28; implicitHeight: 28; onClicked: ts.newRequested() }
         Item { Layout.fillWidth: true }
     }
 }

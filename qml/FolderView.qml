@@ -11,7 +11,10 @@ FocusScope {
     property string initialSelect
     property alias model: fm
     readonly property string path: fm.path
-    property string viewMode: "grid"
+    property string viewMode: "grid"          // grid | list | columns | media
+    property string modeOverride: ""          // bölünmüş görünümde bu bölmeye özel kip
+    property string pendingCtxName: ""        // sütun görünümünde başka sütundan sağ tıklanan öğe
+    property point pendingCtxPos
     property int iconSize: 64
     property bool showHidden: false
     property string sortKey: "name"
@@ -30,8 +33,28 @@ FocusScope {
     property bool keyboardNav: false
     property int pendingSingle: -1
     property int navDir: 1   // geçiş animasyonu yönü: 1 içeri/ileri, -1 geri/yukarı
-    readonly property var activeView: viewMode === "grid" ? grid : list
+    readonly property var activeView: shownMode === "grid" ? grid
+                                    : shownMode === "columns" && colsLoader.item ? colsLoader.item
+                                    : shownMode === "media" && mediaLoader.item ? mediaLoader.item : list
     readonly property int rowHeight: 34
+    // Akıllı görünüm (İndirilenler): zaman gruplu liste ve "az önce" kartı
+    property bool smartOff: Places.smartOff(fm.path)
+    readonly property bool smart: fm.smartCapable && !smartOff && !fm.searching && !Picker.active
+                                  && (viewMode === "grid" || viewMode === "list")
+    readonly property string shownMode: smart ? "list" : viewMode
+    property var latest: ({})
+    Connections { target: Places; function onSmartChanged() { fv.smartOff = Places.smartOff(fm.path) } }
+    Connections { target: fm; function onPathChanged() { fv.smartOff = Places.smartOff(fm.path) } }
+    Connections { target: fm; function onStatsChanged() { fv.refreshLatest() } }
+    onSmartChanged: refreshLatest()
+    Timer { interval: 30000; repeat: true; running: fv.smart; onTriggered: fv.refreshLatest() }
+    // Kart eklenince/kalkınca liste en üstteyse yine en üstte kalsın
+    function refreshLatest() {
+        var atTop = list.contentY <= list.originY + 2
+        latest = fm.latestNow()
+        if (atTop) Qt.callLater(function () { list.contentY = list.originY - list.topMargin })
+    }
+    function toggleSmart() { Places.setSmartOff(fm.path, fm.smartCapable && !smartOff) }
 
     signal openInNewTab(string path)
     signal contextMenu(bool onItem, real x, real y)
@@ -45,11 +68,17 @@ FocusScope {
         showHidden: fv.showHidden
         sortKey: fv.sortKey
         sortAscending: fv.sortAscending
+        smart: fv.smart
+        mediaMode: fv.shownMode === "media"
         nameFilters: Picker.active ? Picker.globs : []
         dirsOnly: Picker.active && (Picker.directory || Picker.mode === "savefiles")
         onRowFocused: (row) => {
             fv.activeView.currentIndex = row
             fv.activeView.positionViewAtIndex(row, GridView.Contain)
+            if (fv.pendingCtxName !== "" && fm.get(row).name === fv.pendingCtxName) {
+                fv.pendingCtxName = ""
+                fv.contextMenu(true, fv.pendingCtxPos.x, fv.pendingCtxPos.y)
+            }
             if (fv.pendingRename !== "" && fm.get(row).name === fv.pendingRename) {
                 fv.pendingRename = ""
                 fv.startRename(row)
@@ -99,12 +128,12 @@ FocusScope {
     function go(p) {
         if (FileOps.isRemoteUrl(p)) {
             pendingRemote = p.trim()
-            message("Bağlanılıyor: " + pendingRemote)
+            message(qsTr("Bağlanılıyor: %1").arg(pendingRemote))
             FileOps.openRemote(pendingRemote)
             return
         }
         p = FileOps.normalize(p)
-        if (!FileOps.isDir(p)) { message("“" + p + "” bir klasör değil ya da erişilemiyor."); return }
+        if (!FileOps.isDir(p)) { message(qsTr("“%1” bir klasör değil ya da erişilemiyor.").arg(p)); return }
         if (p === fm.path && !fm.searching) return
         if (fm.path) backStack = backStack.concat([fm.path])
         fwdStack = []
@@ -148,6 +177,9 @@ FocusScope {
             if (newTab) openInNewTab(e.path); else go(e.path)
         } else if (Picker.active) {
             pickFile(e.path)
+        } else if (FileOps.isArchive(e.path) && !/\.jar$/i.test(e.path)) {
+            if (newTab) message(qsTr("Arşiv açılıyor…"))
+            FileOps.browseArchive(e.path)
         } else {
             FileOps.openFile(e.path)
         }
@@ -181,16 +213,16 @@ FocusScope {
         if (err) message(err); else fm.focusName = text.trim()
     }
     function newFolder() {
-        var name = FileOps.newFolder(fm.path, "Yeni klasör")
+        var name = FileOps.newFolder(fm.path, qsTr("Yeni klasör"))
         if (name) { pendingRename = name; fm.focusName = name; fm.refresh() }
     }
     function newFile() {
-        var name = FileOps.newFile(fm.path, "Yeni metin dosyası.txt")
+        var name = FileOps.newFile(fm.path, qsTr("Yeni metin dosyası.txt"))
         if (name) { pendingRename = name; fm.focusName = name; fm.refresh() }
     }
 
     // ---- seçim ve klavye ----
-    function columns() { return viewMode === "grid" ? grid.cols : 1 }
+    function columns() { return shownMode === "grid" ? grid.cols : shownMode === "media" && mediaLoader.item ? mediaLoader.item.cols : 1 }
 
     function pressItem(row, mouse, src) {
         keyboardNav = false
@@ -237,15 +269,24 @@ FocusScope {
             if (mods & Qt.AltModifier) return
             openSelection(); event.accepted = true; return
         }
+        // sütun görünümü: Sağ seçili klasöre girer, Sol üst klasöre çıkar
+        if (shownMode === "columns" && colsLoader.item && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
+                && !(mods & (Qt.AltModifier | Qt.ControlModifier | Qt.ShiftModifier))) {
+            keyboardNav = true
+            if (event.key === Qt.Key_Left) colsLoader.item.stepLeft(); else colsLoader.item.stepRight()
+            event.accepted = true
+            return
+        }
         if (n === 0) return
         var cols = columns()
+        var gridLike = shownMode === "grid" || shownMode === "media"
         var cur = v.currentIndex < 0 ? -1 : v.currentIndex
-        var page = viewMode === "grid" ? cols * Math.max(1, Math.floor(v.height / grid.cellHeight))
-                                       : Math.max(1, Math.floor(v.height / rowHeight) - 1)
+        var page = gridLike ? cols * Math.max(1, Math.floor(v.height / (shownMode === "media" ? v.cellHeight : grid.cellHeight)))
+                            : Math.max(1, Math.floor(v.height / rowHeight) - 1)
         var next = -2
         switch (event.key) {
-        case Qt.Key_Left: if (viewMode === "grid" && !(mods & Qt.AltModifier)) next = cur - 1; break
-        case Qt.Key_Right: if (viewMode === "grid" && !(mods & Qt.AltModifier)) next = cur + 1; break
+        case Qt.Key_Left: if (gridLike && !(mods & Qt.AltModifier)) next = cur - 1; break
+        case Qt.Key_Right: if (gridLike && !(mods & Qt.AltModifier)) next = cur + 1; break
         case Qt.Key_Up: if (!(mods & Qt.AltModifier)) next = cur < 0 ? 0 : cur - cols; break
         case Qt.Key_Down: next = cur < 0 ? 0 : cur + cols; break
         case Qt.Key_Home: next = 0; break
@@ -311,7 +352,7 @@ FocusScope {
         var x0 = Math.min(bandStart.x, bandEnd.x), x1 = Math.max(bandStart.x, bandEnd.x)
         var y0 = Math.min(bandStart.y, bandEnd.y), y1 = Math.max(bandStart.y, bandEnd.y)
         var rows = [], r, c
-        if (viewMode === "grid") {
+        if (shownMode === "grid") {
             var cols = columns()
             var r0 = Math.max(0, Math.floor(y0 / grid.cellHeight)), r1 = Math.floor(y1 / grid.cellHeight)
             var c0 = Math.max(0, Math.floor(x0 / grid.cellWidth)), c1 = Math.min(cols - 1, Math.floor(x1 / grid.cellWidth))
@@ -321,7 +362,17 @@ FocusScope {
                     if (i < fm.count) rows.push(i)
                 }
         } else {
-            var a = Math.max(0, Math.floor(y0 / rowHeight)), b = Math.min(fm.count - 1, Math.floor(y1 / rowHeight))
+            var a, b
+            if (smart) {
+                // başlıklar satır yüksekliğini değiştirir: konuma göre bul
+                a = list.indexAt(10, Math.max(y0, list.originY)); b = list.indexAt(10, y1)
+                if (a < 0) a = list.indexAt(10, y0 + 30)
+                if (b < 0) b = list.indexAt(10, y1 - 30)
+                if (b < 0 && y1 > list.contentHeight) b = fm.count - 1
+                if (a < 0) a = 0
+            } else {
+                a = Math.max(0, Math.floor(y0 / rowHeight)); b = Math.min(fm.count - 1, Math.floor(y1 / rowHeight))
+            }
             for (r = a; r <= b; r++) rows.push(r)
         }
         fm.setSelectionRows(rows, bandBase)
@@ -384,6 +435,7 @@ FocusScope {
             }
             onPositionChanged: (mouse) => {
                 if (!(mouse.buttons & Qt.LeftButton)) return
+                if (fv.shownMode === "columns" || fv.shownMode === "media") return    // bu kiplerde kement seçimi yok
                 fv.bandMouse = Qt.point(mouse.x, mouse.y)
                 if (!fv.banding) {
                     var s = fv.toContent(mouse.x, mouse.y)
@@ -408,9 +460,9 @@ FocusScope {
         GridView {
             id: grid
             anchors.fill: parent
-            visible: fv.viewMode === "grid"
+            visible: fv.shownMode === "grid"
             interactive: false
-            model: fv.viewMode === "grid" ? fm : null
+            model: fv.shownMode === "grid" ? fm : null
             topMargin: 10
             bottomMargin: 16
             leftMargin: 14
@@ -561,13 +613,13 @@ FocusScope {
         ListView {
             id: list
             anchors.fill: parent
-            visible: fv.viewMode === "list"
+            visible: fv.shownMode === "list"
             interactive: false
-            model: fv.viewMode === "list" ? fm : null
+            model: fv.shownMode === "list" ? fm : null
             currentIndex: -1
             cacheBuffer: 600
             bottomMargin: 16
-            headerPositioning: ListView.OverlayHeader
+            headerPositioning: fv.smart ? ListView.InlineHeader : ListView.OverlayHeader
             highlightFollowsCurrentItem: false
             ScrollBar.vertical: PScrollBar {}
             readonly property int wDate: 150
@@ -575,7 +627,20 @@ FocusScope {
             readonly property int wSize: 90
             readonly property bool showRel: fm.searching
 
-            header: Rectangle {
+            header: Item {
+                width: list.width
+                height: fv.smart ? (latestCard.item ? latestCard.item.implicitHeight : 0) : colHeader.height
+                Loader {
+                    id: latestCard
+                    active: fv.smart
+                    visible: fv.smart
+                    width: parent.width
+                    height: item ? item.implicitHeight : 0
+                    sourceComponent: LatestCard {}
+                }
+                Rectangle {
+                id: colHeader
+                visible: !fv.smart
                 z: 3
                 width: list.width
                 height: 32
@@ -586,10 +651,11 @@ FocusScope {
                     anchors.leftMargin: 16
                     anchors.rightMargin: 16
                     spacing: 0
-                    HeaderCell { Layout.fillWidth: true; label: "Ad"; key: "name" }
-                    HeaderCell { Layout.preferredWidth: list.wDate; label: "Değiştirilme"; key: "modified" }
-                    HeaderCell { Layout.preferredWidth: list.wKind; visible: list.wKind > 0; label: "Tür"; key: "type" }
-                    HeaderCell { Layout.preferredWidth: list.wSize; label: "Boyut"; key: "size"; alignRight: true }
+                    HeaderCell { Layout.fillWidth: true; label: qsTr("Ad"); key: "name" }
+                    HeaderCell { Layout.preferredWidth: list.wDate; label: qsTr("Değiştirilme"); key: "modified" }
+                    HeaderCell { Layout.preferredWidth: list.wKind; visible: list.wKind > 0; label: qsTr("Tür"); key: "type" }
+                    HeaderCell { Layout.preferredWidth: list.wSize; label: qsTr("Boyut"); key: "size"; alignRight: true }
+                }
                 }
             }
 
@@ -613,17 +679,31 @@ FocusScope {
                 required property string git
                 required property string snippet
                 required property var tags
+                required property string groupLabel
                 readonly property bool renaming: fv.renamingRow === index
                 readonly property bool isCurrent: fv.keyboardNav && list.currentIndex === index && fv.activeFocus
+                readonly property real gh: groupLabel !== "" ? 34 : 0
 
                 width: list.width
-                height: fv.rowHeight
+                height: fv.rowHeight + gh
+
+                Text {
+                    visible: row.gh > 0
+                    x: 22
+                    y: 10
+                    textFormat: Text.PlainText
+                    text: row.groupLabel
+                    font.pixelSize: Theme.fsSmall
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.3
+                    color: Theme.dim
+                }
 
                 Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 6
                     anchors.rightMargin: 6
-                    anchors.topMargin: 1
+                    anchors.topMargin: row.gh + 1
                     anchors.bottomMargin: 1
                     radius: Theme.rControl
                     color: rowDrop.containsDrag ? Theme.tint(Theme.accent, 0.35)
@@ -635,6 +715,7 @@ FocusScope {
 
                 RowLayout {
                     anchors.fill: parent
+                    anchors.topMargin: row.gh
                     anchors.leftMargin: 16
                     anchors.rightMargin: 16
                     spacing: 0
@@ -727,6 +808,7 @@ FocusScope {
                 MouseArea {
                     id: rowHit
                     anchors.fill: parent
+                    anchors.topMargin: row.gh
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     drag.target: rowGhost
@@ -755,6 +837,7 @@ FocusScope {
                 DropArea {
                     id: rowDrop
                     anchors.fill: parent
+                    anchors.topMargin: row.gh
                     enabled: row.isDir && !row.selected
                     keys: ["text/uri-list"]
                     onDropped: (drop) => {
@@ -763,6 +846,22 @@ FocusScope {
                     }
                 }
             }
+        }
+
+        // -------- sütun ve medya görünümleri (yalnızca seçilince oluşturulur) --------
+        Loader {
+            id: colsLoader
+            anchors.fill: parent
+            active: fv.shownMode === "columns"
+            visible: active
+            sourceComponent: Component { ColumnsView { host: fv } }
+        }
+        Loader {
+            id: mediaLoader
+            anchors.fill: parent
+            active: fv.shownMode === "media"
+            visible: active
+            sourceComponent: Component { MediaView { host: fv } }
         }
 
         // kement dikdörtgeni
@@ -826,12 +925,13 @@ FocusScope {
                 font.weight: Font.DemiBold
                 color: Theme.text
                 text: fm.error ? fm.error
-                    : fm.searching && fm.searchKind === "tag" ? "“" + fm.searchQuery + "” etiketli öğe bulunamadı"
-                    : fm.searching && fm.searchKind === "content" ? "İçinde “" + fm.searchQuery + "” geçen dosya bulunamadı"
-                    : fm.searching ? "“" + fm.searchQuery + "” için bu klasörün altında bir şey bulunamadı"
-                    : fm.filterText ? "Bu klasörde “" + fm.filterText + "” ile eşleşen öğe yok"
-                    : fv.inTrash ? "Çöp boş"
-                    : fm.totalCount > 0 ? "Bu klasörde yalnızca gizli öğeler var" : "Bu klasör boş"
+                    : fm.searching && fm.searchKind === "tag" ? qsTr("“%1” etiketli öğe bulunamadı").arg(fm.searchQuery)
+                    : fm.searching && fm.searchKind === "content" ? qsTr("İçinde “%1” geçen dosya bulunamadı").arg(fm.searchQuery)
+                    : fm.searching ? qsTr("“%1” için bu klasörün altında bir şey bulunamadı").arg(fm.searchQuery)
+                    : fm.filterText ? qsTr("Bu klasörde “%1” ile eşleşen öğe yok").arg(fm.filterText)
+                    : fv.inTrash ? qsTr("Çöp boş")
+                    : fm.mediaMode && fm.mediaHidden > 0 ? qsTr("Bu klasörde resim ya da video yok")
+                    : fm.totalCount > 0 ? qsTr("Bu klasörde yalnızca gizli öğeler var") : qsTr("Bu klasör boş")
             }
             Text {
                 textFormat: Text.PlainText
@@ -842,10 +942,11 @@ FocusScope {
                 color: Theme.dim
                 visible: text !== ""
                 text: fm.error ? ""
-                    : fm.searching ? "Farklı bir sözcük deneyin."
-                    : fm.filterText ? "Enter ile alt klasörlerde ada göre, Shift+Enter ile dosya içeriklerinde arayabilirsiniz."
-                    : fv.inTrash ? "" : fm.totalCount > 0 ? "Göstermek için Ctrl+H."
-                    : "Dosyaları buraya sürükleyin ya da yeni bir klasör oluşturun."
+                    : fm.searching ? qsTr("Farklı bir sözcük deneyin.")
+                    : fm.filterText ? qsTr("Enter ile alt klasörlerde ada göre, Shift+Enter ile dosya içeriklerinde arayabilirsiniz.")
+                    : fm.mediaMode && fm.mediaHidden > 0 ? qsTr("%n öğe gizli. Hepsini görmek için Ctrl+1 ya da Ctrl+2.", "", fm.mediaHidden)
+                    : fv.inTrash ? "" : fm.totalCount > 0 ? qsTr("Göstermek için Ctrl+H.")
+                    : qsTr("Dosyaları buraya sürükleyin ya da yeni bir klasör oluşturun.")
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
@@ -853,23 +954,23 @@ FocusScope {
                 spacing: 8
                 PButton {
                     visible: fm.error !== "" && fv.canBack
-                    text: "Geri dön"
+                    text: qsTr("Geri dön")
                     onClicked: fv.back()
                 }
                 PButton {
                     visible: fm.filterText !== "" && !fm.searching && !fm.error
                     primary: true
-                    text: "Alt klasörlerde ara"
+                    text: qsTr("Alt klasörlerde ara")
                     onClicked: fm.searchRecursive(fm.filterText)
                 }
                 PButton {
                     visible: fm.filterText !== "" && !fm.searching && !fm.error
-                    text: "İçerikte ara"
+                    text: qsTr("İçerikte ara")
                     onClicked: fm.searchContent(fm.filterText)
                 }
                 PButton {
                     visible: !fm.error && !fm.filterText && !fm.searching && !fv.inTrash && fm.totalCount === 0
-                    text: "Yeni klasör"
+                    text: qsTr("Yeni klasör")
                     onClicked: fv.newFolder()
                 }
             }
@@ -877,6 +978,101 @@ FocusScope {
     }
 
     Keys.onPressed: (event) => handleKey(event)
+
+    // İndirilenler: en son inen dosya ya da şu an inen dosya, listenin başında büyük bir kartta
+    component LatestCard: Item {
+        id: lc
+        readonly property var d: fv.latest
+        readonly property bool has: !!d && !!d.path
+        readonly property bool dl: !!d && !!d.downloading
+        visible: has || dl
+        implicitHeight: has || dl ? 112 : 0
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            anchors.topMargin: 10
+            anchors.bottomMargin: 4
+            radius: Theme.rCard
+            color: Theme.raised
+            border.width: 1
+            border.color: lc.has && lc.d.fresh ? Theme.tint(Theme.accent, 0.6) : Theme.line
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 14
+                FileIcon {
+                    Layout.preferredWidth: 56
+                    Layout.preferredHeight: 56
+                    size: 56
+                    iconName: lc.has ? lc.d.icon : "folder-download|folder"
+                    path: lc.has ? lc.d.path : ""
+                    thumbable: lc.has && lc.d.thumbable
+                    Item {
+                        id: cardGhost
+                        Drag.active: cardDrag.drag.active
+                        Drag.dragType: Drag.Automatic
+                        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
+                        Drag.proposedAction: Qt.MoveAction
+                        Drag.hotSpot.x: 24
+                        Drag.hotSpot.y: 24
+                    }
+                    MouseArea {
+                        id: cardDrag
+                        anchors.fill: parent
+                        enabled: lc.has
+                        cursorShape: Qt.OpenHandCursor
+                        drag.target: cardGhost
+                        drag.threshold: 8
+                        onPressed: {
+                            cardGhost.Drag.mimeData = { "text/uri-list": "file://" + encodeURI(lc.d.path).replace(/#/g, "%23").replace(/\?/g, "%3F") }
+                            cardGhost.Drag.imageSource = "image://icon/" + lc.d.icon
+                        }
+                        onDoubleClicked: FileOps.openFile(lc.d.path)
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Text {
+                        textFormat: Text.PlainText
+                        text: !lc.has ? qsTr("İNİYOR…") : lc.d.fresh ? qsTr("AZ ÖNCE İNDİ") : qsTr("SON İNEN")
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                        color: !lc.has || lc.d.fresh ? Theme.accent : Theme.faint
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: lc.has ? lc.d.label : lc.d.downloading
+                        elide: Text.ElideMiddle
+                        font.pixelSize: Theme.fsLead
+                        font.weight: Font.DemiBold
+                        color: Theme.text
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: (lc.has ? lc.d.ago + "  ·  " + lc.d.sizeText + (lc.d.kind ? "  ·  " + lc.d.kind : "") : lc.d.downloadingSize)
+                              + (lc.has && lc.dl ? qsTr("   ·   şu an iniyor: %1").arg(lc.d.downloading) : "")
+                        elide: Text.ElideRight
+                        font.pixelSize: Theme.fsSmall
+                        color: Theme.dim
+                    }
+                }
+                RowLayout {
+                    visible: lc.has
+                    spacing: 6
+                    PButton { primary: true; text: qsTr("Aç"); onClicked: FileOps.openFile(lc.d.path) }
+                    PButton { text: qsTr("Seç"); onClicked: { fm.select(fm.indexOfName(lc.d.name), 0); fv.forceActiveFocus() } }
+                    PButton { text: qsTr("Çöpe at"); onClicked: FileOps.trash([lc.d.path]) }
+                }
+            }
+        }
+    }
 
     component HeaderCell: Item {
         id: hc

@@ -1,25 +1,68 @@
 """Klasör içeriğini QML'e sunan model: arka planda yükleme, sıralama, süzme, seçim, arama."""
+import atexit
 import fnmatch
 import os
 import stat
 import shutil
+import time
+from datetime import datetime
 
 from PySide6.QtCore import (QAbstractListModel, QFileSystemWatcher, QMimeDatabase, QModelIndex,
                             QThread, QTimer, Property, Qt, Signal, Slot)
 from PySide6.QtQml import QmlElement
 
+from . import mediadates
 from .apps import desktop_entry, is_trusted_desktop
 from .gitinfo import git_info
+from . import searchquery
 from .tags import read_tags
-from .util import display_label, fmt_size, fmt_time, fold, fold_regex, natural_key, open_regular, special_icon
+from .util import (AYLAR_UZUN, bus, SPECIAL_DIRS, display_label, fmt_size, fmt_time, fold, fold_regex, natural_key,
+                   open_regular, special_icon)
+from .i18n import tr, tr_dyn
 
 QML_IMPORT_NAME = "Arbor"
 QML_IMPORT_MAJOR_VERSION = 1
 
 ROLE_NAMES = ["name", "label", "path", "isDir", "size", "sizeText", "modifiedText", "mtime", "kind",
-              "mime", "icon", "hidden", "link", "selected", "rel", "thumbable", "git", "snippet", "tags"]
+              "mime", "icon", "hidden", "link", "selected", "rel", "thumbable", "git", "snippet", "tags", "groupLabel"]
 ROLES = {Qt.UserRole + 1 + i: n.encode() for i, n in enumerate(ROLE_NAMES)}
 ROLE_ID = {n: Qt.UserRole + 1 + i for i, n in enumerate(ROLE_NAMES)}
+
+PARTIAL_EXT = (".part", ".crdownload", ".opdownload", ".download", ".partial")
+
+
+def is_partial(name):
+    return name.lower().endswith(PARTIAL_EXT)
+
+
+def time_group(ts):
+    """Akıllı görünümdeki zaman başlığı: Bugün, Dün, Bu hafta, Bu ay, ay adı ya da yıl."""
+    d = datetime.fromtimestamp(ts)
+    now = datetime.now()
+    days = (now.date() - d.date()).days
+    if days <= 0:
+        return tr("Bugün")
+    if days == 1:
+        return tr("Dün")
+    if days < 7:
+        return tr("Bu hafta")
+    if (d.year, d.month) == (now.year, now.month):
+        return "Bu ay"
+    if d.year == now.year:
+        return tr_dyn(AYLAR_UZUN[d.month - 1])
+    return f"{tr_dyn(AYLAR_UZUN[d.month - 1])} {d.year}"
+
+
+def ago_text(ts):
+    sec = max(0, int(time.time() - ts))
+    if sec < 60:
+        return tr("az önce")
+    if sec < 3600:
+        return tr("%1 dk önce", sec // 60)
+    if sec < 86400:
+        return tr("%1 sa önce", sec // 3600)
+    return fmt_time(ts)
+
 
 HAS_PDFTOPPM = shutil.which("pdftoppm") is not None
 HAS_FFMPEGTHUMB = shutil.which("ffmpegthumbnailer") is not None
@@ -37,10 +80,50 @@ def is_thumbable(mime, size):
 
 class Entry:
     __slots__ = ("name", "label", "path", "is_dir", "size", "mtime", "mime", "icon", "kind",
-                 "hidden", "link", "rel", "thumb", "git", "snippet", "tags")
+                 "hidden", "link", "rel", "thumb", "git", "snippet", "tags", "pending", "reg")
 
 
-def build_entry(path, name, mdb, de=None, rel=""):
+def _fill_type(e, mdb):
+    """Dosya türü: MIME adı, tür metni, simge ve küçük resim bilgisi. Taramanın en pahalı adımı bu
+    (dosya başına yüzlerce mikrosaniye), bu yüzden listeleme sırasında ertelenebilir."""
+    path = e.path
+    mt = mdb.mimeTypeForFile(path, QMimeDatabase.MatchMode.MatchExtension)
+    if mt.isDefault() and e.size < 4 * 1024 * 1024 and e.reg:
+        mt = mdb.mimeTypeForFile(path, QMimeDatabase.MatchMode.MatchDefault)
+    e.mime = mt.name()
+    e.kind = mt.comment() or tr("Dosya")
+    e.icon = f"{mt.iconName()}|{mt.genericIconName()}|text-x-generic"
+    e.thumb = is_thumbable(e.mime, e.size) and e.reg
+    if e.mime == "application/x-desktop" and e.reg:
+        # güvenilmeyen kısayol kendi adını ve simgesini taşıyamaz: "Fatura.pdf" kılığına girmesin
+        d = desktop_entry(path) if is_trusted_desktop(path) else None
+        if not d:
+            e.icon = "application-x-executable|" + e.icon
+            e.kind = tr("Güvenilmeyen uygulama kısayolu")
+        if d:
+            if d["icon"]:
+                e.icon = d["icon"] + "|application-x-executable|" + e.icon
+            if d["name"]:
+                e.label = display_label(d["name"])
+            e.kind = tr("Uygulama kısayolu")
+    e.pending = False
+
+
+_MDB = None
+
+
+def resolve(e):
+    """Ertelenmiş tür bilgisini tamamlar (yalnızca ana iş parçacığında çağrılır)."""
+    global _MDB
+    if e.pending:
+        if _MDB is None:
+            _MDB = QMimeDatabase()
+        _fill_type(e, _MDB)
+
+
+def build_entry(path, name, mdb, de=None, rel="", lazy=False):
+    """lazy=True: dosyanın türü (mime, kind, icon, thumb) hesaplanmaz, ilk okunduğunda resolve() ile
+    tamamlanır. .desktop dosyaları hariç: onların görünen adı türüne bağlıdır."""
     try:
         st = de.stat() if de is not None else os.stat(path)
     except OSError:
@@ -51,6 +134,7 @@ def build_entry(path, name, mdb, de=None, rel=""):
     e = Entry()
     e.name, e.label, e.path, e.rel = name, display_label(name), path, rel
     e.git, e.snippet = "", ""
+    e.pending, e.reg = False, False
     e.tags = read_tags(path)
     try:
         e.link = de.is_symlink() if de is not None else os.path.islink(path)
@@ -60,62 +144,69 @@ def build_entry(path, name, mdb, de=None, rel=""):
     e.mtime = st.st_mtime
     e.hidden = name.startswith(".")
     if e.is_dir:
-        e.size, e.mime, e.kind, e.thumb = -1, "inode/directory", "Klasör", False
+        e.size, e.mime, e.kind, e.thumb = -1, "inode/directory", tr("Klasör"), False
         e.icon = special_icon(path)
     else:
         e.size = st.st_size
-        mt = mdb.mimeTypeForFile(path, QMimeDatabase.MatchMode.MatchExtension)
-        if mt.isDefault() and e.size < 4 * 1024 * 1024 and stat.S_ISREG(st.st_mode):
-            mt = mdb.mimeTypeForFile(path, QMimeDatabase.MatchMode.MatchDefault)
-        e.mime = mt.name()
-        e.kind = mt.comment() or "Dosya"
-        e.icon = f"{mt.iconName()}|{mt.genericIconName()}|text-x-generic"
-        e.thumb = is_thumbable(e.mime, e.size) and stat.S_ISREG(st.st_mode)
-        if e.mime == "application/x-desktop" and stat.S_ISREG(st.st_mode):
-            # güvenilmeyen kısayol kendi adını ve simgesini taşıyamaz: "Fatura.pdf" kılığına girmesin
-            d = desktop_entry(path) if is_trusted_desktop(path) else None
-            if not d:
-                e.icon = "application-x-executable|" + e.icon
-                e.kind = "Güvenilmeyen uygulama kısayolu"
-            if d:
-                if d["icon"]:
-                    e.icon = d["icon"] + "|application-x-executable|" + e.icon
-                if d["name"]:
-                    e.label = display_label(d["name"])
-                e.kind = "Uygulama kısayolu"
+        e.reg = stat.S_ISREG(st.st_mode)
+        if lazy and not name.endswith(".desktop"):
+            e.mime, e.kind, e.icon, e.thumb, e.pending = "", "", "", False, True
+        else:
+            _fill_type(e, mdb)
     return e
 
 
-class _Loader(QThread):
-    loaded = Signal(int, object, str, object)
+# modellerin başlattığı, hâlâ çalışan iş parçacıkları: kapanışta çalışan bir QThread yok edilirse Qt süreci öldürür
+_live_threads = set()
 
-    def __init__(self, gen, path, parent=None):
+
+@atexit.register
+def _wait_threads():
+    # PySide'ın kendi kapanış temizliğinden önce çalışır (atexit sırası tersine)
+    for t in list(_live_threads):
+        if hasattr(t, "cancelled"):
+            t.cancelled = True
+        t.wait(5000)
+
+
+class _Loader(QThread):
+    """Klasörü arka planda okur. Sıra: (yavaş okumada) partial, loaded, sonra git durumu (gitReady);
+    git çağrıları listenin görünmesini geciktirmesin diye ayrı sinyalle gelir."""
+    loaded = Signal(int, object, str)
+    partial = Signal(int, object)
+    gitReady = Signal(int, object)
+
+    PARTIAL_AFTER = 0.12    # saniye: okuma bundan uzun sürerse o ana kadarki öğeler hemen gösterilir
+    PARTIAL_EVERY = 256     # öğe: süreyi bu kadar öğede bir yoklarız
+
+    def __init__(self, gen, path, lazy=True, partial=True, parent=None):
         super().__init__(parent)
-        self.gen, self.path = gen, path
+        self.gen, self.path, self.lazy, self.allow_partial = gen, path, lazy, partial
 
     def run(self):
         mdb = QMimeDatabase()
         items, err = [], ""
+        t0, sent = time.monotonic(), not self.allow_partial
         try:
             with os.scandir(self.path) as it:
-                for de in it:
-                    e = build_entry(de.path, de.name, mdb, de)
+                for n, de in enumerate(it, 1):
+                    e = build_entry(de.path, de.name, mdb, de, lazy=self.lazy)
                     if e:
                         items.append(e)
+                    if not sent and n % self.PARTIAL_EVERY == 0 and time.monotonic() - t0 > self.PARTIAL_AFTER:
+                        sent = True
+                        self.partial.emit(self.gen, list(items))
         except PermissionError:
-            err = "Bu klasörü açma izniniz yok."
+            err = tr("Bu klasörü açma izniniz yok.")
         except FileNotFoundError:
-            err = "Bu klasör artık yok."
+            err = tr("Bu klasör artık yok.")
         except NotADirectoryError:
-            err = "Bu bir klasör değil."
+            err = tr("Bu bir klasör değil.")
         except OSError as ex:
             err = ex.strerror or str(ex)
-        gi = git_info(self.path) if not err else None
-        if gi:
-            st = gi["status"]
-            for e in items:
-                e.git = st.get(e.name, "")
-        self.loaded.emit(self.gen, items, err, gi)
+        self.loaded.emit(self.gen, items, err)
+        if not err:
+            self.gitReady.emit(self.gen, git_info(self.path))
 
 
 class _Searcher(QThread):
@@ -128,7 +219,8 @@ class _Searcher(QThread):
         super().__init__(parent)
         self.gen, self.root, self.hidden, self.kind = gen, root, hidden, kind
         self.query = query
-        self.terms = fold(query).split()
+        self.pq = searchquery.parse(query)      # serbest metin + süzgeçler (boyut, tarih, tür…)
+        self.terms = self.pq.terms
         self.cancelled = False
 
     def run(self):
@@ -150,7 +242,7 @@ class _Searcher(QThread):
             for name in dirs + files:
                 p = os.path.join(dirpath, name)
                 if self.query in read_tags(p):
-                    e = build_entry(p, name, mdb, rel=rel)
+                    e = build_entry(p, name, mdb, rel=rel, lazy=True)
                     if e:
                         buf.append(e)
                         found += 1
@@ -170,7 +262,7 @@ class _Searcher(QThread):
         rg = shutil.which("rg")
         if rg:
             cmd = [rg, "-i", "-n", "-m", "1", "--no-heading", "--color", "never", "--max-filesize", "8M",
-                   "--max-columns", "300", "-e", fold_regex(self.query), "."]
+                   "--max-columns", "300", "-e", fold_regex(self.pq.text), "."]
             if self.hidden:
                 cmd.insert(1, "--hidden")
             try:
@@ -184,7 +276,10 @@ class _Searcher(QThread):
         def push(rel_path, line_no, text):
             nonlocal found, buf
             p = os.path.join(self.root, rel_path)
-            e = build_entry(p, os.path.basename(p), mdb, rel=os.path.dirname(rel_path))
+            e = build_entry(p, os.path.basename(p), mdb, rel=os.path.dirname(rel_path), lazy=True)
+            if e and self.pq.has_filters and not self.pq.match_filters(
+                    searchquery.ctx_of(e.name, e.is_dir, e.size, e.mtime, e.tags)):
+                return
             if e:
                 e.snippet = f"{line_no}: {text.strip()[:140]}"
                 buf.append(e)
@@ -207,7 +302,7 @@ class _Searcher(QThread):
                     break
             proc.wait()
         else:
-            q = fold(self.query)
+            q = fold(self.pq.text)
             for dirpath, dirs, files in os.walk(self.root):
                 if self.cancelled:
                     return
@@ -231,7 +326,33 @@ class _Searcher(QThread):
             self.batch.emit(self.gen, buf)
         self.done.emit(self.gen, found >= self.LIMIT)
 
+    def _run_filtered(self):
+        """Süzgeçli ad araması: os.scandir bilgisiyle yürür, stat yalnızca ad eşleşenler için alınır."""
+        mdb = QMimeDatabase()
+        found, buf, last = 0, [], time.monotonic()
+        for de, rel in searchquery.walk(self.root, self.pq, self.hidden, lambda: self.cancelled):
+            e = build_entry(de.path, de.name, mdb, de, rel=rel, lazy=True)
+            if not e:
+                continue
+            buf.append(e)
+            found += 1
+            if found >= self.LIMIT:
+                self.batch.emit(self.gen, buf)
+                self.done.emit(self.gen, True)
+                return
+            now = time.monotonic()
+            if len(buf) >= 40 or now - last > 0.15:
+                self.batch.emit(self.gen, buf)
+                buf, last = [], now
+        if self.cancelled:
+            return
+        if buf:
+            self.batch.emit(self.gen, buf)
+        self.done.emit(self.gen, False)
+
     def _run_name(self):
+        if self.pq.has_filters:
+            return self._run_filtered()
         mdb = QMimeDatabase()
         found, buf = 0, []
         for dirpath, dirs, files in os.walk(self.root):
@@ -247,7 +368,7 @@ class _Searcher(QThread):
                     continue
                 low = fold(name)
                 if all(t in low for t in self.terms):
-                    e = build_entry(os.path.join(dirpath, name), name, mdb, rel=rel)
+                    e = build_entry(os.path.join(dirpath, name), name, mdb, rel=rel, lazy=True)
                     if e:
                         buf.append(e)
                         found += 1
@@ -287,11 +408,13 @@ class FolderModel(QAbstractListModel):
         self._hidden = False
         self._sort = "name"
         self._asc = True
+        self._smart = False
         self._loading = False
         self._error = ""
         self._gen = 0
         self._focus_name = ""
         self._threads = set()
+        self._partial = False
         self._searching = False
         self._search_query = ""
         self._search_busy = False
@@ -302,6 +425,14 @@ class FolderModel(QAbstractListModel):
         self._branch = ""
         self._globs = []
         self._dirs_only = False
+        self._media = False             # medya görünümü: yalnızca resim/video, tarih gruplu
+        self._media_hidden = 0
+        self._taken = {}                # yol → (mtime, EXIF çekim tarihi ya da None)
+        self._dates = None
+        self._dates_timer = QTimer(self)
+        self._dates_timer.setSingleShot(True)
+        self._dates_timer.setInterval(250)
+        self._dates_timer.timeout.connect(self._apply_dates)
         self._watcher = QFileSystemWatcher(self)
         self._watcher.directoryChanged.connect(self._on_dir_changed)
         self._debounce = QTimer(self)
@@ -323,7 +454,20 @@ class FolderModel(QAbstractListModel):
         name = ROLES.get(role)
         if name is None:
             return e.name if role == Qt.DisplayRole else None
+        if name == b"groupLabel":
+            if self._media:
+                return self._data_group(index.row())
+            if not self._smart:
+                return ""
+            g = time_group(e.mtime)
+            i = index.row()
+            return g if i == 0 or time_group(self._rows[i - 1].mtime) != g else ""
         return self._value(e, name.decode())
+
+    def _data_group(self, i):
+        """Medya görünümünde satırın başlığı (grubun ilk satırıysa)."""
+        g = self._media_group(self._rows[i])
+        return g if i == 0 or self._media_group(self._rows[i - 1]) != g else ""
 
     def _value(self, e, n):
         if n == "name": return e.name
@@ -334,6 +478,8 @@ class FolderModel(QAbstractListModel):
         if n == "sizeText": return "" if e.is_dir else fmt_size(e.size)
         if n == "modifiedText": return fmt_time(e.mtime)
         if n == "mtime": return float(e.mtime)
+        if e.pending and n in ("kind", "mime", "icon", "thumbable"):
+            resolve(e)
         if n == "kind": return e.kind
         if n == "mime": return e.mime
         if n == "icon": return e.icon
@@ -413,6 +559,42 @@ class FolderModel(QAbstractListModel):
 
     sortAscending = Property(bool, _get_asc, _set_asc, notify=optionsChanged)
 
+    # Akıllı görünüm: İndirilenler gibi "en yeni olan lazım" klasörlerinde yeniden eskiye, klasörler
+    # dosyalarla karışık sıralanır ve satırlar zaman başlıklarıyla gruplanır.
+    def _get_capable(self): return SPECIAL_DIRS.get(self._path, ("",))[0] == "downloads"
+
+    smartCapable = Property(bool, _get_capable, notify=pathChanged)
+
+    def _get_smart(self): return self._smart
+
+    def _set_smart(self, v):
+        v = bool(v)
+        if v != self._smart:
+            self._smart = v
+            self.optionsChanged.emit()
+            self._rebuild()
+
+    smart = Property(bool, _get_smart, _set_smart, notify=optionsChanged)
+
+    def _get_latest(self):
+        if not self._smart:
+            return {}
+        files = [e for e in self._all if not e.is_dir and not e.hidden and not is_partial(e.name)]
+        part = [e for e in self._all if not e.is_dir and is_partial(e.name)]
+        out = {"downloading": part[0].name if part else "", "downloadingSize": fmt_size(part[0].size) if part else ""}
+        if files:
+            e = max(files, key=lambda x: x.mtime)
+            resolve(e)
+            out.update(name=e.name, label=e.label, path=e.path, sizeText=fmt_size(e.size), ago=ago_text(e.mtime),
+                       kind=e.kind, icon=e.icon, thumbable=e.thumb, fresh=time.time() - e.mtime < 600)
+        return out
+
+    latest = Property("QVariantMap", _get_latest, notify=statsChanged)
+
+    @Slot(result="QVariantMap")
+    def latestNow(self):
+        return self._get_latest()
+
     def _get_globs(self): return self._globs
 
     def _set_globs(self, v):
@@ -433,6 +615,80 @@ class FolderModel(QAbstractListModel):
             self._rebuild()
 
     dirsOnly = Property(bool, _get_dirs_only, _set_dirs_only, notify=optionsChanged)
+
+    # Medya görünümü: yalnızca resim ve video, çekim (EXIF) ya da değişme tarihine göre ay ay gruplu.
+    def _get_media(self): return self._media
+
+    def _set_media(self, v):
+        v = bool(v)
+        if v != self._media:
+            self._media = v
+            self.optionsChanged.emit()
+            self._rebuild()
+
+    mediaMode = Property(bool, _get_media, _set_media, notify=optionsChanged)
+    mediaHidden = Property(int, lambda s: s._media_hidden, notify=statsChanged)
+
+    @staticmethod
+    def _is_media(e):
+        resolve(e)
+        return not e.is_dir and (e.mime.startswith("image/") or e.mime.startswith("video/"))
+
+    def _date(self, e):
+        t = self._taken.get(e.path)
+        return t[1] if t and t[0] == e.mtime and t[1] else e.mtime
+
+    def _media_group(self, e):
+        d = datetime.fromtimestamp(self._date(e))
+        return f"{tr_dyn(AYLAR_UZUN[d.month - 1])} {d.year}"
+
+    @Slot(int, result="QVariantList")
+    def mediaLayout(self, cols):
+        """Medya görünümünün satırları: {head, count} başlık ya da {start, n} (cols sütunluk resim satırı)."""
+        if not self._media:
+            return []
+        cols = max(1, int(cols))
+        out, i, n = [], 0, len(self._rows)
+        while i < n:
+            g = self._media_group(self._rows[i])
+            j = i
+            while j < n and self._media_group(self._rows[j]) == g:
+                j += 1
+            out.append({"head": g, "count": j - i})
+            for s in range(i, j, cols):
+                out.append({"start": s, "n": min(cols, j - s)})
+            i = j
+        return out
+
+    def _ensure_dates(self):
+        """EXIF tarihi henüz sorulmamış resimler için arka plan okuyucusunu başlatır."""
+        todo = []
+        for e in self._all:
+            if e.is_dir or e.hidden and not self._hidden:
+                continue
+            t = self._taken.get(e.path)
+            if (t is None or t[0] != e.mtime) and self._is_media(e) and e.mime.startswith("image/"):
+                todo.append((e.path, e.mtime))
+                self._taken[e.path] = (e.mtime, None)
+        if not todo:
+            return
+        t = mediadates.DateReader(self._gen, todo)
+        t.got.connect(self._on_dates)
+        self._dates = t
+        self._track(t)
+        t.start()
+
+    def _on_dates(self, gen, found):
+        self._taken.update(found)       # eski bir yüklemeden gelse de geçerli: anahtar (yol, mtime)
+        self._dates_timer.start()
+
+    def _apply_dates(self):
+        """Gelen tarihlerle sıra/başlık değiştiyse listeyi yeniden kurar (aynıysa kaydırma bozulmasın)."""
+        if not self._media:
+            return
+        new = self._sorted(self._visible())
+        if [(e.path, self._media_group(e)) for e in new] != [(e.path, self._media_group(e)) for e in self._rows]:
+            self._rebuild()
 
     def _get_focus(self): return self._focus_name
 
@@ -485,64 +741,128 @@ class FolderModel(QAbstractListModel):
             self._all, self._rows = [], []
             self.endResetModel()
             self._update_stats()
+            if self._branch:
+                self._branch = ""
+                self.gitChanged.emit()
         if not self._path:
             return
         self._set_loading(True)
-        t = _Loader(self._gen, self._path)
+        self._partial = False
+        # tür sütunuyla sıralıyken her öğenin türü gerekir: o zaman erteleme işe yaramaz, yükleyici hesaplasın
+        t = _Loader(self._gen, self._path, lazy=self._sort != "type", partial=reset)
         t.loaded.connect(self._on_loaded)
+        t.partial.connect(self._on_partial)
+        t.gitReady.connect(self._on_git)
         self._track(t)
         t.start()
 
     def _track(self, t):
         self._threads.add(t)
-        t.finished.connect(lambda: self._threads.discard(t))
+        _live_threads.add(t)
+        t.finished.connect(lambda: (self._threads.discard(t), _live_threads.discard(t)))
 
     def _set_loading(self, v):
         if v != self._loading:
             self._loading = v
             self.loadingChanged.emit()
 
-    def _on_loaded(self, gen, items, err, gi=None):
+    def _on_partial(self, gen, items):
+        """Yavaş bir klasörün şimdiye kadar okunan kısmı: yükleme sürerken liste boş kalmasın."""
+        if gen != self._gen:
+            return
+        self._all = items
+        self._partial = True
+        self._rebuild()
+
+    def _on_git(self, gen, gi):
         if gen != self._gen:
             return
         branch = gi["branch"] if gi else ""
+        st = gi["status"] if gi else {}
+        lo = hi = -1
+        changed = {}
+        for e in self._all:
+            g = st.get(e.name, "")
+            if g != e.git:
+                e.git = g
+                changed[e.path] = True
+        if changed:
+            for i, e in enumerate(self._rows):
+                if e.path in changed:
+                    lo = i if lo < 0 else lo
+                    hi = i
+            if lo >= 0:
+                self.dataChanged.emit(self.index(lo), self.index(hi), [ROLE_ID["git"]])
         if branch != self._branch:
             self._branch = branch
             self.gitChanged.emit()
+
+    def _on_loaded(self, gen, items, err):
+        if gen != self._gen:
+            return
         self._set_loading(False)
         if err != self._error:
             self._error = err
             self.errorChanged.emit()
+        # yenilemede rozetler git sonucu gelene dek kalsın: titreme olmasın
+        prev = {e.name: e.git for e in self._all if e.git}
+        if prev:
+            for e in items:
+                e.git = prev.get(e.name, "")
+        was_partial, self._partial = self._partial, False
         self._all = items
-        self._rebuild(incremental=True)
+        self._rebuild(incremental=not was_partial)
         if self._focus_name:
             name, self._focus_name = self._focus_name, ""
-            row = self.indexOfName(name)
+            names = name.split("\n")           # birden çok ad (çoğaltma gibi): hepsi seçilir, ilki odaklanır
+            row = self.indexOfName(names[0])
             if row >= 0:
                 self.select(row, 0)
                 self.rowFocused.emit(row)
+            if len(names) > 1:
+                wanted = set(names)
+                self._sel = {e.path for e in self._rows if e.name in wanted}
+                self._notify_selected()
 
     def _visible(self):
         rows = self._all
         if not self._hidden:
             rows = [e for e in rows if not e.hidden]
+        if self._media:
+            media = [e for e in rows if self._is_media(e)]
+            self._media_hidden = len(rows) - len(media)
+            rows = media
+        elif self._media_hidden:
+            self._media_hidden = 0
         if self._dirs_only:
             rows = [e for e in rows if e.is_dir]
         elif self._globs:
             pats = [g.lower() for g in self._globs]
             rows = [e for e in rows if e.is_dir or any(fnmatch.fnmatch(e.name.lower(), g) for g in pats)]
         if self._filter and not self._searching:
-            terms = fold(self._filter).split()
-            rows = [e for e in rows if all(t in fold(e.label if e.label != e.name else e.name) or t in fold(e.name) for t in terms)]
+            pq = searchquery.parse(self._filter)
+            terms = pq.terms
+            if terms:
+                rows = [e for e in rows if all(t in fold(e.label if e.label != e.name else e.name) or t in fold(e.name) for t in terms)]
+            if pq.has_filters:      # yazarken de çalışır: bozuk süzgeç yok sayılır, geçerliler uygulanır
+                rows = [e for e in rows if pq.match_filters(searchquery.ctx_of(e.name, e.is_dir, e.size, e.mtime, e.tags))]
         return rows
 
     def _sorted(self, rows):
+        if self._media:
+            # tarih gruplarının bozulmaması için hep tarihe göre; yalnızca "değiştirilme" artan seçiliyse eskiden yeniye
+            newest_first = not (self._sort == "modified" and self._asc)
+            return sorted(rows, key=lambda e: (self._date(e), natural_key(e.name)), reverse=newest_first)
+        if self._smart and self._get_capable():
+            return sorted(rows, key=lambda e: (e.mtime, natural_key(e.name)), reverse=True)
         k = self._sort
         if k == "size":
             key = lambda e: (e.size, natural_key(e.name))
         elif k == "modified":
             key = lambda e: (e.mtime, natural_key(e.name))
         elif k == "type":
+            for e in rows:
+                resolve(e)
             key = lambda e: (e.kind.casefold(), natural_key(e.name))
         else:
             key = lambda e: natural_key(e.name)
@@ -558,12 +878,16 @@ class FolderModel(QAbstractListModel):
             self.beginResetModel()
             self._rows = new
             self.endResetModel()
+        if self._smart and self._rows:
+            self.dataChanged.emit(self.index(0), self.index(len(self._rows) - 1), [ROLE_ID["groupLabel"]])
         keep = {e.path for e in self._rows}
         before = len(self._sel)
         self._sel &= keep
         if len(self._sel) != before:
             self.selectionChanged.emit()
         self._update_stats()
+        if self._media:
+            self._ensure_dates()
 
     def _apply_diff(self, new):
         """Satır ekle/çıkar ile güncelle; kaydırma konumu ve seçim korunur."""
@@ -583,17 +907,27 @@ class FolderModel(QAbstractListModel):
         old_keys = {e.path for e in self._rows}
         if [e.path for e in self._rows] != [e.path for e in new if e.path in old_keys]:
             return False
-        for idx, e in enumerate(new):
+        idx = 0
+        while idx < len(new):
+            e = new[idx]
             if idx < len(self._rows) and self._rows[idx].path == e.path:
                 old = self._rows[idx]
                 self._rows[idx] = e
                 if old.mtime != e.mtime or old.size != e.size or old.git != e.git or old.tags != e.tags:
                     mi = self.index(idx)
                     self.dataChanged.emit(mi, mi)
+                idx += 1
             else:
-                self.beginInsertRows(QModelIndex(), idx, idx)
-                self._rows.insert(idx, e)
+                # sıralı yeni öğeleri tek seferde ekle: tek tek eklemek büyük klasörde (arşiv açılırken) çok yavaş
+                end = idx
+                while end < len(new) and new[end].path not in old_keys:
+                    end += 1
+                if end == idx:
+                    return False
+                self.beginInsertRows(QModelIndex(), idx, end - 1)
+                self._rows[idx:idx] = new[idx:end]
                 self.endInsertRows()
+                idx = end
         return True
 
     def _update_stats(self):
@@ -616,10 +950,21 @@ class FolderModel(QAbstractListModel):
     def searchTag(self, tag):
         self._search(tag, "tag")
 
+    @Slot(str, result=str)
+    def queryProblem(self, query):
+        """Arama sorgusundaki bozuk süzgecin uyarısı (yoksa boş metin)."""
+        return searchquery.problem(query)
+
     def _search(self, query, kind):
         query = query.strip()
         if not query or not self._path:
             return
+        if kind != "tag":
+            pq = searchquery.parse(query)
+            if pq.errors:
+                return          # arayüz uyarıyı queryProblem ile gösterir
+            if kind == "content" and not pq.text:
+                kind = "name"       # yalnızca süzgeç varsa içerik aranacak bir şey yok
         self._stop_search(emit=False)
         self._gen += 1
         self._searching, self._search_query, self._search_kind = True, query, kind
@@ -672,6 +1017,10 @@ class FolderModel(QAbstractListModel):
         self._filter = ""
         self.filterChanged.emit()
         self._load(reset=True)
+
+    def _times_changed(self):
+        if self._rows:
+            self.dataChanged.emit(self.index(0), self.index(len(self._rows) - 1), [ROLE_ID["modifiedText"]])
 
     # ---- seçim ----
     def _notify_selected(self):

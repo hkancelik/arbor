@@ -7,6 +7,7 @@ from PySide6.QtCore import QMimeDatabase, QObject, QProcess, Signal, Slot
 
 from .apps import LANGS, build_command
 from .util import open_regular
+from .i18n import tr
 
 
 def _menu_dirs():
@@ -172,7 +173,7 @@ class Plasma(QObject):
         for batch in batches:
             args = build_command(a["exec"], batch, a["name"], a["icon"])
             if not args or not QProcess.startDetached(args[0], args[1:], cwd)[0]:
-                self.failed.emit(f"“{a['name']}” başlatılamadı")
+                self.failed.emit(tr("“%1” başlatılamadı", a['name']))
                 return
 
     # ---- KDE Connect ----
@@ -203,9 +204,9 @@ class Plasma(QObject):
         cli = shutil.which("kdeconnect-cli")
         files = [p for p in paths if os.path.isfile(p)]
         if not cli or not files:
-            self.failed.emit("Yalnızca dosyalar gönderilebilir" if cli else "kdeconnect-cli bulunamadı")
+            self.failed.emit(tr("Yalnızca dosyalar gönderilebilir") if cli else tr("kdeconnect-cli bulunamadı"))
             return
         for p in files:
             QProcess.startDetached(cli, ["-d", dev, "--share", p])
-        self.notify.emit(f"{len(files)} dosya {name} aygıtına gönderiliyor" if len(files) > 1
-                         else f"“{os.path.basename(files[0])}” {name} aygıtına gönderiliyor")
+        self.notify.emit(tr("%1 dosya %2 aygıtına gönderiliyor", len(files), name) if len(files) > 1
+                         else tr("“%1” %2 aygıtına gönderiliyor", os.path.basename(files[0]), name))

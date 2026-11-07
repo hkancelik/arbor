@@ -58,13 +58,13 @@ Popup {
             Text {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: dlg.paths.length + " öğeyi yeniden adlandır"
+                text: qsTr("%n öğeyi yeniden adlandır", "", dlg.paths.length)
                 font.pixelSize: Theme.fsLead + 1
                 font.weight: Font.DemiBold
                 color: Theme.text
             }
             Segmented {
-                options: [{ value: "template", label: "Kalıp" }, { value: "replace", label: "Bul ve değiştir" }]
+                options: [{ value: "template", label: qsTr("Kalıp") }, { value: "replace", label: qsTr("Bul ve değiştir") }]
                 value: dlg.mode
                 onPicked: (v) => { dlg.mode = v; dlg.refresh(); (v === "template" ? tpl : find).forceActiveFocus() }
             }
@@ -81,11 +81,11 @@ Popup {
                 PTextField {
                     id: tpl
                     Layout.fillWidth: true
-                    placeholderText: "Örnek: Tatil {n}"
+                    placeholderText: qsTr("Örnek: Tatil {n}")
                     onTextChanged: dlg.refresh()
                     Keys.onReturnPressed: dlg.apply()
                 }
-                Text { textFormat: Text.PlainText; text: "Başlangıç"; font.pixelSize: Theme.fsSmall; color: Theme.dim }
+                Text { textFormat: Text.PlainText; text: qsTr("Başlangıç"); font.pixelSize: Theme.fsSmall; color: Theme.dim }
                 PTextField {
                     id: startNum
                     Layout.preferredWidth: 64
@@ -98,7 +98,7 @@ Popup {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "{ad} eski ad, {n} sıra numarası, {tarih} değiştirilme tarihi"
+                text: qsTr("{ad} eski ad, {n} sıra numarası, {tarih} değiştirilme tarihi")
                 font.pixelSize: Theme.fsSmall
                 color: Theme.faint
             }
@@ -112,24 +112,24 @@ Popup {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                PTextField { id: find; Layout.fillWidth: true; placeholderText: "Bul"; onTextChanged: dlg.refresh(); Keys.onReturnPressed: dlg.apply() }
-                PTextField { id: repl; Layout.fillWidth: true; placeholderText: "Yerine yaz"; onTextChanged: dlg.refresh(); Keys.onReturnPressed: dlg.apply() }
+                PTextField { id: find; Layout.fillWidth: true; placeholderText: qsTr("Bul"); onTextChanged: dlg.refresh(); Keys.onReturnPressed: dlg.apply() }
+                PTextField { id: repl; Layout.fillWidth: true; placeholderText: qsTr("Yerine yaz"); onTextChanged: dlg.refresh(); Keys.onReturnPressed: dlg.apply() }
             }
             RowLayout {
                 spacing: 18
-                PCheckBox { id: regex; text: "Düzenli ifade"; onToggled: dlg.refresh() }
-                PCheckBox { id: matchCase; text: "Büyük/küçük harfe duyarlı"; onToggled: dlg.refresh() }
+                PCheckBox { id: regex; text: qsTr("Düzenli ifade"); onToggled: dlg.refresh() }
+                PCheckBox { id: matchCase; text: qsTr("Büyük/küçük harfe duyarlı"); onToggled: dlg.refresh() }
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 18
-            PCheckBox { id: keepExt; text: "Uzantıyı koru"; checked: true; onToggled: dlg.refresh() }
-            PCheckBox { id: padBox; visible: dlg.mode === "template"; text: "Numaraları sıfırla doldur"; checked: true; onToggled: dlg.refresh() }
+            PCheckBox { id: keepExt; text: qsTr("Uzantıyı koru"); checked: true; onToggled: dlg.refresh() }
+            PCheckBox { id: padBox; visible: dlg.mode === "template"; text: qsTr("Numaraları sıfırla doldur"); checked: true; onToggled: dlg.refresh() }
             Item { Layout.fillWidth: true }
             Segmented {
-                options: [{ value: "", label: "Aa" }, { value: "lower", label: "aa" }, { value: "upper", label: "AA" }, { value: "title", label: "Baş Harf" }]
+                options: [{ value: "", label: "Aa" }, { value: "lower", label: "aa" }, { value: "upper", label: "AA" }, { value: "title", label: qsTr("Baş Harf") }]
                 value: dlg.caseMode
                 onPicked: (v) => { dlg.caseMode = v; dlg.refresh() }
             }
@@ -198,15 +198,15 @@ Popup {
             Text {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: dlg.hasError ? "Kırmızı işaretli adları düzeltin" : dlg.changed + " öğenin adı değişecek"
+                text: dlg.hasError ? qsTr("Kırmızı işaretli adları düzeltin") : qsTr("%n öğenin adı değişecek", "", dlg.changed)
                 font.pixelSize: Theme.fsSmall
                 color: dlg.hasError ? Theme.danger : Theme.dim
             }
-            PButton { text: "Vazgeç"; onClicked: dlg.close() }
+            PButton { text: qsTr("Vazgeç"); onClicked: dlg.close() }
             PButton {
                 primary: true
                 enabled: !dlg.hasError && dlg.changed > 0
-                text: "Yeniden adlandır"
+                text: qsTr("Yeniden adlandır")
                 onClicked: dlg.apply()
             }
         }

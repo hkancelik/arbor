@@ -84,13 +84,13 @@ Popup {
                 Text {
                     textFormat: Text.PlainText
                     Layout.fillWidth: true
-                    text: side.info.isDir ? (side.info.children >= 0 ? side.info.children + " öğe" : "Klasör") : (side.info.size || "")
+                    text: side.info.isDir ? (side.info.children >= 0 ? qsTr("%n öğe", "", side.info.children) : qsTr("Klasör")) : (side.info.size || "")
                     font.pixelSize: Theme.fs; color: Theme.text; elide: Text.ElideRight
                 }
                 Text {
                     textFormat: Text.PlainText
                     Layout.fillWidth: true
-                    text: (side.info.modified || "") + (side.newer ? "  (daha yeni)" : "")
+                    text: (side.info.modified || "") + (side.newer ? qsTr("  (daha yeni)") : "")
                     font.pixelSize: Theme.fsSmall; color: side.newer ? Theme.accent : Theme.dim; elide: Text.ElideRight
                 }
             }
@@ -102,7 +102,7 @@ Popup {
         Text {
             textFormat: Text.PlainText
             Layout.fillWidth: true
-            text: "“" + (dlg.cur.name || "") + "” " + (dlg.bothDirs ? "adında bir klasör" : "adında bir öğe") + " burada zaten var"
+            text: (dlg.bothDirs ? qsTr("“%1” adında bir klasör burada zaten var") : qsTr("“%1” adında bir öğe burada zaten var")).arg(dlg.cur.name || "")
             wrapMode: Text.WrapAnywhere
             font.pixelSize: Theme.fsLead + 1
             font.weight: Font.DemiBold
@@ -112,17 +112,17 @@ Popup {
             textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dlg.items.length > 1
-            text: (dlg.index + 1) + ". çakışma, toplam " + dlg.items.length
+            text: qsTr("%1. çakışma, toplam %2").arg(dlg.index + 1).arg(dlg.items.length)
             font.pixelSize: Theme.fsSmall
             color: Theme.faint
         }
         Side {
-            label: dlg.kind === "move" ? "Taşınan" : "Kopyalanan"
+            label: dlg.kind === "move" ? qsTr("Taşınan") : qsTr("Kopyalanan")
             info: dlg.cur.src
             newer: (dlg.cur.src.mtime || 0) > (dlg.cur.dst.mtime || 0) + 1
         }
         Side {
-            label: "Buradaki"
+            label: qsTr("Buradaki")
             info: dlg.cur.dst
             newer: (dlg.cur.dst.mtime || 0) > (dlg.cur.src.mtime || 0) + 1
         }
@@ -132,13 +132,13 @@ Popup {
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fsSmall
             color: Theme.dim
-            text: dlg.bothDirs ? "Birleştirirseniz iki klasörün içeriği bir araya gelir; aynı adlı dosyaların eski hâli çöpe taşınır."
-                               : "Değiştirirseniz buradaki öğe çöpe taşınır, oradan geri alabilirsiniz."
+            text: dlg.bothDirs ? qsTr("Birleştirirseniz iki klasörün içeriği bir araya gelir; aynı adlı dosyaların eski hâli çöpe taşınır.")
+                               : qsTr("Değiştirirseniz buradaki öğe çöpe taşınır, oradan geri alabilirsiniz.")
         }
         CheckBox {
             id: applyAll
             visible: dlg.remaining > 0
-            text: "Kalan " + dlg.remaining + " çakışmaya da uygula"
+            text: qsTr("Kalan %n çakışmaya da uygula", "", dlg.remaining)
             font.pixelSize: Theme.fs
             padding: 0
             indicator: Rectangle {
@@ -162,14 +162,14 @@ Popup {
             Layout.topMargin: 6
             Layout.fillWidth: true
             spacing: 8
-            PButton { text: "İptal"; onClicked: dlg.close() }
+            PButton { text: qsTr("İptal"); onClicked: dlg.close() }
             Item { Layout.fillWidth: true }
-            PButton { text: "Atla"; onClicked: dlg.choose("skip") }
-            PButton { text: "İkisini de tut"; onClicked: dlg.choose("keep") }
+            PButton { text: qsTr("Atla"); onClicked: dlg.choose("skip") }
+            PButton { text: qsTr("İkisini de tut"); onClicked: dlg.choose("keep") }
             PButton {
                 id: replaceBtn
                 primary: true
-                text: dlg.bothDirs ? "Birleştir" : "Değiştir"
+                text: dlg.bothDirs ? qsTr("Birleştir") : qsTr("Değiştir")
                 onClicked: dlg.choose("replace")
                 Keys.onReturnPressed: clicked()
             }

@@ -85,7 +85,7 @@ Rectangle {
             }
             Text {
                 textFormat: Text.PlainText
-                text: "Durdur"
+                text: qsTr("Durdur")
                 font.pixelSize: Theme.fsSmall
                 color: stopMa.containsMouse ? Theme.danger : Theme.dim
                 MouseArea { id: stopMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.source.cancel() }

@@ -84,7 +84,7 @@ Rectangle {
         Text {
             textFormat: Text.PlainText
             visible: pb.saving
-            text: "Ad"
+            text: qsTr("Ad")
             font.pixelSize: Theme.fsSmall
             color: Theme.dim
         }
@@ -109,11 +109,11 @@ Rectangle {
                 if (pb.savingMany || Picker.directory) {
                     var s = pb.fm.selectedPaths()
                     var d = s.length === 1 && FileOps.isDir(s[0]) ? s[0] : pb.view.path
-                    return "Klasör: " + String(d).replace(FileOps.homePath(), "~")
+                    return qsTr("Klasör: %1").arg(String(d).replace(FileOps.homePath(), "~"))
                 }
                 var files = pb.fm.selectedPaths().filter(function (p) { return !FileOps.isDir(p) })
-                return files.length === 0 ? (Picker.multiple ? "Bir ya da daha fazla dosya seçin" : "Bir dosya seçin")
-                     : files.length === 1 ? FileOps.baseName(files[0]) : files.length + " dosya seçildi"
+                return files.length === 0 ? (Picker.multiple ? qsTr("Bir ya da daha fazla dosya seçin") : qsTr("Bir dosya seçin"))
+                     : files.length === 1 ? FileOps.baseName(files[0]) : qsTr("%n dosya seçildi", "", files.length)
             }
         }
         Item { Layout.fillWidth: pb.saving }
@@ -161,10 +161,10 @@ Rectangle {
             }
         }
 
-        PButton { text: "İptal"; onClicked: Picker.cancel() }
+        PButton { text: qsTr("İptal"); onClicked: Picker.cancel() }
         PButton {
             primary: true
-            text: Picker.acceptLabel || (pb.saving ? "Kaydet" : (pb.savingMany || Picker.directory) ? "Bu klasörü seç" : "Aç")
+            text: Picker.acceptLabel || (pb.saving ? qsTr("Kaydet") : (pb.savingMany || Picker.directory) ? qsTr("Bu klasörü seç") : qsTr("Aç"))
             onClicked: pb.accept()
         }
     }

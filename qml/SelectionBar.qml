@@ -53,7 +53,7 @@ Item {
                     id: countText
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
-                    text: sb.count + " seçili"
+                    text: qsTr("%1 seçili").arg(sb.count)
                     font.pixelSize: Theme.fsSmall
                     font.weight: Font.DemiBold
                     color: Theme.text
@@ -87,7 +87,7 @@ Item {
 
             IconButton {
                 iconName: "dialog-close|window-close"
-                tip: "Seçimi kaldır"
+                tip: qsTr("Seçimi kaldır")
                 keys: "Esc"
                 onClicked: sb.model.clearSelection()
             }

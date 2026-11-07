@@ -8,6 +8,7 @@ Seçenekler yalnızca aşağıdaki sabit kümelerden seçilmiş değerlerdir (cl
 import re
 import shutil
 import subprocess
+from .i18n import tr, tr_noop
 
 MAX_PAGES = 300                       # PDF → resim en çok bu kadar sayfa
 MAX_MERGE = 200                       # tek PDF'te en çok bu kadar dosya
@@ -31,14 +32,14 @@ _EXT_KIND = {e: k for k, (exts, _t) in KINDS.items() for e in exts}
 _SAME = {"jpeg": "jpg", "tif": "tiff", "htm": "html", "heif": "heic", "oga": "ogg"}
 
 LABELS = {
-    "pdf": "PDF", "docx": "Word (.docx)", "odt": "OpenDocument metin (.odt)", "rtf": "Zengin metin (.rtf)",
-    "txt": "Düz metin (.txt)", "html": "Web sayfası (.html)", "xlsx": "Excel (.xlsx)",
-    "ods": "OpenDocument tablo (.ods)", "csv": "CSV (UTF-8)", "pptx": "PowerPoint (.pptx)",
-    "odp": "OpenDocument sunu (.odp)", "png": "PNG", "jpg": "JPEG", "webp": "WebP", "avif": "AVIF",
-    "tiff": "TIFF", "bmp": "BMP", "ico": "Simge (.ico)", "mp3": "MP3", "m4a": "AAC (.m4a)",
-    "ogg": "Ogg Vorbis", "opus": "Opus", "flac": "FLAC (kayıpsız)", "wav": "WAV (sıkıştırmasız)",
-    "mp4": "MP4 (H.264)", "mkv": "MKV (yeniden kodlamadan)", "webm": "WebM (VP9)", "mov": "QuickTime (.mov)",
-    "gif": "Hareketli GIF", "pdf-small": "Küçültülmüş PDF", "mp4-small": "Küçültülmüş MP4 (720p)",
+    "pdf": tr_noop("PDF"), "docx": tr_noop("Word (.docx)"), "odt": tr_noop("OpenDocument metin (.odt)"), "rtf": tr_noop("Zengin metin (.rtf)"),
+    "txt": tr_noop("Düz metin (.txt)"), "html": tr_noop("Web sayfası (.html)"), "xlsx": tr_noop("Excel (.xlsx)"),
+    "ods": tr_noop("OpenDocument tablo (.ods)"), "csv": tr_noop("CSV (UTF-8)"), "pptx": tr_noop("PowerPoint (.pptx)"),
+    "odp": tr_noop("OpenDocument sunu (.odp)"), "png": tr_noop("PNG"), "jpg": tr_noop("JPEG"), "webp": tr_noop("WebP"), "avif": tr_noop("AVIF"),
+    "tiff": tr_noop("TIFF"), "bmp": tr_noop("BMP"), "ico": tr_noop("Simge (.ico)"), "mp3": tr_noop("MP3"), "m4a": tr_noop("AAC (.m4a)"),
+    "ogg": tr_noop("Ogg Vorbis"), "opus": tr_noop("Opus"), "flac": tr_noop("FLAC (kayıpsız)"), "wav": tr_noop("WAV (sıkıştırmasız)"),
+    "mp4": tr_noop("MP4 (H.264)"), "mkv": tr_noop("MKV (yeniden kodlamadan)"), "webm": tr_noop("WebM (VP9)"), "mov": tr_noop("QuickTime (.mov)"),
+    "gif": tr_noop("Hareketli GIF"), "pdf-small": tr_noop("Küçültülmüş PDF"), "mp4-small": tr_noop("Küçültülmüş MP4 (720p)"),
 }
 
 # ---- seçenekler ----
@@ -206,12 +207,12 @@ def merge_kind(paths):
 
 def output_name(stem, fmt):
     if fmt == "pdf-small" or fmt == "mp4-small":
-        return f"{stem} (küçük).{out_ext(fmt)}"
+        return tr("%1 (küçük).%2", stem, out_ext(fmt))
     return f"{stem}.{fmt}"
 
 
 def pages_folder(stem, fmt):
-    return f"{stem} ({fmt.upper()} sayfalar)"
+    return tr("%1 (%2 sayfalar)", stem, fmt.upper())
 
 
 # ---- komutlar ----

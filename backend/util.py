@@ -4,11 +4,12 @@ import re
 import stat
 from datetime import datetime
 
-from PySide6.QtCore import QStandardPaths
+from PySide6.QtCore import QObject, QStandardPaths, Signal
+from .i18n import decimal_sep, tr, tr_dyn, tr_noop
 
-AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
-AYLAR_UZUN = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
-              "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+AYLAR = [tr_noop("Oca"), tr_noop("Şub"), tr_noop("Mar"), tr_noop("Nis"), tr_noop("May"), tr_noop("Haz"), tr_noop("Tem"), tr_noop("Ağu"), tr_noop("Eyl"), tr_noop("Eki"), tr_noop("Kas"), tr_noop("Ara")]
+AYLAR_UZUN = [tr_noop("Ocak"), tr_noop("Şubat"), tr_noop("Mart"), tr_noop("Nisan"), tr_noop("Mayıs"), tr_noop("Haziran"), tr_noop("Temmuz"),
+              tr_noop("Ağustos"), tr_noop("Eylül"), tr_noop("Ekim"), tr_noop("Kasım"), tr_noop("Aralık")]
 
 HOME = os.path.expanduser("~")
 # Arbor'un kendi çöp simgesi (simge sağlayıcısı dosya yollarını da kabul eder)
@@ -51,7 +52,7 @@ def open_regular(path, mode="rb", **kw):
     fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(f"sıradan bir dosya değil: {path}")
+            raise OSError(tr("sıradan bir dosya değil: %1", path))
         os.set_blocking(fd, True)
         return os.fdopen(fd, mode, **kw)
     except BaseException:
@@ -85,30 +86,58 @@ def fmt_size(n):
         x /= 1024.0
         if x < 1024 or unit == "PB":
             s = f"{x:.1f}" if x < 100 else f"{x:.0f}"
-            return s.replace(".", ",") + " " + unit
+            return s.replace(".", decimal_sep()) + " " + unit
     return ""
+
+
+DATE_FORMATS = ("relative", "short", "iso")
+_date_format = "relative"
+
+
+class _Bus(QObject):
+    """Ayarlar penceresinden değişen biçimleri, açık klasör modellerine duyurur."""
+    dateFormatChanged = Signal()
+
+
+bus = _Bus()
+
+
+def date_format():
+    return _date_format
+
+
+def set_date_format(name):
+    global _date_format
+    name = name if name in DATE_FORMATS else "relative"
+    if name != _date_format:
+        _date_format = name
+        bus.dateFormatChanged.emit()
 
 
 def fmt_time(ts):
     if not ts:
         return ""
     d = datetime.fromtimestamp(ts)
+    if _date_format == "iso":
+        return f"{d:%Y-%m-%d %H:%M}"
+    if _date_format == "short":
+        return f"{d.day} {tr_dyn(AYLAR[d.month - 1])} {d.year} {d:%H:%M}"
     now = datetime.now()
     days = (now.date() - d.date()).days
     if days == 0:
-        return "Bugün " + d.strftime("%H:%M")
+        return tr("Bugün %1", d.strftime("%H:%M"))
     if days == 1:
-        return "Dün " + d.strftime("%H:%M")
+        return tr("Dün %1", d.strftime("%H:%M"))
     if d.year == now.year:
-        return f"{d.day} {AYLAR[d.month - 1]} {d:%H:%M}"
-    return f"{d.day} {AYLAR[d.month - 1]} {d.year}"
+        return f"{d.day} {tr_dyn(AYLAR[d.month - 1])} {d:%H:%M}"
+    return f"{d.day} {tr_dyn(AYLAR[d.month - 1])} {d.year}"
 
 
 def fmt_time_long(ts):
     if not ts:
         return ""
     d = datetime.fromtimestamp(ts)
-    return f"{d.day} {AYLAR_UZUN[d.month - 1]} {d.year}, {d:%H:%M}"
+    return f"{d.day} {tr_dyn(AYLAR_UZUN[d.month - 1])} {d.year}, {d:%H:%M}"
 
 
 _I_TABLE = str.maketrans({"İ": "i", "I": "i", "ı": "i"})
@@ -143,17 +172,17 @@ def _std(loc):
 L = QStandardPaths.StandardLocation
 SPECIAL_DIRS = {}
 _SPECIALS = [
-    (L.DesktopLocation, "desktop", "Masaüstü"),
-    (L.DocumentsLocation, "documents", "Belgeler"),
-    (L.DownloadLocation, "downloads", "İndirilenler"),
-    (L.PicturesLocation, "pictures", "Resimler"),
-    (L.MusicLocation, "music", "Müzik"),
-    (L.MoviesLocation, "videos", "Videolar"),
+    (L.DesktopLocation, "desktop", tr_noop("Masaüstü")),
+    (L.DocumentsLocation, "documents", tr_noop("Belgeler")),
+    (L.DownloadLocation, "downloads", tr_noop("İndirilenler")),
+    (L.PicturesLocation, "pictures", tr_noop("Resimler")),
+    (L.MusicLocation, "music", tr_noop("Müzik")),
+    (L.MoviesLocation, "videos", tr_noop("Videolar")),
 ]
 if hasattr(L, "TemplatesLocation"):
-    _SPECIALS.append((L.TemplatesLocation, "templates", "Şablonlar"))
+    _SPECIALS.append((L.TemplatesLocation, "templates", tr_noop("Şablonlar")))
 if hasattr(L, "PublicShareLocation"):
-    _SPECIALS.append((L.PublicShareLocation, "public", "Genel"))
+    _SPECIALS.append((L.PublicShareLocation, "public", tr_noop("Genel")))
 for _loc, _kind, _label in _SPECIALS:
     _p = _std(_loc)
     if _p:
@@ -195,14 +224,14 @@ def display_name(path):
     if rr and path.rstrip("/") == rr[0]:
         return rr[1].split("://", 1)[1]
     if path == HOME:
-        return "Ev"
+        return tr("Ev")
     if path == "/":
-        return "Sistem"
+        return tr("Sistem")
     if path == TRASH_FILES:
-        return "Çöp"
+        return tr("Çöp")
     hit = SPECIAL_DIRS.get(path)
     if hit and hit[1]:
-        return hit[1]
+        return tr_dyn(hit[1])
     return os.path.basename(path.rstrip("/")) or path
 
 

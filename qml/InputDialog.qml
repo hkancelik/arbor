@@ -6,7 +6,7 @@ import QtQuick.Layouts
 Popup {
     id: dlg
     property string title
-    property string okText: "Tamam"
+    property string okText: qsTr("Tamam")
     property var onAccept: null
 
     function ask(t, placeholder, ok, initial, cb) {
@@ -47,7 +47,7 @@ Popup {
         RowLayout {
             Layout.alignment: Qt.AlignRight
             spacing: 8
-            PButton { text: "Vazgeç"; onClicked: dlg.close() }
+            PButton { text: qsTr("Vazgeç"); onClicked: dlg.close() }
             PButton { primary: true; text: dlg.okText; enabled: field.text.trim() !== ""; onClicked: dlg.accept() }
         }
     }

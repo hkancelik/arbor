@@ -5,6 +5,7 @@ import os
 from PySide6.QtCore import QObject, QThread, Property, Signal, Slot
 
 from . import convert
+from .i18n import tr, trn
 
 
 class _ConvertJob(QThread):
@@ -22,7 +23,7 @@ class _ConvertJob(QThread):
         stop = lambda: self.cancelled   # noqa: E731
         try:
             if self.merge:
-                self.progress.emit(0.0, f"{len(self.paths)} dosya", True)
+                self.progress.emit(0.0, trn("%n dosya", len(self.paths)), True)
                 out["made"].append(convert.merge(self.paths, stop, lambda f: None, self.dest))
             else:
                 n = len(self.paths)
@@ -71,12 +72,12 @@ class Converter(QObject):
             return ""
         j = self._job
         if j.merge:
-            t = f"Birleştiriliyor: {len(j.paths)} dosya"
+            t = tr("Birleştiriliyor: %1 dosya", len(j.paths))
         elif len(j.paths) > 1:
-            t = f"Dönüştürülüyor: {j.index + 1}/{len(j.paths)}"
+            t = tr("Dönüştürülüyor: %1/%2", j.index + 1, len(j.paths))
         else:
-            t = "Dönüştürülüyor"
-        return t + (f" (+{len(self._queue)} sırada)" if self._queue else "")
+            t = tr("Dönüştürülüyor")
+        return t + (tr(" (+%1 sırada)", len(self._queue)) if self._queue else "")
 
     jobTitle = Property(str, _title, notify=progressChanged)
 
@@ -135,17 +136,17 @@ class Converter(QObject):
         made, errors = out["made"], out["errors"]
         ops = self._ops
         if made:
-            ops.push_created(made, "birleştirmeyi" if self._job.merge else "dönüştürmeyi")
+            ops.push_created(made, tr("birleştirmeyi") if self._job.merge else tr("dönüştürmeyi"), "convert")
             if len(made) == 1:
                 ops.revealed.emit(os.path.dirname(made[0]), os.path.basename(made[0]))
-                ops.notify.emit(f"“{os.path.basename(made[0])}” oluşturuldu", True)
+                ops.notify.emit(tr("“%1” oluşturuldu", os.path.basename(made[0])), True)
             else:
-                ops.notify.emit(f"{len(made)} dosya dönüştürüldü", True)
+                ops.notify.emit(tr("%1 dosya dönüştürüldü", len(made)), True)
             for d in {os.path.dirname(m) for m in made}:
                 ops.changed.emit(d)
         if out["cancelled"]:
-            ops.notify.emit("Dönüştürme durduruldu", False)
+            ops.notify.emit(tr("Dönüştürme durduruldu"), False)
         if errors:
-            more = f" (+{len(errors) - 1} hata daha)" if len(errors) > 1 else ""
+            more = trn(" (+%n hata daha)", len(errors) - 1) if len(errors) > 1 else ""
             ops.failed.emit(errors[0] + more)
         self._next()
