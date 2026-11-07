@@ -23,6 +23,7 @@ Item {
         var m = /(?:^|\|)arbor-file:([^|]*)/.exec(root.iconName)
         return m ? m[1] : ""
     }
+    // eşik MANTIKSAL piksel (backend/providers.LABEL_MIN 48 ise fiziksel; bkz. fileicons.TINY, glassfolder.TINY/SMALL)
     // tür etiketi hapı 48 pikselin altında okunmaz (liste, sütun): etiketsiz istenir
     readonly property bool labeled: root.size >= 48
     readonly property string shownName: root.labeled ? root.iconName
@@ -52,7 +53,8 @@ Item {
         height: root.size
         asynchronous: true
         cache: true
-        sourceSize: Qt.size(256, 256)
+        sourceSize: Qt.size(Math.max(64, root.size * Screen.devicePixelRatio), Math.max(64, root.size * Screen.devicePixelRatio))
+        // `size > 32` mantıksal piksel (glassfolder.SMALL 32 ise fiziksel piksel): küçük simgede içerik istenmez
         source: root.isDir && root.size > 32 && root.path
                 ? "image://folderprev/" + encodeURIComponent(root.path) + "?" + encodeURIComponent(root.iconName) + "&" + Math.floor(root.mtime) + "@" + Theme.rev
                 : ""
@@ -69,7 +71,7 @@ Item {
         height: root.size
         asynchronous: true
         cache: true
-        sourceSize: Qt.size(256, 256)
+        sourceSize: Qt.size(Math.max(64, root.size * Screen.devicePixelRatio), Math.max(64, root.size * Screen.devicePixelRatio))
         source: !root.plain && !root.isDir && root.path && root.fileSpec !== ""
                 && (root.thumbable || root.fileSpec.indexOf("audio/") === 0)
                 ? "image://fileprev/" + encodeURIComponent(root.path) + "?"
@@ -89,7 +91,7 @@ Item {
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         cache: true
-        sourceSize: Qt.size(256, 256)
+        sourceSize: Qt.size(Math.max(64, root.size * Screen.devicePixelRatio), Math.max(64, root.size * Screen.devicePixelRatio))
         source: root.plain && root.thumbable && root.path
                 ? "image://thumb/" + encodeURIComponent(root.path) + "?" + Math.floor(root.mtime) : ""
         opacity: root.hasPlainThumb ? 1 : 0

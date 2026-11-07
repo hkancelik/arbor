@@ -293,12 +293,12 @@ def sen_live_icons(later, done):
     # Grafit'te açılır, çizgi klasör simgesi çizildikten sonra Süt'e geçilir: değişimden sonraki istekler
     # yeni paleti (is_dark False) görmeli, klasör çizgisi Süt'ün rengi (#3b3b40) olmalı
     from backend.foldericons import line_color
-    from backend.util import TRASH_ICON
+    from backend.util import LINK_ICON
     ev("Config.setTheme('grafit')")
-    # çöp simgesi (Arbor'un kendi SVG'si) iki temada da istensin
+    # bağ rozeti (Arbor'un kendi SVG'si) iki temada da istensin
     ev("(function () { var i = Qt.createQmlObject('import QtQuick; Image { sourceSize: Qt.size(64, 64);"
        " source: Theme.icon(%s) }', contentItem, %s); i.objectName = 'probeTrash'; return true })()"
-       % (json.dumps(TRASH_ICON + "|user-trash").replace('"', "\\'"), _QML_URL))
+       % (json.dumps(LINK_ICON + "|user-trash").replace('"', "\\'"), _QML_URL))
 
     def switch():
         out["grafitLine"] = line_color().lower()

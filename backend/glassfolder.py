@@ -24,6 +24,8 @@ BODY = ("M32,22 H168 Q184,22 184,38 V134 C184,152 173,164 155,164 H45 C27,164 16
 COVER = ("M29,58 H100 Q109,58 114,65 L123,77 Q128,83 137,83 H172 Q186,83 185.5,97 L184,134 "
          "C184,152 173,164 155,164 H45 C27,164 16,152 16,134 L14.5,74 Q14,58 29,58 Z")
 VIEWBOX = "0 -8 200 200"  # 184 birimlik çerçeve 200'lük karede ortalanır
+# birim: fiziksel piksel (istenen kenar uzunluğu). FileIcon.qml'deki `size > 32` mantıksal pikseldir: içerik
+# önizlemesi yalnızca ondan büyük simgelerde istenir; diğer eşikler: TINY (aşağıda), fileicons.TINY, providers.LABEL_MIN
 SMALL = 32  # bu boy ve altında içerik ve bulanıklık atlanır (spec 4.6)
 
 # klasör malzemesi (spec 3; taslaktaki T)
@@ -326,6 +328,7 @@ def _etch(size, glyph):
                 f'<g stroke="#fff" stroke-opacity="0.72">{g}</g></g>', size)
 
 
+# birim: fiziksel piksel (SMALL gibi; ayrıca fileicons.TINY, providers.LABEL_MIN ve FileIcon.qml eşikleri)
 # bu boy ve altında kazıma okunmaz: işaret büyük ve açık çizilir. Kenar çubuğu 16–20 px simgeyi 2× (32–40 px)
 # ister; sağlayıcı yalnız istenen boyu bilir, bu yüzden sınır 2× boya göre
 TINY = 40

@@ -228,6 +228,18 @@ class FileProviderTests(unittest.TestCase):
         img = self._prev(p, "audio/flac:FLAC")
         self.assertEqual(img.width(), 256)
 
+    def test_fileprev_audio_cover_rendered_once_per_folder(self):
+        # aynı klasördeki parçalar aynı albüm nesnesini paylaşır: kapak bir kez çizilir
+        from unittest import mock
+        _png(os.path.join(self.d, "cover.jpg"))
+        for n in ("a.flac", "b.flac", "c.flac"):
+            _write(os.path.join(self.d, n))
+        providers._audio_cover_object.cache_clear()
+        with mock.patch.object(providers.fileicons, "render", wraps=providers.fileicons.render) as r:
+            imgs = [self._prev(os.path.join(self.d, n), "audio/flac:FLAC") for n in ("a.flac", "b.flac", "c.flac")]
+        self.assertEqual(r.call_count, 1)
+        self.assertTrue(all(i.width() == 256 for i in imgs))
+
     def test_cover_lookup_cached_per_folder_mtime(self):
         # büyük müzik klasörü: her ses dosyası için klasör yeniden taranmaz; kapak eklenince yeniden bakılır
         from unittest import mock

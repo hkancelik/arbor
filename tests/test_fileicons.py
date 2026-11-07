@@ -59,7 +59,12 @@ class FamilyTests(unittest.TestCase):
                  ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "DOCX"): "doc",
                  ("font/ttf", "TTF"): "font", ("application/vnd.debian.binary-package", "DEB"): "package",
                  ("application/x-iso9660-image", "ISO"): "package", ("application/octet-stream", "XYZ"): "generic",
-                 ("", "PNG"): "photo"}
+                 ("", "PNG"): "photo",
+                 ("text/rust", "RS"): "code", ("application/x-ipynb+json", "IPYNB"): "code",
+                 ("application/x-bat", "BAT"): "code", ("text/vtt", "VTT"): "text",
+                 ("application/x-subrip", "SRT"): "text", ("application/java-archive", "JAR"): "package",
+                 ("application/vnd.android.package-archive", "APK"): "package",
+                 ("image/svg+xml", "SVG"): "photo"}
         for (m, e), fam in cases.items():
             self.assertEqual(fileicons.family(m, e), fam, (m, e))
 

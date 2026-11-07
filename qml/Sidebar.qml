@@ -37,9 +37,9 @@ GlassPanel {
         PMenu {
             title: qsTr("Simge")
             Repeater {
-                model: [[qsTr("Klasör"), "folder"], [qsTr("Yıldız"), "folder-favorites|starred"], [qsTr("Ev"), "user-home"], [qsTr("Belge"), "folder-documents"],
-                        [qsTr("Resim"), "folder-pictures"], [qsTr("Müzik"), "folder-music"], [qsTr("Video"), "folder-videos"], [qsTr("İndirilenler"), "folder-download"],
-                        [qsTr("Sürücü"), "drive-harddisk"], [qsTr("Kod"), "folder-development|text-x-script"]]
+                model: [[qsTr("Klasör"), "arbor-folder::|folder"], [qsTr("Yıldız"), "arbor-folder:arbor:|folder-favorites|starred"], [qsTr("Ev"), "arbor-folder:home:|user-home"], [qsTr("Belge"), "arbor-folder:documents:|folder-documents"],
+                        [qsTr("Resim"), "arbor-folder:pictures:|folder-pictures"], [qsTr("Müzik"), "arbor-folder:music:|folder-music"], [qsTr("Video"), "arbor-folder:videos:|folder-videos"], [qsTr("İndirilenler"), "arbor-folder:downloads:|folder-download"],
+                        [qsTr("Sürücü"), "drive-harddisk"], [qsTr("Kod"), "arbor-folder:code:|folder-development|text-x-script"]]
                 delegate: PMenuItem {
                     required property var modelData
                     text: modelData[0]
@@ -215,7 +215,7 @@ GlassPanel {
                         Image {
                             Layout.preferredWidth: 18; Layout.preferredHeight: 18
                             sourceSize: Qt.size(36, 36)
-                            source: Theme.icon(netRow.modelData.url.indexOf("smb") === 0 ? "folder-remote-smb|folder-network|folder-remote" : "folder-network|folder-remote")
+                            source: Theme.icon(netRow.modelData.url.indexOf("smb") === 0 ? "arbor-folder:public:|folder-remote-smb|folder-network|folder-remote" : "arbor-folder:public:|folder-network|folder-remote")
                         }
                         Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: netRow.modelData.name; elide: Text.ElideRight; font.pixelSize: Theme.fs; color: Theme.text }
                     }

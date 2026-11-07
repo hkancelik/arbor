@@ -245,7 +245,7 @@ Item {
                 visible: hb.editing
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                iconName: "folder"
+                iconName: "arbor-folder::|folder"
                 placeholderText: qsTr("Bir yol yazın, Tab ile tamamlayın")
                 Keys.onReturnPressed: { hb.view.go(text); hb.editing = false }
                 Keys.onEnterPressed: { hb.view.go(text); hb.editing = false }
@@ -362,7 +362,7 @@ Item {
             delegate: PMenuItem {
                 required property var modelData
                 text: modelData.name
-                icon.name: "folder"
+                icon.name: "arbor-folder::|folder"
                 onTriggered: hb.view.go(modelData.path)
             }
             onObjectAdded: (i, o) => siblingMenu.insertItem(i, o)

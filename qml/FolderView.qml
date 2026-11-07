@@ -921,7 +921,7 @@ FocusScope {
                 sourceSize: Qt.size(144, 144)
                 source: Theme.icon(fm.error ? "dialog-warning|folder-locked"
                         : fm.searching || fm.filterText ? "edit-find|system-search"
-                        : fv.inTrash ? FileOps.trashIcon() : "folder-open|folder")
+                        : fv.inTrash ? FileOps.trashIcon() : "arbor-folder::|folder-open|folder")
                 opacity: 0.55
             }
             Text {

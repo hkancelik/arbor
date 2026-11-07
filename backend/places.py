@@ -6,6 +6,7 @@ import threading
 
 from PySide6.QtCore import QObject, QProcess, QSettings, QStorageInfo, QTimer, Property, Signal, Slot
 
+from .foldericons import migrate_name
 from .util import HOME, SPECIAL_DIRS, TRASH_FILES, display_name, fmt_size, special_icon
 from .i18n import tr
 
@@ -120,7 +121,7 @@ class Places(QObject):
             if o.get("name"):
                 e["name"] = o["name"]
             if o.get("icon"):
-                e["icon"] = o["icon"] + "|" + e["icon"]
+                e["icon"] = migrate_name(o["icon"]) + "|" + e["icon"]
             out.append(e)
         return out
 

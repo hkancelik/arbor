@@ -121,12 +121,12 @@ class LiveThemeTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(out["linkIcon"]), out["linkIcon"])
         self.assertTrue(out["linkIcon"].endswith("qml/icons/link-arrow.svg"))
 
-    def test_trash_icon_uses_line_color(self):
-        # Arbor'un çöp simgesi sabit mavi değil, iki temada da temanın çizgi rengi
+    def test_own_line_icon_uses_line_color(self):
+        # Arbor'un çizgi simgesi (bağ rozeti) sabit mavi değil, iki temada da temanın çizgi rengi
         out = run_probe("live_icons")
         self.assertEqual(out["errors"], [])
-        before = {r["color"] for r in out["before"] if "trash-line.svg" in r["id"]}
-        after = {r["color"] for r in out["after"] if "trash-line.svg" in r["id"]}
+        before = {r["color"] for r in out["before"] if "link-arrow.svg" in r["id"]}
+        after = {r["color"] for r in out["after"] if "link-arrow.svg" in r["id"]}
         self.assertEqual(before, {"#c6c6ca"})
         self.assertEqual(after, {"#3b3b40"})
 

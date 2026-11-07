@@ -1,4 +1,5 @@
 """QML görüntü sağlayıcıları: tema simgeleri ve küçük resimler (freedesktop önbelleğiyle uyumlu)."""
+import functools
 import hashlib
 import os
 import tempfile
@@ -52,7 +53,8 @@ class IconProvider(QQuickImageProvider):
         return pm
 
 
-# tür etiketi hapı bu boyun altında okunmaz (liste 30–34, sütun 24–26 px): etiketsiz çizilir
+# tür etiketi hapı bu boyun altında okunmaz (liste 30–34, sütun 24–26 px): etiketsiz çizilir.
+# Birim: fiziksel piksel; FileIcon.qml `labeled >= 48` mantıksal piksel (ayrıca fileicons.TINY, glassfolder.TINY/SMALL)
 LABEL_MIN = 48
 
 
@@ -200,6 +202,17 @@ class FolderPreviewProvider(QQuickImageProvider):
         return glassfolder.render(side, design.current_theme(), glyph, _glass_color(color), content)
 
 
+@functools.lru_cache(maxsize=32)
+def _audio_cover_object(cover, mtime, side, label, theme, revision):
+    """Albüm nesnesi: aynı klasördeki her parça aynı kapağı çizer; (kapak, mtime, boy, etiket, tema, tasarım
+    sürümü) anahtarıyla bir kez çizilir. Dönen görüntü paylaşılır: üzerine çizilmemeli. Kapak çözülemezse None."""
+    from .foldercontent import _thumb
+    thumb = _thumb(cover)
+    if thumb is None:
+        return None
+    return fileicons.render(side, "audio", label, theme, thumb)
+
+
 class FilePreviewProvider(QQuickImageProvider):
     """image://fileprev/<yol>?<mime>:<UZANTI>&<mtime>@<tema sürümü> → gerçek küçük resimli dosya nesnesi
     (baskıdaki fotoğraf, film karesi, kâğıttaki ilk sayfa, albüm kapağı). Küçük resim yoksa boş döner; QML o
@@ -217,12 +230,17 @@ class FilePreviewProvider(QQuickImageProvider):
         fam = fileicons.family(mime, ext)
         if fam in ("code", "archive", "package"):  # bu nesneler küçük resim taşımaz
             return _none()
+        side = requested.width() if requested.width() > 0 else 256
         if fam == "audio":
             cover = cached_cover(os.path.dirname(path))
-            thumb = _thumb(cover) if cover else None
-        else:
-            thumb = _thumb(path)
+            try:
+                cover_mtime = os.stat(cover).st_mtime_ns if cover else 0
+            except OSError:
+                cover_mtime = 0
+            img = (_audio_cover_object(cover, cover_mtime, side, _label(ext, side), design.current_theme(),
+                                       design.revision()) if cover else None)
+            return img if img is not None else _none()
+        thumb = _thumb(path)
         if thumb is None:
             return _none()
-        side = requested.width() if requested.width() > 0 else 256
         return fileicons.render(side, fam, _label(ext, side), design.current_theme(), thumb)

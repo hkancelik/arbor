@@ -15,16 +15,16 @@ from .i18n import tr
 
 # rclone türü → (görünen ad, simge)
 KINDS = {
-    "drive": ("Google Drive", "folder-gdrive|folder-cloud|folder-remote"),
-    "onedrive": ("OneDrive", "folder-onedrive|folder-cloud|folder-remote"),
-    "dropbox": ("Dropbox", "folder-dropbox|folder-cloud|folder-remote"),
-    "pcloud": ("pCloud", "folder-cloud|folder-remote"),
-    "box": ("Box", "folder-cloud|folder-remote"),
-    "yandex": ("Yandex Disk", "folder-cloud|folder-remote"),
-    "mega": ("MEGA", "folder-cloud|folder-remote"),
-    "s3": ("S3", "folder-cloud|folder-remote"),
-    "webdav": ("WebDAV", "folder-network|folder-remote"),
-    "sftp": ("SFTP", "folder-network|folder-remote"),
+    "drive": ("Google Drive", "arbor-folder:public:|folder-gdrive|folder-cloud|folder-remote"),
+    "onedrive": ("OneDrive", "arbor-folder:public:|folder-onedrive|folder-cloud|folder-remote"),
+    "dropbox": ("Dropbox", "arbor-folder:public:|folder-dropbox|folder-cloud|folder-remote"),
+    "pcloud": ("pCloud", "arbor-folder:public:|folder-cloud|folder-remote"),
+    "box": ("Box", "arbor-folder:public:|folder-cloud|folder-remote"),
+    "yandex": ("Yandex Disk", "arbor-folder:public:|folder-cloud|folder-remote"),
+    "mega": ("MEGA", "arbor-folder:public:|folder-cloud|folder-remote"),
+    "s3": ("S3", "arbor-folder:public:|folder-cloud|folder-remote"),
+    "webdav": ("WebDAV", "arbor-folder:public:|folder-network|folder-remote"),
+    "sftp": ("SFTP", "arbor-folder:public:|folder-network|folder-remote"),
 }
 # Tarayıcıda oturum açarak tek adımda kurulabilen türler
 OAUTH_KINDS = ["drive", "onedrive", "dropbox", "pcloud", "box", "yandex"]
@@ -210,7 +210,7 @@ class Cloud(QObject):
     locked = Property(bool, lambda s: s._pw is None and bool(s._rclone()) and s._is_encrypted(), notify=changed)
 
     def _entry(self, name, kind, mounted):
-        label, icon = KINDS.get(kind, (kind, "folder-cloud|folder-remote"))
+        label, icon = KINDS.get(kind, (kind, "arbor-folder:public:|folder-cloud|folder-remote"))
         return {"name": name, "kind": kind, "kindLabel": label, "icon": icon,
                 "path": mount_point(name), "mounted": mounted, "busy": name in self._busy}
 

@@ -49,6 +49,24 @@ GLYPHS = {
     "trash": '<path d="M23.5 31h17M29 31v-2.6h6V31M25.6 31l1.3 14.2h10.2l1.3-14.2M30 35v6.5M34 35v6.5"/>',
 }
 
+# kenar çubuğunda eskiden kaydedilmiş Breeze klasör adları → Arbor'un kendi cam klasörü
+LEGACY_NAMES = {
+    "folder": "", "user-home": "home", "folder-documents": "documents", "folder-pictures": "pictures",
+    "folder-music": "music", "folder-videos": "videos", "folder-download": "downloads",
+    "folder-development": "code", "folder-favorites": "arbor",
+}
+
+
+def migrate_name(name):
+    """Kayıtlı bir simge adındaki eski Breeze klasör adlarını arbor-folder:<işaret>: adına çevirir (özgün ad yedek kalır)."""
+    out = []
+    for part in name.split("|"):
+        if part in LEGACY_NAMES:
+            out.append(f"{PREFIX}{LEGACY_NAMES[part]}:")
+        out.append(part)
+    return "|".join(dict.fromkeys(out))
+
+
 _DIRECTORY_CACHE = {}
 
 

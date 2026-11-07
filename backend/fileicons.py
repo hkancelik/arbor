@@ -21,7 +21,8 @@ PREFIX = "arbor-file:"
 FAMILIES = ("doc", "pdf", "photo", "video", "audio", "code", "text", "archive", "sheet", "slides", "font",
             "package", "generic")
 W, H = 120, 150  # taslak çerçevesi; kare görüntüde x + 15
-TINY = 24  # bu boy ve altında etiket çizilmez
+# bu boy ve altında etiket çizilmez (fiziksel piksel; providers.LABEL_MIN ve FileIcon.qml `labeled` ile birlikte düşünülür)
+TINY = 24
 MAX_LABEL = 6
 
 # ---- tür ailesi ----
@@ -33,13 +34,15 @@ _ARCHIVE = ("zip", "x-tar", "x-7z-compressed", "vnd.rar", "x-rar", "gzip", "x-gz
 _PACKAGE = ("x-executable", "x-pie-executable", "x-sharedlib", "x-object", "vnd.appimage",
             "x-iso9660-appimage", "vnd.debian.binary-package", "x-deb", "x-rpm", "x-redhat-package-manager",
             "x-iso9660-image", "x-cd-image", "x-raw-disk-image", "vnd.efi.iso", "vnd.efi.img",
-            "x-apple-diskimage", "x-msdownload", "x-ms-dos-executable", "x-msi", "vnd.flatpak", "vnd.snap")
+            "x-apple-diskimage", "x-msdownload", "x-ms-dos-executable", "x-msi", "vnd.flatpak", "vnd.snap",
+            "java-archive", "vnd.android.package-archive")
 _CODE = ("application/json", "text/html", "application/x-shellscript", "application/javascript",
          "application/xml", "text/xml", "text/css", "application/x-yaml", "application/yaml", "application/toml",
          "application/x-php", "application/x-perl", "application/x-ruby", "application/sql",
          "application/xhtml+xml", "text/javascript")
 _TEXT = ("text/plain", "text/markdown", "text/x-markdown", "text/x-log", "text/x-readme", "text/x-changelog",
-         "text/x-copying", "text/x-authors", "text/x-install")
+         "text/x-copying", "text/x-authors", "text/x-install",
+         "text/vtt", "application/x-subrip", "text/x-subviewer", "text/x-microdvd", "text/x-ssa", "text/x-mpsub")
 
 
 @functools.lru_cache(maxsize=1024)
@@ -78,7 +81,9 @@ def family(mime, ext):
         return "archive"
     if mime in _TEXT:
         return "text"
-    if mime in _CODE or (top == "text" and sub.startswith("x-")) or sub.endswith("-script"):
+    # kalan her text/* (text/rust …), +json/+xml sonekli türler (ipynb, ld+json …) ve .bat kod sayılır
+    if (mime in _CODE or top == "text" or sub.endswith("-script") or sub.endswith(("+json", "+xml"))
+            or sub == "x-bat"):
         return "code"
     return "generic"
 

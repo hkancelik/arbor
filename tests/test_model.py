@@ -492,6 +492,21 @@ class PlacesScanTests(unittest.TestCase):
                 self.assertIn(k, d)
 
 
+class PlacesLegacyIconTests(unittest.TestCase):
+    def test_saved_breeze_names_become_own_folders(self):
+        from backend import foldericons, places
+        self.assertEqual(foldericons.migrate_name("folder-documents"), "arbor-folder:documents:|folder-documents")
+        self.assertEqual(foldericons.migrate_name("folder-development|text-x-script"),
+                         "arbor-folder:code:|folder-development|text-x-script")
+        self.assertEqual(foldericons.migrate_name("arbor-folder:music:"), "arbor-folder:music:")
+        self.assertEqual(foldericons.migrate_name("drive-harddisk"), "drive-harddisk")
+        p = places.Places.__new__(places.Places)
+        p._over = {"k": {"icon": "folder-pictures"}}
+        p._key = lambda e: "k"
+        out = places.Places._decorate(p, [{"name": "x", "path": "/x", "icon": "arbor-folder:pictures:|folder"}])
+        self.assertTrue(out[0]["icon"].startswith("arbor-folder:pictures:|folder-pictures|"), out[0]["icon"])
+
+
 class CloudStartupTests(unittest.TestCase):
     def test_conf_path_guess(self):
         from backend import cloud
