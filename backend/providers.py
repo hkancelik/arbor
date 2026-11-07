@@ -4,7 +4,7 @@ import os
 import tempfile
 
 from PySide6.QtCore import QMimeDatabase, QSize, QUrl, Qt
-from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap
+from PySide6.QtGui import QIcon, QImage, QImageReader, QPixmap
 from PySide6.QtQuick import QQuickImageProvider
 
 from . import design, glassfolder
@@ -150,9 +150,11 @@ def _glass_color(color):
     if color or design.current_theme() != "renk":
         return color
     from PySide6.QtCore import QSettings
-    from .prefs import GLASS_COLORS, resolve_accent
+    from .prefs import ARBOR_GREEN, GLASS_COLORS, resolve_accent
     glass = str(QSettings("Arbor", "arbor").value("prefs/glassColor", "arbor"))
-    return resolve_accent("renk", glass if glass in GLASS_COLORS else "arbor", design.system_accent())
+    accent = resolve_accent("renk", glass if glass in GLASS_COLORS else "arbor", design.system_accent())
+    # varsayılan Arbor yeşilinde tablodaki Renkli malzeme (#73b765→#3b7232) kullanılır; yalnız başka renk boyar
+    return "" if accent == ARBOR_GREEN.upper() else accent
 
 
 class FolderPreviewProvider(QQuickImageProvider):

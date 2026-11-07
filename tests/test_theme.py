@@ -106,6 +106,8 @@ class LiveThemeTests(unittest.TestCase):
         self.assertTrue(line_folders)
         # cam klasör: çizim temaya göre yapılır; değişimden sonraki isteklerde eski tema kalmamalı
         self.assertEqual({r["theme"] for r in line_folders}, {"sut"})
+        # piksel: Süt gövdesi (#333337..#38383c) Grafit'ten (en çok #28282b) belirgin açık
+        self.assertTrue(all(int(r["color"][1:3], 16) >= 0x30 for r in line_folders), [r["color"] for r in line_folders])
 
     def test_trash_icon_uses_line_color(self):
         # Arbor'un çöp simgesi sabit mavi değil, iki temada da temanın çizgi rengi

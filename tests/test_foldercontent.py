@@ -76,6 +76,24 @@ class PickTests(unittest.TestCase):
         self.assertTrue(foldercontent.find_cover(self.d).endswith("Cover.JPG"))
         self.assertEqual(foldercontent.find_cover(tempfile.gettempdir() + "/yok-" + str(time.time())), "")
 
+    def test_undecodable_attempts_bounded(self):
+        # çözülemeyen çok sayıda dosya: sınırlı sayıda _generate denemesi, hızlı dönüş
+        for i in range(300):
+            _write(os.path.join(self.d, f"{i}.png"), b"garbage")
+        calls = []
+        orig = providers._generate
+        providers._generate = lambda p, side: calls.append(p)
+        try:
+            t = time.monotonic()
+            c = foldercontent.pick(self.d)
+            elapsed = time.monotonic() - t
+        finally:
+            providers._generate = orig
+        self.assertEqual(c.kind, "photo")
+        self.assertEqual(c.images, [])
+        self.assertLessEqual(len(calls), 6)
+        self.assertLess(elapsed, 1)
+
     def test_doc_folder(self):
         for n in ("a.txt", "b.txt"):
             _write(os.path.join(self.d, n))
@@ -144,6 +162,8 @@ class ProviderTests(unittest.TestCase):
             blue = resolve_accent("renk", "blue", design.system_accent())
             self.assertEqual(providers._glass_color(""), blue)
             self.assertNotEqual(blue, resolve_accent("renk", "arbor", design.system_accent()))
+            _set("glassColor", "arbor")  # varsayılan yeşil: tablodaki Renkli malzeme (renk boş)
+            self.assertEqual(providers._glass_color(""), "")
             # kullanıcının .directory rengi kazanır
             self.assertEqual(providers._glass_color("red"), "red")
             design._theme = "grafit"

@@ -42,7 +42,8 @@ def _thumb(path):
 def _thumbs(paths, count):
     from .util import natural_key
     out = []
-    for p in sorted(paths, key=lambda p: natural_key(os.path.basename(p))):
+    # çözülemeyen dosyalar önbelleğe girmez: deneme sayısı sınırlı, yoksa her önizleme yüzlerce süreç başlatırdı
+    for p in sorted(paths, key=lambda p: natural_key(os.path.basename(p)))[:count * 2]:
         img = _thumb(p)
         if img is not None:
             out.append(img)

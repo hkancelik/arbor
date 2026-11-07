@@ -1,8 +1,8 @@
-"""Arbor'un çizgi klasör simgeleri, klasör renkleri ve resim klasörü önizlemeleri.
+"""Klasör simgesi adları, klasör renkleri ve iç işaretler (çizim backend/glassfolder.py'de).
 
-Simge adları "arbor-folder:<tür>:<renk>" biçimindedir; renk boşsa ince çizgi, doluysa o renkte
-yumuşak dolgulu klasör çizilir. Renkler Dolphin'in yaptığı gibi klasördeki .directory dosyasında
-Icon=folder-<renk> olarak saklanır.
+Simge adları "arbor-folder:<işaret>:<renk>" biçimindedir; renk boşsa temanın cam malzemesi, doluysa o
+renkte cam klasör çizilir. Renkler Dolphin'in yaptığı gibi klasördeki .directory dosyasında
+Icon=folder-<renk> olarak saklanır; iç işaret ArborGlyph= ile seçilir.
 """
 import configparser
 import os
