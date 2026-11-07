@@ -1353,8 +1353,7 @@ class FileOps(QObject):
 
     @Slot(result=str)
     def trashIcon(self):
-        from .util import TRASH_ICON
-        return TRASH_ICON + "|user-trash"
+        return special_icon(TRASH_FILES)
 
     @Slot(result=str)
     def trashPath(self):

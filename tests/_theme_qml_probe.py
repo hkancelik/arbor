@@ -42,8 +42,9 @@ def _dominant(pm):
 
 def _recording_request(self, id_, size, requested):
     dark = design.is_dark()
+    theme = design.current_theme()
     pm = _orig_request(self, id_, size, requested)
-    ICON_REQUESTS.append({"id": id_, "dark": dark, "color": _dominant(pm)})
+    ICON_REQUESTS.append({"id": id_, "dark": dark, "theme": theme, "color": _dominant(pm)})
     return pm
 
 

@@ -6,7 +6,7 @@ import threading
 
 from PySide6.QtCore import QObject, QProcess, QSettings, QStorageInfo, QTimer, Property, Signal, Slot
 
-from .util import HOME, SPECIAL_DIRS, TRASH_FILES, TRASH_ICON, display_name, fmt_size, special_icon
+from .util import HOME, SPECIAL_DIRS, TRASH_FILES, display_name, fmt_size, special_icon
 from .i18n import tr
 
 SKIP_FS = {"tmpfs", "devtmpfs", "squashfs", "overlay", "efivarfs", "proc", "sysfs", "cgroup2",
@@ -101,7 +101,7 @@ class Places(QObject):
         for p, (_kind, label) in SPECIAL_DIRS.items():
             if os.path.isdir(p) and _kind not in ("templates", "public"):
                 out.append({"name": label, "path": p, "icon": special_icon(p)})
-        out.append({"name": tr("Çöp"), "path": TRASH_FILES, "icon": TRASH_ICON + "|user-trash"})
+        out.append({"name": tr("Çöp"), "path": TRASH_FILES, "icon": special_icon(TRASH_FILES)})
         return out
 
     # ---- kenar çubuğu girişlerini özelleştirme (ad, simge, gizleme) ----

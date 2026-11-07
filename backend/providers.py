@@ -7,7 +7,8 @@ from PySide6.QtCore import QMimeDatabase, QSize, QUrl, Qt
 from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap
 from PySide6.QtQuick import QQuickImageProvider
 
-from .foldericons import PREFIX, folder_svg, own_line_svg, parse_name, render_svg
+from . import design, glassfolder
+from .foldericons import PREFIX, own_line_svg, parse_name, render_svg
 from .sandbox import DECODER, run_tool
 from .util import is_regular
 
@@ -26,8 +27,9 @@ class IconProvider(QQuickImageProvider):
         icon = None
         for name in QUrl.fromPercentEncoding(id_.encode()).split("|"):
             if name.startswith(PREFIX):
-                kind, color = parse_name(name)
-                return QPixmap.fromImage(render_svg(folder_svg(kind, color), side))
+                glyph, color = parse_name(name)
+                # paylaşılan önbellek görüntüsüne çizilmez: pixmap'e kopyalanır
+                return QPixmap.fromImage(glassfolder.cached_render(side, design.current_theme(), glyph, _glass_color(color)))
             if name.startswith("/") and os.path.isfile(name):
                 svg = own_line_svg(name)
                 if svg is not None:  # Arbor'un çöp simgesi gibi: sabit renk değil temanın çizgisi
@@ -143,95 +145,36 @@ def _none():
     return img
 
 
+def _glass_color(color):
+    """Klasör rengi: kullanıcının rengi (.directory) her zaman kazanır; yoksa Renkli temada seçili cam rengi."""
+    if color or design.current_theme() != "renk":
+        return color
+    from PySide6.QtCore import QSettings
+    from .prefs import GLASS_COLORS, resolve_accent
+    glass = str(QSettings("Arbor", "arbor").value("prefs/glassColor", "arbor"))
+    return resolve_accent("renk", glass if glass in GLASS_COLORS else "arbor", design.system_accent())
+
+
 class FolderPreviewProvider(QQuickImageProvider):
-    """image://folderprev/<yol>?<simge adı>&<mtime>@<tema sürümü> → klasörün ağzından ilk üç resim çıkan önizleme.
-    Klasörde resim yoksa boş döner; QML o zaman normal klasör simgesini gösterir."""
+    """image://folderprev/<yol>?<simge adı>&<mtime>@<tema sürümü> → klasörün içeriği (fotoğraf, albüm, belge)
+    cam klasörün arkasında görünen önizleme. İçerik yoksa ya da ayar kapalıysa boş döner; QML o zaman normal
+    klasör simgesini gösterir."""
 
     def __init__(self):
         super().__init__(QQuickImageProvider.ImageType.Image)
 
     def requestImage(self, id_, size, requested):
+        from PySide6.QtCore import QSettings
+        from .foldercontent import pick
+        if not QSettings("Arbor", "arbor").value("prefs/showFolderContents", True, bool):
+            return _none()
         enc, _, rest = id_.partition("?")
         path = QUrl.fromPercentEncoding(enc.encode())
         # "&" sonrası (mtime@sürüm) yalnızca önbellek anahtarı: yok sayılır
         icon = QUrl.fromPercentEncoding(rest.rsplit("&", 1)[0].encode())
-        kind, color = parse_name(icon.split("|")[0]) if icon.startswith(PREFIX) else ("", "")
-        # özel klasörler (İndirilenler, Masaüstü…) kendi işaretini korur; Resimler hariç
-        if kind not in ("", "pictures"):
+        glyph, color = parse_name(icon.split("|")[0]) if icon.startswith(PREFIX) else ("", "")
+        content = pick(path)
+        if content.kind == "empty":
             return _none()
-        pics, files = [], 0
-        try:
-            with os.scandir(path) as it:
-                for n, de in enumerate(it):
-                    if n > 400:
-                        break
-                    if de.name.startswith(".") or not de.is_file():
-                        continue
-                    files += 1
-                    if de.name.lower().endswith(IMAGE_EXT):
-                        pics.append(de.path)
-        except OSError:
-            return _none()
-        # yalnızca gerçekten resim klasörü olanlar: dosyaların en az yarısı resim
-        if not pics or len(pics) * 2 < files:
-            return _none()
-        from .util import natural_key
-        pics.sort(key=lambda p: natural_key(os.path.basename(p)))
-        thumbs = []
-        for p in pics[:6]:
-            try:
-                mtime = os.stat(p).st_mtime
-            except OSError:
-                continue
-            uri = QUrl.fromLocalFile(p).toString(QUrl.FullyEncoded)
-            img = _cache_lookup(uri, mtime)
-            if img is None:
-                img = _generate(p, 256)
-                if img is not None:
-                    _cache_store(uri, mtime, img)
-            if img is not None and img.width() > 4 and img.height() > 4:
-                thumbs.append(img)
-            if len(thumbs) == 3:
-                break
-        if not thumbs:
-            return _none()
-        return _compose(thumbs, kind, color)
-
-
-def _compose(thumbs, kind, color):
-    from PySide6.QtGui import QColor, QPainterPath, QPen
-    from PySide6.QtCore import QRectF as R
-    S = 256
-    canvas = QImage(S, S, QImage.Format_ARGB32_Premultiplied)
-    canvas.fill(Qt.transparent)
-    p = QPainter(canvas)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setRenderHint(QPainter.SmoothPixmapTransform)
-    n = len(thumbs)
-    # en arkadaki önce çizilir; ortadaki en önde dursun
-    slots = {1: [(0, 0)], 2: [(-26, -8), (26, 8)], 3: [(-40, -10), (40, 10), (0, 0)]}[n]
-    order = list(range(n))
-    for idx, (dx, rot) in zip(order, slots):
-        img = thumbs[idx]
-        w, h = 124, 92
-        # kırparak doldur
-        src = img.scaled(w, h, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
-        sx, sy = (src.width() - w) // 2, (src.height() - h) // 2
-        src = src.copy(sx, sy, w, h)
-        p.save()
-        p.translate(S / 2 + dx, 96 + abs(dx) * 0.12)
-        p.rotate(rot)
-        frame = QPainterPath()
-        frame.addRoundedRect(R(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10), 8, 8)
-        p.fillPath(frame, QColor("#EEF0F4"))
-        clip = QPainterPath()
-        clip.addRoundedRect(R(-w / 2, -h / 2, w, h), 5, 5)
-        p.setClipPath(clip)
-        p.drawImage(int(-w / 2), int(-h / 2), src)
-        p.restore()
-    p.end()
-    front = render_svg(folder_svg(kind, color, open_front=True), S)
-    p = QPainter(canvas)
-    p.drawImage(0, 0, front)
-    p.end()
-    return canvas
+        side = requested.width() if requested.width() > 0 else 256
+        return glassfolder.render(side, design.current_theme(), glyph, _glass_color(color), content)

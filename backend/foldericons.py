@@ -28,8 +28,6 @@ COLOR_LABELS = {
     "blue": tr_noop("Mavi"), "violet": tr_noop("Mor"), "magenta": tr_noop("Pembe"), "brown": tr_noop("Kahverengi"), "grey": tr_noop("Gri"),
 }
 
-BODY = "M8 18a4 4 0 0 1 4-4h12l5 5h23a4 4 0 0 1 4 4v25a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"
-FRONT = "M8 35h48v12a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"
 GLYPHS = {
     "": "",
     "home": '<path d="M24 38.5l8-7 8 7V46H24z"/>',
@@ -76,26 +74,6 @@ def own_line_svg(path):
             return f.read().replace("currentColor", line_color())
     except OSError:
         return None
-
-
-def folder_svg(kind="", color="", open_front=False):
-    """open_front: önizleme için yalnızca klasörün ön yüzü (resimler arkasından çıkar)."""
-    glyph = GLYPHS.get(kind, "")
-    if color:
-        stroke = color
-        fill = f'fill="{color}" fill-opacity="{0.30 if is_dark() else 0.22}"'
-    else:
-        stroke = line_color()
-        fill = 'fill="none"'
-    shape = FRONT if open_front else BODY
-    bg = ""
-    if open_front:
-        # resimlerin alt kısmını örtmek için ön yüzü zemin rengiyle doldur
-        bg = f'<path d="{FRONT}" fill="{"#1B1D23" if is_dark() else "#FCFCFD"}"/>'
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{bg}'
-            f'<path d="{shape}" {fill} stroke="{stroke}" stroke-width="3.2" stroke-linejoin="round"/>'
-            f'<g fill="none" stroke="{stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'
-            f'{"" if open_front else glyph}</g></svg>')
 
 
 def render_svg(svg, size):

@@ -102,8 +102,10 @@ class DesignTests(unittest.TestCase):
         before = cfg.designRev
         cfg.setTheme("sut")
         self.assertEqual(seen, [(False, before + 1)])
-        cfg.setShowFolderContents(False)  # palet değişmedi: sürüm de değişmez
-        self.assertEqual(len(seen), 1)
+        cfg.setShowFolderContents(False)  # klasör içeriği ayarı simgeleri etkiler: sürüm artar
+        self.assertEqual(len(seen), 2)
+        cfg.setShowFolderContents(False)  # değişmeyen ayar: sürüm artmaz
+        self.assertEqual(len(seen), 2)
 
     def test_capture_is_idempotent_after_apply(self):
         p = QPalette(); p.setColor(QPalette.Highlight, QColor("#E5534B")); app.setPalette(p)

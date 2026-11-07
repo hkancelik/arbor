@@ -9,7 +9,7 @@ _system_accent = _FALLBACK_ACCENT
 _dark = True
 _theme = "grafit"  # o anki tema adı; cam simgeler malzemeyi buna göre seçer
 _applied = None  # en son uygulanan palet; capture_system kendi paletimizi sistem sanmasın
-_last = None  # (tema, vurgu): değişmediyse setPalette yeniden cilalama yapmasın
+_last = None  # (tema, vurgu, klasör içeriği): değişmediyse setPalette yeniden cilalama yapmasın
 _bound = None  # changed sinyaline bağlı tek yapılandırma; eskisi bayat palet basmasın
 _rev = 0  # palet her değiştiğinde artar; QML simge adresleri bunu taşır (Config.designRev)
 
@@ -91,11 +91,11 @@ def _refresh(app, config, force=False):
     theme = config.theme
     _dark = theme != "sut"
     _theme = theme
-    key = (theme, config.accentColor)
+    key = (theme, config.accentColor, config.showFolderContents)
     if not force and key == _last:
         return
     _last = key
-    _applied = palette_for(*key)
+    _applied = palette_for(theme, config.accentColor)
     app.setPalette(_applied)
     _applied = app.palette()  # Qt'nin tuttuğu hâli karşılaştır
     # simgeler ancak şimdi yeniden istensin: changed'e bağlı QML bağlamaları bu yuvadan önce çalışabilir,

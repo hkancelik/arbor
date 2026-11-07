@@ -104,7 +104,8 @@ class LiveThemeTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in after if r["dark"]], [])
         line_folders = [r for r in after if r["id"].startswith("arbor-folder::%7C")]
         self.assertTrue(line_folders)
-        self.assertEqual({r["color"] for r in line_folders}, {"#3b3b40"})
+        # cam klasör: çizim temaya göre yapılır; değişimden sonraki isteklerde eski tema kalmamalı
+        self.assertEqual({r["theme"] for r in line_folders}, {"sut"})
 
     def test_trash_icon_uses_line_color(self):
         # Arbor'un çöp simgesi sabit mavi değil, iki temada da temanın çizgi rengi

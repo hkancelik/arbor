@@ -193,7 +193,7 @@ def special_icon(path):
     """Klasör simgesi adı: Arbor'un çizgi klasörü, türüne göre işaret, varsa kullanıcının rengi."""
     from .foldericons import COLORS, PREFIX, folder_color, folder_glyph
     if path == TRASH_FILES:
-        return TRASH_ICON + "|user-trash"
+        return "arbor-folder:trash:|user-trash"
     if path == HOME:
         kind = "home"
     elif path in SPECIAL_DIRS:
