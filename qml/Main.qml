@@ -431,6 +431,7 @@ ApplicationWindow {
         Splitter { onDragged: (dx) => prefs.sidebarWidth = Math.max(170, Math.min(380, prefs.sidebarWidth + dx)) }
 
         ColumnLayout {
+            id: contentRoot
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
@@ -458,6 +459,7 @@ ApplicationWindow {
             }
 
             TabStrip {
+                objectName: "tabStrip"
                 Layout.fillWidth: true
                 visible: tabs.count > 1
                 model: tabs
@@ -476,6 +478,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             StackLayout {
+                id: pages
                 anchors.fill: parent
                 currentIndex: win.currentTab
                 Repeater {
@@ -506,6 +509,7 @@ ApplicationWindow {
             }
             SelectionBar {
                 id: selBar
+                backdrop: pages
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 14
@@ -934,6 +938,7 @@ ApplicationWindow {
     // ---- katmanlar ----
     Toast {
         id: toastItem
+        backdrop: contentRoot
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: selBar.shown && selBar.visible ? 46 + 56 : 46

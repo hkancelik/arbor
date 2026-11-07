@@ -3,15 +3,17 @@ import QtQuick.Controls.Basic
 
 Menu {
     id: m
-    padding: 5
+    padding: 6
     implicitWidth: 248
+    // menü pencere yer paylaşımında yaşar (içeriğin atası değil); arkası ana içerik olduğundan bulanıklık açılabilir
+    property Item backdrop: ApplicationWindow.window ? ApplicationWindow.window.contentItem : null
     delegate: PMenuItem {}
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 90 } }
-    exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 70 } }
-    background: Rectangle {
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.dur(90) } }
+    exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.dur(70) } }
+    background: GlassPanel {
         implicitWidth: 248
-        color: Theme.raised
-        radius: 11
-        border.color: Theme.line
+        radius: 14
+        fill: Theme.menuFill
+        backdrop: m.backdrop
     }
 }

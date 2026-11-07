@@ -29,9 +29,24 @@ MenuItem {
         Item {
             Layout.preferredWidth: 16
             Layout.preferredHeight: 16
+            // klasör rengi: küçük cam bilye (rengin kendisi "arbor-folder::#hex" adresinde)
+            Rectangle {
+                readonly property bool marble: !it.checkable && it.icon.name.indexOf("arbor-folder::") === 0
+                visible: marble
+                anchors.centerIn: parent
+                width: 14; height: 14; radius: 7
+                color: marble ? it.icon.name.slice(14) : "transparent"
+                border.width: 1
+                border.color: Theme.glassEdge
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.38) }
+                    GradientStop { position: 0.5; color: "transparent" }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.28) }
+                }
+            }
             Image {
                 anchors.fill: parent
-                visible: !it.checkable && it.icon.name !== ""
+                visible: !it.checkable && it.icon.name !== "" && it.icon.name.indexOf("arbor-folder::") !== 0
                 source: it.icon.name ? Theme.icon(it.icon.name) : ""
                 sourceSize: Qt.size(32, 32)
                 opacity: it.enabled ? 1 : 0.35
@@ -40,14 +55,14 @@ MenuItem {
                 visible: it.checkable
                 anchors.centerIn: parent
                 width: 14; height: 14; radius: 4
-                color: it.checked ? Theme.accent : "transparent"
-                border.color: it.checked ? Theme.accent : Theme.faint
+                color: it.checked ? Theme.primary : "transparent"
+                border.color: it.checked ? Theme.primary : Theme.faint
                 Text {
                     textFormat: Text.PlainText
                     anchors.centerIn: parent
                     visible: it.checked
                     text: "✓"
-                    color: Theme.onAccent
+                    color: Theme.onPrimary
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -72,7 +87,15 @@ MenuItem {
     }
 
     background: Rectangle {
-        radius: Theme.rControl
-        color: it.highlighted && it.enabled ? (it.danger ? Theme.tint(Theme.danger, 0.14) : Theme.selection) : "transparent"
+        radius: 8
+        color: it.highlighted && it.enabled ? (it.danger ? Theme.tint(Theme.danger, 0.14) : Theme.rowSel) : "transparent"
+        // iç ışık: vurgulu satırın üst kenarında 1 px
+        Rectangle {
+            visible: it.highlighted && it.enabled
+            x: 6; y: 1
+            width: parent.width - 12
+            height: 1
+            color: Theme.glassHi
+        }
     }
 }

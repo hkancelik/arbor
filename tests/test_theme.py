@@ -136,5 +136,18 @@ class GlassPanelTests(unittest.TestCase):
             self.assertNotEqual(c["primaryBg"], "#3daee9")
 
 
+class SheetsTests(unittest.TestCase):
+    def test_sheets_use_glass(self):
+        out = run_probe("sheets")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["qmlErrors"], [])
+        self.assertTrue(out["menuIsGlass"])
+        self.assertTrue(out["menuBackdropSet"])
+        self.assertTrue(out["toastIsGlass"])
+        self.assertTrue(out["toastBackdropOk"])
+        self.assertTrue(out["tabStripFound"])
+        self.assertFalse(out["tabStripHasBottomLine"])
+
+
 if __name__ == "__main__":
     unittest.main()

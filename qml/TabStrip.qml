@@ -14,8 +14,6 @@ Rectangle {
     implicitHeight: 38
     color: Theme.canvas
 
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
-
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 10
@@ -31,8 +29,10 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.maximumWidth: 230
                 Layout.preferredHeight: 28
-                radius: Theme.rControl
-                color: isCurrent ? Theme.selection : tabMa.containsMouse ? Theme.hover : "transparent"
+                radius: 10
+                color: isCurrent ? Theme.rowSel : tabMa.containsMouse ? Theme.hover : "transparent"
+                // etkin sekme cam hap: üst kenarında iç ışık
+                Rectangle { visible: tab.isCurrent; x: 8; y: 1; width: parent.width - 16; height: 1; color: Theme.glassHi }
 
                 Text {
                     textFormat: Text.PlainText

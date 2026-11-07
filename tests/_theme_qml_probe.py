@@ -131,7 +131,32 @@ def sen_controls(later, done):
     done()
 
 
+def sen_sheets(later, done):
+    # menü, bildirim ve sekme şeridi: cam yaprak mı, eski alt çizgi gitti mi
+    glass = "(function (it) { return !!it && it.toString().indexOf('GlassPanel') >= 0 })"
+    ev("itemMenu.popup(40, 40)")
+
+    def read_menu():
+        out["menuIsGlass"] = ev("%s(itemMenu.background)" % glass)
+        out["menuBackdropSet"] = ev("itemMenu.backdrop !== null")
+        ev("itemMenu.close()")
+        ev('toast("deneme")')
+        later(250, read_toast)
+
+    def read_toast():
+        pill = "%s(contentItem, 'toastPill')" % _FIND
+        out["toastIsGlass"] = ev("%s(%s)" % (glass, pill))
+        out["toastBackdropOk"] = ev("%s.backdrop === contentRoot" % pill)
+        # çizgi TabStrip'in alt öğesi olarak aranır; şerit tek sekmede gizli olsa da ağaçta durur
+        out["tabStripHasBottomLine"] = ev("(function () { var t = %s(contentItem, 'tabStrip');"
+                                          " return !!t && !!%s(t, 'bottomLine') })()" % (_FIND, _FIND))
+        out["tabStripFound"] = ev("%s(contentItem, 'tabStrip') !== null" % _FIND)
+        done()
+    later(300, read_menu)
+
+
 SCENARIOS = {
+    "sheets": sen_sheets,
     "tokens": sen_tokens,
     "controls": sen_controls,
     # backdrop panelin arkasındaki kardeş katman (gerçek kullanım: zemin ya da ana içerik); ata olursa bulanıklık kapanır
