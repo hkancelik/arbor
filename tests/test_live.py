@@ -138,3 +138,38 @@ class FolderTransitionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DragTests(unittest.TestCase):
+    """Hibrit sürükle-bırak (sistem sürüklemesi + DragDeck görüntüsü); DropArea olayları sahte nesnelerle."""
+
+    def test_drag_scenario(self):
+        o = run_probe("drag")
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        self.assertEqual(o["selected"], 2)
+        self.assertEqual(o["count"], 2)
+        self.assertTrue(o["active"])
+        self.assertTrue(o["badge"])
+        self.assertEqual(o["opSel"], [0.35, 0.35])
+        self.assertTrue(o["dropOpen"])
+        self.assertEqual(o["angle"], -40)
+        self.assertAlmostEqual(o["scale"], 1.05, places=2)
+        # seçili öğelerin (klasör ya da değil) bırakma alanı kapalı: kendi üstüne bırakılmaz
+        self.assertTrue(all(e is False for e in o["selDropEnabled"]))
+        # bırakma: FileOps.drop bir kez, hedef klasor0, MoveAction (2)
+        self.assertEqual(len(o["calls"]), 1)
+        self.assertTrue(o["calls"][0][1].endswith("klasor0"))
+        self.assertEqual(o["calls"][0][2], 2)
+        self.assertFalse(o["activeAfter"])
+        self.assertTrue(o["activeAgain"])
+        self.assertEqual(o["opDuring"], [0.35, 0.35])
+        # iptal: işlem yok, opaklıklar 1
+        self.assertFalse(o["activeCancelled"])
+        self.assertEqual(o["callsAfterCancel"], 1)
+        self.assertTrue(all(x == 1 for x in o["opCancelled"]), o["opCancelled"])
+        self.assertFalse(o["dropOpenAfter"])
+        # dışarıdan sahte text/uri-list bırakması: FileOps.drop çağrılır, deste etkin değil
+        self.assertEqual(len(o["extCalls"]), 2)
+        self.assertEqual(o["extCalls"][1][0], "file:///tmp/dis.txt")
+        self.assertFalse(o["extActive"])

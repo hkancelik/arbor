@@ -384,6 +384,19 @@ FocusScope {
             fm.select(row, 0)
         pendingSingle = -1
     }
+    // sürükleme destesi (sistem sürükleme görüntüsü ve ağza kayış), kaynak öğeler sürüklenirken soluklaşır
+    DragDeck { id: deck; z: 50 }
+    property alias dragDeck: deck
+    // sınama için: tanımlıysa FileOps.drop yerine çağrılır
+    property var dropHook: null
+    property var dropLog: []
+    function performDrop(urls, dest, action) {
+        if (dropHook) dropHook(urls, dest, action)
+        else FileOps.drop(urls, dest, action)
+    }
+    // sürükleme başlarken: seçili yollarla deste kurulur (basılan simge ilk kâğıt)
+    function deckPrepare(icon) { deck.prepare(fm.selectedPaths(), icon) }
+    function deckBegin(pt) { deck.begin(fm.selectedPaths(), fv, pt.x, pt.y) }
     function dragUris() {
         var p = fm.selectedPaths(), out = []
         for (var i = 0; i < p.length; i++) out.push("file://" + encodeURI(p[i]).replace(/#/g, "%23").replace(/\?/g, "%3F"))
@@ -596,7 +609,8 @@ FocusScope {
             keys: ["text/uri-list"]
             onDropped: (drop) => {
                 if (!drop.hasUrls) return
-                FileOps.drop(drop.urls, fm.path, drop.proposedAction)
+                fv.performDrop(drop.urls, fm.path, drop.proposedAction)
+                deck.end(false, null)
                 drop.accept(Qt.CopyAction)
             }
         }
@@ -671,6 +685,16 @@ FocusScope {
                 required property string path
                 required property bool isDir
                 required property string icon
+                // bırakma olayları (DropArea ve sınama çağırır): kapak açılır / kapanır / bırakılır
+                function dropEnter() { if (cell.isDir && !cell.selected) fi.dropOpen = true }
+                function dropExit() { fi.dropOpen = false }
+                function dropIn(urls, action) {
+                    var inApp = deck.active
+                    fv.performDrop(urls, cell.path, action)
+                    // uygulama içinden: deste ağza kayar, kapak sonda kapanır; dışarıdan: hemen kapanır
+                    if (inApp) deck.end(true, fi)
+                    else fi.dropOpen = false
+                }
                 required property bool selected
                 required property bool thumbable
                 required property real mtime
@@ -724,11 +748,13 @@ FocusScope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     // seçili: 4 px kalkar ve 1.07 büyür; üzerine gelinen: 3 px kalkar (klasörde içerik de kalkar)
                     y: 9 - (cell.selected ? 4 : hit.containsMouse ? 3 : 0)
-                    scale: cell.selected ? 1.07 : 1
+                    scale: dropOpen ? 1.05 : cell.selected ? 1.07 : 1
                     Behavior on y { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
                     Behavior on scale { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
                     // canlı yalnızca üzerine gelinen, seçimin en son öğesi ve bırakma hedefi
-                    live: cell.isDir && (hit.containsMouse || dropHere.containsDrag || (cell.selected && fv.liveRow === cell.index) || fv.leaveRow === cell.index)
+                    // sürüklenen öğeler (kaynak) soluk; hedef klasör 1.05
+                    opacity: fv.dragDeck.active && cell.selected ? 0.35 : (cell.hidden || cell.git === "ignored" ? 0.5 : 1)
+                    live: cell.isDir && (hit.containsMouse || dropHere.containsDrag || dropOpen || (cell.selected && fv.liveRow === cell.index) || fv.leaveRow === cell.index)
                     lift: cell.isDir && (hit.containsMouse || cell.selected || dropHere.containsDrag) ? 1 : 0
                     size: fv.iconSize
                     isDir: cell.isDir
@@ -736,7 +762,6 @@ FocusScope {
                     path: cell.path
                     thumbable: cell.thumbable
                     mtime: cell.mtime
-                    opacity: cell.hidden || cell.git === "ignored" ? 0.5 : 1
                 }
                 GitBadge { status: cell.git; anchors.left: fi.left; anchors.bottom: fi.bottom; anchors.leftMargin: -2; anchors.bottomMargin: -2 }
                 TagDots { tags: cell.tags; anchors.right: fi.right; anchors.top: fi.top; anchors.rightMargin: -4 }
@@ -810,15 +835,18 @@ FocusScope {
                         dragged = false
                         fv.pressItem(cell.index, mouse, hit)
                         ghost.Drag.mimeData = { "text/uri-list": fv.dragUris() }
-                        ghost.Drag.imageSource = Theme.icon(cell.icon)
+                        fv.deckPrepare(cell.icon)
+                        ghost.Drag.imageSource = Qt.binding(function () { return deck.image.toString() !== "" ? deck.image : Theme.icon(cell.icon) })
                     }
                     onReleased: (mouse) => fv.releaseItem(cell.index, mouse, dragged)
                     onDoubleClicked: (mouse) => { if (mouse.button === Qt.LeftButton) fv.activate(cell.index, false) }
                     onClicked: (mouse) => { if (mouse.button === Qt.MiddleButton) fv.activate(cell.index, true) }
-                    drag.onActiveChanged: if (drag.active) dragged = true
+                    drag.onActiveChanged: if (drag.active) { dragged = true; fv.deckBegin(hit.mapToItem(fv, hit.mouseX, hit.mouseY)) }
+                    onCanceled: deck.end(false, null)
                 }
                 Item {
                     id: ghost
+                    Drag.onDragFinished: deck.end(false, null)
                     Drag.active: hit.drag.active
                     Drag.dragType: Drag.Automatic
                     Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
@@ -829,12 +857,13 @@ FocusScope {
                 DropArea {
                     id: dropHere
                     anchors.fill: card
+                    objectName: "gridDrop"
                     enabled: cell.isDir && !cell.selected
                     keys: ["text/uri-list"]
-                    onDropped: (drop) => {
-                        FileOps.drop(drop.urls, cell.path, drop.proposedAction)
-                        drop.accept(Qt.CopyAction)
-                    }
+                    onEntered: (drag) => cell.dropEnter()
+                    onExited: cell.dropExit()
+                    onPositionChanged: (drag) => { if (deck.active) { var p = dropHere.mapToItem(fv, drag.x, drag.y); deck.move(p.x, p.y) } }
+                    onDropped: (drop) => { cell.dropIn(drop.urls, drop.proposedAction); drop.accept(Qt.CopyAction) }
                 }
 
                 Loader {
@@ -993,7 +1022,7 @@ FocusScope {
                             path: row.path
                             thumbable: row.thumbable
                             mtime: row.mtime
-                            opacity: row.hidden || row.git === "ignored" ? 0.5 : 1
+                            opacity: fv.dragDeck.active && row.selected ? 0.35 : (row.hidden || row.git === "ignored" ? 0.5 : 1)
                             GitBadge { status: row.git; small: true; anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.leftMargin: -3; anchors.bottomMargin: -3 }
                         }
                         Item {
@@ -1082,15 +1111,17 @@ FocusScope {
                         dragged = false
                         fv.pressItem(row.index, mouse, rowHit)
                         rowGhost.Drag.mimeData = { "text/uri-list": fv.dragUris() }
-                        rowGhost.Drag.imageSource = Theme.icon(row.icon)
+                        fv.deckPrepare(row.icon)
+                        rowGhost.Drag.imageSource = Qt.binding(function () { return deck.image.toString() !== "" ? deck.image : Theme.icon(row.icon) })
                     }
                     onReleased: (mouse) => fv.releaseItem(row.index, mouse, dragged)
                     onDoubleClicked: (mouse) => { if (mouse.button === Qt.LeftButton) fv.activate(row.index, false) }
                     onClicked: (mouse) => { if (mouse.button === Qt.MiddleButton) fv.activate(row.index, true) }
-                    drag.onActiveChanged: if (drag.active) dragged = true
+                    drag.onActiveChanged: if (drag.active) { dragged = true; fv.deckBegin(rowHit.mapToItem(fv, rowHit.mouseX, rowHit.mouseY)) }
                 }
                 Item {
                     id: rowGhost
+                    Drag.onDragFinished: deck.end(false, null)
                     Drag.active: rowHit.drag.active
                     Drag.dragType: Drag.Automatic
                     Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
@@ -1105,8 +1136,9 @@ FocusScope {
                     enabled: row.isDir && !row.selected
                     keys: ["text/uri-list"]
                     onDropped: (drop) => {
-                        FileOps.drop(drop.urls, row.path, drop.proposedAction)
+                        fv.performDrop(drop.urls, row.path, drop.proposedAction)
                         drop.accept(Qt.CopyAction)
+                        deck.end(false, null)
                     }
                 }
             }

@@ -283,12 +283,96 @@ def sen_enter(later, done):
     later(600, start)
 
 
-SCENARIOS = {"enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+def sen_drag(later, done):
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    deck = fv + ".dragDeck"
+    ev("Config.setReduceMotion(true)")
+    ev("setViewMode('grid')")
+    # FileOps.drop yerine çağrıları yakalar
+    collect = ("(function (n) { var r = []; (function f(it) { if (it.objectName === n) r.push(it);"
+               " var c = it.children || []; for (var i = 0; i < c.length; i++) f(c[i]) })(%s); return r })" % fv)
+    # 3 klasör, 2 dosya: ad sırası klasörler önce
+    out["calls"] = []
+    ev("(function (f) { f.dropHook = function (u, d, a) { f.dropLog = f.dropLog.concat([[String(u), d, a]]) } })(%s)" % fv)
+
+    def pick():
+        # dosya0, dosya1 seçili (satır 3, 4); hedef klasor0 (satır 0)
+        defer(fv + ".model.select(3, 0)")
+        later(200, more)
+
+    def more():
+        defer(fv + ".model.select(4, 2)")
+        later(300, start)
+
+    def start():
+        out["selected"] = ev(fv + ".model.selectedPaths().length")
+        defer("(function () { var p = %s; %s.deckPrepare('arbor-file:'); %s.deckBegin({x: 5, y: 5}) })()" % (fv + ".model.selectedPaths()", fv, fv))
+        later(300, started)
+
+    def started():
+        out["count"] = ev(deck + ".count")
+        out["active"] = ev(deck + ".active")
+        out["badge"] = ev("%s(%s, 'deckBadge').visible" % (_FIND, deck))
+        out["cards"] = ev("%s(%s, 'deckCards').children.length" % (_FIND, deck))
+        out["opSel"] = evj("%s('fileIcon').map(function (i) { return i.parent.selected ? i.opacity : null }).filter(function (x) { return x !== null })" % collect)
+        # sahte DropArea olayı: klasor0'a giriş
+        enter = ("(function () { var d = %s('gridDrop'); var t = null; for (var i = 0; i < d.length; i++)"
+                 " if (d[i].enabled && d[i].parent.path.indexOf('klasor0') >= 0) t = d[i]; return t })()" % collect)
+        out["found"] = ev("!!" + enter)
+        defer("(function () { var t = %s; t.parent.dropEnter() })()" % enter)
+        later(1500, entered)
+        out["_enter"] = enter
+
+    def entered():
+        enter = out.pop("_enter")
+        icon = "(%s).parent.children.filter(function (x) { return x.objectName === 'fileIcon' })[0]" % enter
+        out["dropOpen"] = ev(icon + ".dropOpen")
+        out["angle"] = ev(icon + ".liveItem ? " + icon + ".liveItem.coverAngle : null")
+        out["scale"] = ev(icon + ".scale")
+        # seçili klasör olmadığı için ayrıca: seçili öğelerin DropArea'sı kapalı
+        out["selDropEnabled"] = evj("%s('gridDrop').filter(function (d) { return d.parent.selected }).map(function (d) { return d.enabled })" % collect)
+        defer("(function () { var t = %s; t.parent.dropIn(['file://' + %s.model.selectedPaths()[0]], 2) })()" % (enter, fv))
+        out["_icon"] = icon
+        later(600, dropped)
+
+    def dropped():
+        icon = out.pop("_icon")
+        out["calls"] = evj(fv + ".dropLog")
+        out["activeAfter"] = ev(deck + ".active")
+        out["dropOpenAfter"] = ev(icon + ".dropOpen")
+        out["opAfter"] = evj("%s('fileIcon').map(function (i) { return i.opacity })" % collect)
+        # Esc/iptal: yeniden başlat, iptal et
+        defer("%s.deckPrepare('arbor-file:'); %s.deckBegin({x: 1, y: 1})" % (fv, fv))
+        later(300, cancel)
+
+    def cancel():
+        out["activeAgain"] = ev(deck + ".active")
+        out["opDuring"] = evj("%s('fileIcon').map(function (i) { return i.parent.selected ? i.opacity : null }).filter(function (x) { return x !== null })" % collect)
+        defer("%s.end(false, null)" % deck)
+        later(200, cancelled)
+
+    def cancelled():
+        out["activeCancelled"] = ev(deck + ".active")
+        out["opCancelled"] = evj("%s('fileIcon').map(function (i) { return i.opacity })" % collect)
+        out["callsAfterCancel"] = evj(fv + ".dropLog.length")
+        # dışarıdan sahte uri-list bırakma (deste yok): görünüm düzeyi DropArea
+        defer("(function () { var d = %s('gridDrop').filter(function (x) { return x.enabled })[0];"
+              " d.parent.dropIn(['file:///tmp/dis.txt'], 1) })()" % collect)
+        later(300, ext)
+
+    def ext():
+        out["extCalls"] = evj(fv + ".dropLog")
+        out["extActive"] = ev(deck + ".active")
+        done()
+    later(400, pick)
+
+
+SCENARIOS = {"drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
 
 # senaryonun ihtiyacı olan klasör içeriği (pencere açılmadan önce)
-if scenario == "selection":
+if scenario in ("selection", "drag"):
     for i in range(3):
         os.makedirs(os.path.join(target, "klasor%d" % i))
     for i in range(2):

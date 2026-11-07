@@ -19,6 +19,11 @@ Item {
     // canlı klasörde içeriğin kalkması (0..1); üzerine gelince yaylı biçimde 0'dan 1'e gider
     property real lift: 0
     Behavior on lift { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
+    // bırakma hedefi: sürüklenen öğe üstündeyken kapak açılır (-40°), bırakılınca/çıkınca kapanır
+    property bool dropOpen: false
+    onDropOpenChanged: _applyCover()
+    onLiveItemChanged: _applyCover()
+    function _applyCover() { if (liveItem && (dropOpen || liveItem.coverAngle === -40)) liveItem.coverAngle = dropOpen ? -40 : 0 }
     readonly property bool liveActive: live && isDir && size > 32 && path !== ""
     readonly property var liveItem: liveLoader.item
     readonly property bool liveShown: liveLoader.item !== null && liveLoader.item.ready
