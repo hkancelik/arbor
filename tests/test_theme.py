@@ -141,12 +141,27 @@ class SheetsTests(unittest.TestCase):
         out = run_probe("sheets")
         self.assertEqual(out["errors"], [])
         self.assertEqual(out["qmlErrors"], [])
-        self.assertTrue(out["menuIsGlass"])
-        self.assertTrue(out["menuBackdropSet"])
-        self.assertTrue(out["toastIsGlass"])
-        self.assertTrue(out["toastBackdropOk"])
         self.assertTrue(out["tabStripFound"])
         self.assertFalse(out["tabStripHasBottomLine"])
+        self.assertTrue(out["selectionVisible"])
+        # R4: her cam yaprağın backdrop'u dolu, atası değil ve bulanıklık gerçekten açık
+        for name in ("menu", "toast", "selection"):
+            p = out[name]
+            self.assertIsNotNone(p, name)
+            self.assertTrue(p["glass"], name)
+            self.assertTrue(p["backdrop"], name)
+            self.assertFalse(p["ancestor"], name)
+            self.assertTrue(p["blurOn"], name)
+            self.assertTrue(p["blurVisible"], name)
+
+    def test_folder_color_marble(self):
+        out = run_probe("sheets")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["marbleColor"], "#e5534b")
+        self.assertTrue(out["marbleVisible"])
+        self.assertTrue(out["marbleImageHidden"])
+        self.assertTrue(out["plainMarbleHidden"])
+        self.assertTrue(out["plainImageVisible"])
 
 
 if __name__ == "__main__":

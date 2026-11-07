@@ -5,6 +5,11 @@ import QtQuick.Layouts
 MenuItem {
     id: it
     property bool danger: false
+    // klasör rengi simgesi: "arbor-folder:<tür>:#renk" (backend/foldericons.py PREFIX); renk yoksa "" döner
+    readonly property string folderColor: {
+        var m = /^arbor-folder:[a-z]*:(#[0-9a-fA-F]{6,8})$/.exec(it.icon.name)
+        return m ? m[1] : ""
+    }
     readonly property string keysText: action && action.keys !== undefined ? action.keys : ""
 
     height: visible ? implicitHeight : 0
@@ -31,11 +36,12 @@ MenuItem {
             Layout.preferredHeight: 16
             // klasör rengi: küçük cam bilye (rengin kendisi "arbor-folder::#hex" adresinde)
             Rectangle {
-                readonly property bool marble: !it.checkable && it.icon.name.indexOf("arbor-folder::") === 0
+                objectName: "folderMarble"
+                readonly property bool marble: !it.checkable && it.folderColor !== ""
                 visible: marble
                 anchors.centerIn: parent
                 width: 14; height: 14; radius: 7
-                color: marble ? it.icon.name.slice(14) : "transparent"
+                color: marble ? it.folderColor : "transparent"
                 border.width: 1
                 border.color: Theme.glassEdge
                 gradient: Gradient {
@@ -45,8 +51,9 @@ MenuItem {
                 }
             }
             Image {
+                objectName: "iconImage"
                 anchors.fill: parent
-                visible: !it.checkable && it.icon.name !== "" && it.icon.name.indexOf("arbor-folder::") !== 0
+                visible: !it.checkable && it.icon.name !== "" && it.folderColor === ""
                 source: it.icon.name ? Theme.icon(it.icon.name) : ""
                 sourceSize: Qt.size(32, 32)
                 opacity: it.enabled ? 1 : 0.35

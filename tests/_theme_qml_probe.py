@@ -131,26 +131,50 @@ def sen_controls(later, done):
     done()
 
 
+# panel için R4 denetimi: backdrop dolu, panelin atası değil, bulanıklık gerçekten açık
+def _panel_info(panel):
+    return evj("(function (p) { if (!p) return null; var anc = false;"
+               " for (var q = p.parent; q; q = q.parent) if (q === p.backdrop) anc = true;"
+               " return {glass: p.toString().indexOf('GlassPanel') >= 0, backdrop: p.backdrop !== null,"
+               " ancestor: anc, blurOn: p._blurOn, blurVisible: %s(p, 'glassBlur').visible} })(%s)" % (_FIND, panel))
+
+
 def sen_sheets(later, done):
-    # menü, bildirim ve sekme şeridi: cam yaprak mı, eski alt çizgi gitti mi
-    glass = "(function (it) { return !!it && it.toString().indexOf('GlassPanel') >= 0 })"
+    # menü, bildirim, seçim çubuğu ve sekme şeridi: cam yaprak mı, backdrop doğru mu, eski alt çizgi gitti mi
+    ev("cv.model.selectAll()")
     ev("itemMenu.popup(40, 40)")
 
     def read_menu():
-        out["menuIsGlass"] = ev("%s(itemMenu.background)" % glass)
-        out["menuBackdropSet"] = ev("itemMenu.backdrop !== null")
+        out["menu"] = _panel_info("itemMenu.background")
         ev("itemMenu.close()")
         ev('toast("deneme")')
-        later(250, read_toast)
+        later(300, read_toast)
 
     def read_toast():
-        pill = "%s(contentItem, 'toastPill')" % _FIND
-        out["toastIsGlass"] = ev("%s(%s)" % (glass, pill))
-        out["toastBackdropOk"] = ev("%s.backdrop === contentRoot" % pill)
-        # çizgi TabStrip'in alt öğesi olarak aranır; şerit tek sekmede gizli olsa da ağaçta durur
+        out["toast"] = _panel_info("%s(contentItem, 'toastPill')" % _FIND)
+        out["selection"] = _panel_info("%s(contentItem, 'selectionPill')" % _FIND)
+        out["selectionVisible"] = ev("%s(contentItem, 'selectionPill').visible" % _FIND)
+        out["tabStripFound"] = ev("%s(contentItem, 'tabStrip') !== null" % _FIND)
         out["tabStripHasBottomLine"] = ev("(function () { var t = %s(contentItem, 'tabStrip');"
                                           " return !!t && !!%s(t, 'bottomLine') })()" % (_FIND, _FIND))
-        out["tabStripFound"] = ev("%s(contentItem, 'tabStrip') !== null" % _FIND)
+        read_marble()
+
+    def read_marble():
+        # klasör rengi satırı: cam bilye, sıradan simgeli satır: Image
+        mk = ("(function (name) { var it = Qt.createQmlObject('import QtQuick; PMenuItem { text: \\'x\\' }',"
+              " contentItem, %s); it.icon.name = name; return it })" % _QML_URL)
+        ev("(function () { var a = %s('arbor-folder::#E5534B'); a.objectName = 'mA';"
+           " var b = %s('edit-copy'); b.objectName = 'mB'; return true })()" % (mk, mk))
+        later(150, read_marble2)
+
+    def read_marble2():
+        def part(owner, name):
+            return "%s(%s(contentItem, '%s'), '%s')" % (_FIND, _FIND, owner, name)
+        out["marbleColor"] = ev(_HEX + "(%s.color)" % part("mA", "folderMarble"))
+        out["marbleVisible"] = ev(part("mA", "folderMarble") + ".visible")
+        out["marbleImageHidden"] = ev("!" + part("mA", "iconImage") + ".visible")
+        out["plainMarbleHidden"] = ev("!" + part("mB", "folderMarble") + ".visible")
+        out["plainImageVisible"] = ev(part("mB", "iconImage") + ".visible")
         done()
     later(300, read_menu)
 

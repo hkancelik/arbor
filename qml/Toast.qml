@@ -73,7 +73,7 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    anchors.margins: -4
+                    anchors.margins: -8
                     cursorShape: Qt.PointingHandCursor
                     onClicked: { FileOps.undo(); pill.opacity = 0 }
                 }
