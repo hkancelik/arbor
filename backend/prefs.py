@@ -8,7 +8,7 @@ import os
 
 from PySide6.QtCore import QObject, QSettings, Property, Signal, Slot
 
-from . import i18n
+from . import design, i18n
 from .foldericons import COLORS
 from .util import DATE_FORMATS, date_format, set_date_format
 
@@ -31,11 +31,6 @@ def resolve_accent(theme, glass, system_accent):
     if glass == "plasma":
         return system_accent.upper()
     return COLORS.get(glass, ARBOR_GREEN).upper()
-
-
-def _system_accent():
-    # GEÇİCİ: Task 2 bunu design.system_accent() ile değiştirecek
-    return "#3DAEE9"
 
 
 class Config(QObject):
@@ -81,7 +76,7 @@ class Config(QObject):
     transparency = Property(str, lambda self: self._str("transparency", "normal", TRANSPARENCY), notify=changed)
     windowGlow = Property(bool, lambda self: self._bool("windowGlow", True), notify=changed)
     reduceMotion = Property(bool, lambda self: self._bool("reduceMotion", False), notify=changed)
-    accentColor = Property(str, lambda self: resolve_accent(self.theme, self.glassColor, _system_accent()), notify=changed)
+    accentColor = Property(str, lambda self: resolve_accent(self.theme, self.glassColor, design.system_accent()), notify=changed)
 
     def _font(self):
         try:

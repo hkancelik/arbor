@@ -17,6 +17,7 @@ from backend import i18n, model  # noqa: E402,F401  (FolderModel'i QML'e kaydede
 from backend.apps import Apps  # noqa: E402
 from backend.archivelist import ArchiveLister  # noqa: E402
 from backend.cloud import Cloud  # noqa: E402
+from backend import design  # noqa: E402
 from backend.diskusage import DiskUsage  # noqa: E402
 from backend.convertjobs import Converter  # noqa: E402
 from backend.duplicates import DuplicateFinder  # noqa: E402
@@ -143,7 +144,9 @@ def build(argv):
     resident = Resident(app, force="--resident" in flags, allowed=not pick_req and "--warmup" not in flags)
     qmlRegisterSingletonInstance(Resident, "Arbor", 1, 0, "Resident", resident)
 
+    design.capture_system(app)  # palet ezilmeden önce sistem vurgusunu sakla
     config = Config()
+    design.apply(app, config)
     qmlRegisterSingletonInstance(Config, "Arbor", 1, 0, "Config", config)
     keeper = TrashKeeper(config)
     keeper.notify.connect(lambda m: ops.notify.emit(m, False))

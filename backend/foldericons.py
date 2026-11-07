@@ -8,9 +8,10 @@ import configparser
 import os
 
 from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QGuiApplication, QImage, QPainter
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
+from . import design
 from .util import open_regular
 from .i18n import tr_noop
 
@@ -54,14 +55,12 @@ _DIRECTORY_CACHE = {}
 
 
 def is_dark():
-    app = QGuiApplication.instance()
-    if app is None:
-        return True
-    return app.palette().window().color().lightness() < 128
+    return design.is_dark()
 
 
 def line_color():
-    return "#7FB0EC" if is_dark() else "#3B78C4"
+    # nötr çizgi: temanın ikincil metni, sistem mavisi değil
+    return "#C6C6CA" if is_dark() else "#3B3B40"
 
 
 def folder_svg(kind="", color="", open_front=False):
