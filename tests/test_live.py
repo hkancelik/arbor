@@ -80,5 +80,39 @@ class LiveFolderTests(unittest.TestCase):
         self.assertEqual(o["small"], 0)
 
 
+class SelectionTests(unittest.TestCase):
+    def test_grid_selection_is_frameless_and_lifted(self):
+        o = run_probe("selection")
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        self.assertEqual(o["cards"], 5)
+        sel = [c for c in o["sel"] if c["sel"]]
+        rest = [c for c in o["sel"] if not c["sel"]]
+        self.assertEqual(len(sel), 1)
+        for c in o["sel"]:
+            self.assertEqual(c["bw"], 0)  # kare kenar yok
+            self.assertEqual(c["ca"], 0)  # dolgu yok
+        self.assertEqual(sel[0]["y"], rest[0]["y"] - 4)
+        self.assertAlmostEqual(sel[0]["scale"], 1.07, places=3)
+        self.assertEqual(rest[0]["scale"], 1)
+        # ad hapı yalnız seçilide görünür
+        self.assertEqual([p["v"] for p in o["pillVisible"] if p["sel"]], [True])
+        self.assertFalse(any(p["v"] for p in o["pillVisible"] if not p["sel"]))
+
+    def test_list_selected_row_is_pill(self):
+        o = run_probe("selection")
+        sel = [r for r in o["rows"] if r["sel"]]
+        self.assertEqual(len(sel), 1)
+        self.assertGreaterEqual(sel[0]["rad"], sel[0]["h"] / 2 - 1)
+
+    def test_live_count_large_dir(self):
+        o = run_probe("livecount")
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        self.assertEqual(o["rows"], 600)
+        self.assertLessEqual(o["live"], 2)
+        self.assertGreaterEqual(o["live"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

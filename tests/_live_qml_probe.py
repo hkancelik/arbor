@@ -17,8 +17,9 @@ scenario, target = sys.argv[1], sys.argv[2]
 sys.argv = ["main.py", "--standalone", target]
 
 import main  # noqa: E402
-from PySide6.QtCore import QTimer  # noqa: E402
+from PySide6.QtCore import QPoint, QTimer  # noqa: E402
 from PySide6.QtGui import QColor, QImage  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtQml import QQmlExpression  # noqa: E402
 
 _QML_URL = json.dumps("file://" + os.path.join(ROOT, "qml", "_probe.qml"))
@@ -169,9 +170,84 @@ def sen_shot(later, done):
     later(1800, snap)
 
 
-SCENARIOS = {"shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+def sen_selection(later, done):
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    # her adlandırılmış nesne için ilk eşleşme yerine seçili/seçili olmayan hücreyi ayırt etmek için hepsini topla
+    collect = ("(function () { var r = []; (function f(it) { if (it.objectName === '%s') r.push(it);"
+               " var c = it.children || []; for (var i = 0; i < c.length; i++) f(c[i]) })(%s); return r })()")
+    ev("Config.setReduceMotion(true)")
+    ev("setViewMode('grid')")
+
+    def pick():
+        defer(fv + ".model.select(0, 0)")
+        later(400, grid)
+
+    def grid():
+        # FileIcon'un objectName'i "fileIcon" kalır (test_theme onu arar): kartın kardeşi olarak bulunur
+        icons = ("(function (c) { return c.map(function (k) { return k.parent.children.filter(function (x)"
+                 " { return x.objectName === 'fileIcon' })[0] }) })(%s)" % (collect % ("gridCard", fv)))
+        cards = collect % ("gridCard", fv)
+        out["cards"] = ev("%s.length" % cards)
+        out["sel"] = evj("(function (c, ic, pl) { var o = []; for (var i = 0; i < c.length; i++) o.push({"
+                         "bw: c[i].border.width, ca: c[i].color.a, y: ic[i].y, scale: ic[i].scale,"
+                         " sel: c[i].parent.selected, pill: pl[i] ? pl[i].visible : null}); return o })(%s, %s, %s)"
+                         % (cards, icons, collect % ("namePill", fv)))
+        out["pillCount"] = ev("%s.length" % (collect % ("namePill", fv)))
+        out["pillVisible"] = evj("(function (p) { var o = []; for (var i = 0; i < p.length; i++)"
+                                 " o.push({v: p[i].visible, sel: p[i].parent.selected}); return o })(%s)"
+                                 % (collect % ("namePill", fv)))
+        ev("setViewMode('list')")
+        later(400, lst)
+
+    def lst():
+        rows = collect % ("listRowBg", fv)
+        out["rows"] = evj("(function (r) { var o = []; for (var i = 0; i < r.length; i++) o.push({"
+                          "rad: r[i].radius, h: r[i].height, sel: r[i].parent.selected}); return o })(%s)" % rows)
+        done()
+    later(400, pick)
+
+
+def sen_livecount(later, done):
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    ev("Config.setReduceMotion(true)")
+    ev("setViewMode('grid')")
+    count = ("(function () { var n = 0; (function f(it) { if (it.objectName === 'liveFolder') n++;"
+             " var c = it.children || []; for (var i = 0; i < c.length; i++) f(c[i]) })(contentItem); return n })()")
+
+    def pick():
+        defer(fv + ".model.select(0, 0)")
+        later(500, hover)
+
+    def hover():
+        icons = ("(function () { var r = []; (function f(it) { if (it.objectName === 'gridCard')"
+                 " r.push(it.parent.children.filter(function (x) { return x.objectName === 'fileIcon' })[0]);"
+                 " var c = it.children || []; for (var i = 0; i < c.length; i++) f(c[i]) })(%s); return r })()" % fv)
+        # üzerine gelme: ikinci hücrenin ortasına gerçek fare olayı
+        pt = evj("(function (ic) { var p = ic[1].mapToItem(null, ic[1].width / 2, ic[1].height / 2);"
+                 " return {x: p.x, y: p.y} })(%s)" % icons)
+        QTest.mouseMove(root, QPoint(int(pt["x"]), int(pt["y"])))
+        later(1500, read)
+
+    def read():
+        out["live"] = ev(count)
+        out["rows"] = ev(fv + ".model.count")
+        done()
+    later(400, pick)
+
+
+SCENARIOS = {"selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
+
+# senaryonun ihtiyacı olan klasör içeriği (pencere açılmadan önce)
+if scenario == "selection":
+    for i in range(3):
+        os.makedirs(os.path.join(target, "klasor%d" % i))
+    for i in range(2):
+        open(os.path.join(target, "dosya%d.txt" % i), "w").write("x")
+elif scenario == "livecount":
+    for i in range(600):
+        os.makedirs(os.path.join(target, "k%03d" % i))
 
 app, engine = main.build(sys.argv)
 root = engine.rootObjects()[0]

@@ -16,6 +16,9 @@ Item {
     property bool plain: false
     // canlı klasör: durağan görüntü yerine katmanlı LiveFolder (içerik kalkar, kapak eğilir)
     property bool live: false
+    // canlı klasörde içeriğin kalkması (0..1); üzerine gelince yaylı biçimde 0'dan 1'e gider
+    property real lift: 0
+    Behavior on lift { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
     readonly property bool liveActive: live && isDir && size > 32 && path !== ""
     readonly property bool liveShown: liveLoader.item !== null && liveLoader.item.ready
     readonly property bool hasFolderPreview: folderPrev.status === Image.Ready && folderPrev.implicitWidth > 1
@@ -113,6 +116,7 @@ Item {
             path: root.path
             iconName: root.iconName
             mtime: root.mtime
+            lift: root.lift
         }
     }
 }

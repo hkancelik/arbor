@@ -1,11 +1,18 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Shapes
+import QtQuick.Effects
 import Arbor
 
 // Bir sekmenin içeriği: model, geçmiş, ızgara/liste görünümü, seçim, sürükle-bırak, yerinde adlandırma.
 FocusScope {
     id: fv
+    objectName: "folderView"
+
+    // seçim içindeki en son seçilen satır: yalnız o (ve üzerine gelinen) klasör canlıdır
+    property int liveRow: -1
+    Connections { target: fm; function onSelectionChanged() { fv.liveRow = fm.anchorRow() } }
 
     property string initialPath
     property string initialSelect
@@ -499,24 +506,51 @@ FocusScope {
                 width: grid.cellWidth
                 height: grid.cellHeight
 
+                // kart yalnız vuruş/bırakma alanıdır: dolgu ve kenar yok (seçim kalkma, ışık havuzu ve ad hapıyla gösterilir)
                 Rectangle {
                     id: card
+                    objectName: "gridCard"
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 3
                     width: Math.min(cell.width - 6, Math.max(fv.iconSize + 22, label.contentWidth + 16))
                     height: cell.height - 6
                     radius: Theme.rCard
-                    color: dropHere.containsDrag ? Theme.tint(Theme.accent, 0.35)
-                         : cell.selected ? Theme.selection
-                         : hit.containsMouse ? Theme.hover : "transparent"
-                    border.width: cell.isCurrent || dropHere.containsDrag ? 1.5 : (cell.selected ? 1 : 0)
-                    border.color: cell.isCurrent || dropHere.containsDrag ? Theme.accent : Theme.selectionEdge
+                    color: dropHere.containsDrag ? Theme.tint(Theme.accent, 0.22) : "transparent"
+                    border.width: 0
+                }
+
+                // seçili simgenin altında radyal ışık havuzu (Grafit beyaz, Süt koyu gölge, Renkli vurgu)
+                Shape {
+                    objectName: "gridPool"
+                    width: 150; height: 150
+                    x: (cell.width - width) / 2
+                    y: 9 + fv.iconSize - 6 - height / 2
+                    transform: Scale { yScale: 1 / 3; origin.y: 75 }
+                    opacity: cell.selected ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
+                    ShapePath {
+                        strokeColor: "transparent"
+                        fillGradient: RadialGradient {
+                            centerX: 75; centerY: 75; centerRadius: 75; focalX: 75; focalY: 75
+                            GradientStop { position: 0; color: Theme.pool }
+                            GradientStop { position: 1; color: Theme.tint(Theme.pool, 0) }
+                        }
+                        PathAngleArc { centerX: 75; centerY: 75; radiusX: 75; radiusY: 75; startAngle: 0; sweepAngle: 360 }
+                    }
                 }
 
                 FileIcon {
                     id: fi
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 9
+                    // seçili: 4 px kalkar ve 1.07 büyür; üzerine gelinen: 3 px kalkar (klasörde içerik de kalkar)
+                    y: 9 - (cell.selected ? 4 : hit.containsMouse ? 3 : 0)
+                    scale: cell.selected ? 1.07 : 1
+                    Behavior on y { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
+                    // canlı yalnızca üzerine gelinen, seçimin en son öğesi ve bırakma hedefi
+                    live: cell.isDir && (hit.containsMouse || dropHere.containsDrag || (cell.selected && fv.liveRow === cell.index))
+                    lift: cell.isDir && (hit.containsMouse || cell.selected || dropHere.containsDrag) ? 1 : 0
                     size: fv.iconSize
                     isDir: cell.isDir
                     iconName: cell.icon
@@ -544,6 +578,28 @@ FocusScope {
                     }
                 }
 
+                // ad hapı (seçili) ve klavye odağı halkası: hapın çevresinde, kare değil
+                Rectangle {
+                    objectName: "namePill"
+                    visible: !cell.renaming && (cell.selected || cell.isCurrent)
+                    anchors.centerIn: label
+                    width: label.contentWidth + 18
+                    height: label.contentHeight + 4
+                    radius: height / 2
+                    color: cell.selected ? Theme.pillBg : "transparent"
+                    border.width: 0
+                    Rectangle {
+                        objectName: "focusRing"
+                        visible: cell.isCurrent
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        radius: height / 2
+                        color: "transparent"
+                        border.width: 2
+                        border.color: Theme.ring
+                    }
+                }
+
                 Text {
                     textFormat: Text.PlainText
                     id: label
@@ -559,7 +615,8 @@ FocusScope {
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fsSmall + 1
                     lineHeight: 1.08
-                    color: cell.hidden ? Theme.dim : Theme.text
+                    font.weight: cell.selected ? Font.DemiBold : Font.Normal
+                    color: cell.selected ? Theme.pillText : cell.hidden ? Theme.dim : Theme.text
                 }
 
                 MouseArea {
@@ -708,18 +765,38 @@ FocusScope {
                     color: Theme.dim
                 }
 
+                // seçili satır: yuvarlak, kabarık cam hap (üst kenar ışığı + hafif gölge); üzerine gelinen çok hafif aydınlanır
                 Rectangle {
+                    objectName: "listRowBg"
                     anchors.fill: parent
                     anchors.leftMargin: 6
                     anchors.rightMargin: 6
                     anchors.topMargin: row.gh + 1
                     anchors.bottomMargin: 1
-                    radius: Theme.rControl
+                    radius: height / 2
                     color: rowDrop.containsDrag ? Theme.tint(Theme.accent, 0.35)
-                         : row.selected ? Theme.selection
+                         : row.selected ? Theme.rowSel
                          : rowHit.containsMouse ? Theme.hover : "transparent"
-                    border.width: row.isCurrent || rowDrop.containsDrag ? 1.5 : 0
-                    border.color: Theme.accent
+                    border.width: row.isCurrent || rowDrop.containsDrag ? 2 : 0
+                    border.color: rowDrop.containsDrag ? Theme.accent : Theme.ring
+                    Rectangle {
+                        // üst kenar ışığı
+                        visible: row.selected
+                        anchors.fill: parent
+                        anchors.margins: 1
+                        radius: height / 2
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(Theme.glassHi.r, Theme.glassHi.g, Theme.glassHi.b, Theme.glassHi.a * 0.6)
+                        z: 1
+                    }
+                    layer.enabled: row.selected
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: Theme.glassDrop
+                        shadowVerticalOffset: 1
+                        shadowBlur: 0.3
+                    }
                 }
 
                 RowLayout {

@@ -1103,6 +1103,13 @@ class FolderModel(QAbstractListModel):
                 return i
         return -1
 
+    @Slot(result=int)
+    def anchorRow(self):
+        """En son seçilen (bağlayıcı) satır; seçili değilse ilk seçili satır, seçim yoksa -1."""
+        if 0 <= self._anchor < len(self._rows) and self._rows[self._anchor].path in self._sel:
+            return self._anchor
+        return self.firstSelectedRow()
+
     @Slot(int, result=bool)
     def isSelected(self, row):
         return 0 <= row < len(self._rows) and self._rows[row].path in self._sel

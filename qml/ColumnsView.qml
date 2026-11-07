@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Effects
 import Arbor
 
 // Sütun (Miller) görünümü: üst klasörler solda, bulunulan klasör ortada, seçili klasörün içeriği (ya da
@@ -336,19 +337,37 @@ Item {
                 width: lv.width
                 height: 30
 
+                // gidilen yol soluk hap, seçili öğe kabarık cam hap (üst kenar ışığı + hafif gölge)
                 Rectangle {
+                    objectName: "colRowBg"
                     anchors.fill: parent
                     anchors.leftMargin: 5
                     anchors.rightMargin: 5
                     anchors.topMargin: 1
                     anchors.bottomMargin: 1
-                    radius: Theme.rControl - 4
+                    radius: height / 2
                     color: drop.containsDrag ? Theme.tint(Theme.accent, 0.35)
-                         : r.selected && col.isMain ? Theme.selection
-                         : r.inChain ? Theme.tint(Theme.accent, Theme.dark ? 0.22 : 0.12)
+                         : r.selected && col.isMain ? Theme.rowSel
+                         : r.inChain ? Theme.tint(Theme.rowSel, Theme.rowSel.a * 0.55)
                          : hit.containsMouse ? Theme.hover : "transparent"
-                    border.width: r.isCurrent || drop.containsDrag ? 1.5 : 0
-                    border.color: Theme.accent
+                    border.width: r.isCurrent || drop.containsDrag ? 2 : 0
+                    border.color: drop.containsDrag ? Theme.accent : Theme.ring
+                    Rectangle {
+                        visible: r.selected && col.isMain
+                        anchors.fill: parent
+                        anchors.margins: 1
+                        radius: height / 2
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(Theme.glassHi.r, Theme.glassHi.g, Theme.glassHi.b, Theme.glassHi.a * 0.6)
+                    }
+                    layer.enabled: r.selected && col.isMain
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: Theme.glassDrop
+                        shadowVerticalOffset: 1
+                        shadowBlur: 0.3
+                    }
                 }
                 RowLayout {
                     anchors.fill: parent

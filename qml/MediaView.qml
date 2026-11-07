@@ -147,21 +147,47 @@ Item {
         width: mv.cellSize
         height: mv.cellSize
 
+        // zemin yalnız boş küçük resim için; seçim kare/bant değil: küçük resim kalkar, çevresinde tema halkası
         Rectangle {
             anchors.fill: parent
             radius: Theme.rControl - 2
-            color: cell.selected ? Theme.selection : hit.containsMouse ? Theme.hover : Theme.field
-            border.width: cell.isCurrent ? 2 : (cell.selected ? 1.5 : 0)
-            border.color: cell.isCurrent ? Theme.accent : Theme.selectionEdge
+            color: hit.containsMouse && !cell.selected ? Theme.hover : Theme.field
+            border.width: 0
         }
         FileIcon {
-            anchors.centerIn: parent
+            id: mediaIcon
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 6 - (cell.selected ? 4 : hit.containsMouse ? 3 : 0)
+            Behavior on y { NumberAnimation { duration: Theme.dur(380); easing.type: Easing.OutBack } }
             size: mv.cellSize - 12
             plain: true
             iconName: cell.e.icon || ""
             path: cell.e.path || ""
             thumbable: !!cell.e.thumbable
             mtime: cell.e.mtime || 0
+        }
+        Rectangle {
+            objectName: "mediaRing"
+            visible: cell.selected || cell.isCurrent
+            x: mediaIcon.x - 1.5
+            y: mediaIcon.y - 1.5
+            width: mediaIcon.width + 3
+            height: mediaIcon.height + 3
+            radius: Theme.rControl - 2
+            color: "transparent"
+            border.width: 2.5
+            border.color: Theme.ring
+            opacity: cell.selected ? 1 : 0.55
+        }
+        // köşede onay işareti
+        Rectangle {
+            objectName: "mediaCheck"
+            visible: cell.selected
+            x: mediaIcon.x + mediaIcon.width - width - 6
+            y: mediaIcon.y + 6
+            width: 20; height: 20; radius: 10
+            color: Theme.ring
+            Text { anchors.centerIn: parent; text: "✓"; font.pixelSize: 12; font.weight: Font.Bold; color: Theme.ringText }
         }
         // video imi
         Rectangle {
