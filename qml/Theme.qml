@@ -151,10 +151,11 @@ QtObject {
     readonly property var usageColors: dark
         ? { image: "#3987e5", video: "#d95926", audio: "#199e70", doc: "#c98500", archive: "#d55181", other: "#898781" }
         : { image: "#2a78d6", video: "#eb6834", audio: "#1baf7a", doc: "#eda100", archive: "#e87ba4", other: "#898781" }
-    function usageColor(c) { return usageColors[c] || usageColors.other }
+    function usageColor(c) { return c === "outside" ? tint(text, 0.16) : (usageColors[c] || usageColors.other) }
     function usageLabel(c) {
         return c === "image" ? qsTr("Resim") : c === "video" ? qsTr("Video") : c === "audio" ? qsTr("Ses")
-             : c === "doc" ? qsTr("Belge") : c === "archive" ? qsTr("Arşiv") : qsTr("Diğer")
+             : c === "doc" ? qsTr("Belge") : c === "archive" ? qsTr("Arşiv")
+             : c === "outside" ? qsTr("Bu klasörün dışında") : qsTr("Diğer")
     }
 
     // görüntü önbelleği URL'ye göre çalışır: tema değişince simgeler yeniden istensin diye adres sürüm taşır.

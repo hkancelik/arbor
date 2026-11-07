@@ -31,12 +31,22 @@ def ev(js):
     return r
 
 
+_FIND = "(function f(it, n) { if (!it) return null; if (it.objectName === n) return it; var c = it.children || [];" \
+        " for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })"
+
+
 def snap(name):
     v = ev("usageDialog.v")
     v = v[0] if isinstance(v, tuple) else v
     v = v.toVariant() if hasattr(v, "toVariant") else v
+    cap = ev("(function(){ var c = %s(usageDialog.contentItem, 'diskCapsule');"
+             " return c ? {layers: (c.layers || []).length, caption: String(c.caption || '')}"
+             " : {layers: 0, caption: ''} })()" % _FIND)
+    cap = cap[0] if isinstance(cap, tuple) else cap
+    cap = cap.toVariant() if hasattr(cap, "toVariant") else cap
     out[name] = {"path": v.get("path"), "files": v.get("files"), "size": v.get("size"),
-                 "items": [i["name"] for i in v.get("items", [])], "arcs": len(v.get("arcs", []))}
+                 "items": [i["name"] for i in v.get("items", [])], "arcs": len(v.get("arcs", [])),
+                 "capsule": cap}
 
 
 steps = [

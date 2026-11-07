@@ -189,6 +189,27 @@ class ViewTests(Base):
         self.assertIsNone(sc.find("/etc"))
         self.assertIsNone(sc.find(self.p("nope")))
 
+    def test_capsule_layers_basic(self):
+        cats = {"image": 10, "video": 20, "audio": 0, "doc": 0, "archive": 0, "other": 0}
+        got = diskusage.capsule_layers(cats, 30, 100, 60)
+        self.assertEqual([x["cat"] for x in got], ["image", "video", "outside"])
+        self.assertAlmostEqual(got[0]["frac"], 0.1, places=9)
+        self.assertAlmostEqual(got[1]["frac"], 0.2, places=9)
+        self.assertAlmostEqual(got[2]["frac"], 0.3, places=9)
+        self.assertAlmostEqual(sum(x["frac"] for x in got), 0.6, places=9)
+
+    def test_capsule_layers_scan_exceeds_used(self):
+        cats = {"image": 40, "video": 80, "audio": 0, "doc": 0, "archive": 0, "other": 0}
+        got = diskusage.capsule_layers(cats, 120, 100, 60)
+        self.assertEqual([x["cat"] for x in got], ["image", "video"])
+        self.assertNotIn("outside", [x["cat"] for x in got])
+        self.assertAlmostEqual(sum(x["frac"] for x in got), 0.6, places=9)
+        self.assertAlmostEqual(got[0]["frac"] / got[1]["frac"], 40 / 80, places=9)
+
+    def test_capsule_layers_zero_total(self):
+        self.assertEqual(diskusage.capsule_layers({"image": 10}, 10, 0, 0), [])
+        self.assertEqual(diskusage.capsule_layers({"image": 10}, 10, -5, 10), [])
+
 
 class RescanTests(Base):
     def test_rescan_updates_ancestors_after_delete(self):
@@ -254,6 +275,14 @@ class QtTests(Base):
         self.wait(lambda: len(done) > 1)
         self.assertEqual(du.view(self.tmp)["files"], 0)
 
+    def test_space_slot(self):
+        du = diskusage.DiskUsage()
+        sp = du.space(self.tmp)
+        self.assertTrue(sp["ok"])
+        self.assertGreater(sp["used"], 0)
+        self.assertLessEqual(sp["used"], sp["total"])
+        self.assertFalse(du.space(self.p("does-not-exist-xyz"))["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -279,6 +308,9 @@ class WindowTests(Base):
         self.assertEqual(out["errors"], [])
         self.assertEqual(out["scanned"]["files"], 3)
         self.assertEqual(out["scanned"]["items"][0], "big")
+        self.assertGreater(out["scanned"]["arcs"], 0)
+        self.assertGreaterEqual(out["scanned"]["capsule"]["layers"], 1)
+        self.assertIn("dolu", out["scanned"]["capsule"]["caption"])
         self.assertEqual(out["drilled"]["path"], self.p("tree", "big"))
         self.assertEqual(out["drilled"]["items"], ["a.bin", "b.bin"])
         self.assertEqual(out["up"]["path"], self.p("tree"))

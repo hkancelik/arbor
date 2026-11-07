@@ -505,7 +505,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/diskusage.py" line="270"/>
+        <location filename="backend/diskusage.py" line="271"/>
         <source>Diğer (%n öğe)</source>
         <translation>
             <numerusform>Other (%n item)</numerusform>
@@ -513,7 +513,7 @@
         </translation>
     </message>
     <message>
-        <location filename="backend/diskusage.py" line="325"/>
+        <location filename="backend/diskusage.py" line="326"/>
         <source>Diğer dosyalar ve küçük öğeler</source>
         <translation>Other files and small items</translation>
     </message>
@@ -2477,112 +2477,117 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
 <context>
     <name>DiskUsageDialog</name>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="110"/>
+        <location filename="qml/DiskUsageDialog.qml" line="115"/>
         <source>Bu klasöre in</source>
         <translation>Go into this folder</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="114"/>
+        <location filename="qml/DiskUsageDialog.qml" line="119"/>
         <source>Arbor'da aç</source>
         <translation>Open in Arbor</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="114"/>
+        <location filename="qml/DiskUsageDialog.qml" line="119"/>
         <source>Klasöründe göster</source>
         <translation>Show in folder</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="118"/>
+        <location filename="qml/DiskUsageDialog.qml" line="123"/>
         <source>Yolu kopyala</source>
         <translation>Copy path</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="120"/>
+        <location filename="qml/DiskUsageDialog.qml" line="125"/>
         <source>Çöpe taşı</source>
         <translation>Move to trash</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="133"/>
+        <location filename="qml/DiskUsageDialog.qml" line="138"/>
         <source>Disk kullanımı</source>
         <translation>Disk usage</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="143"/>
+        <location filename="qml/DiskUsageDialog.qml" line="148"/>
         <source>Üst klasör</source>
         <translation>Parent folder</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="144"/>
+        <location filename="qml/DiskUsageDialog.qml" line="149"/>
         <source>Yeniden tara</source>
         <translation>Scan again</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="145"/>
+        <location filename="qml/DiskUsageDialog.qml" line="150"/>
         <source>Kapat</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="158"/>
+        <location filename="qml/DiskUsageDialog.qml" line="163"/>
         <source>Taranıyor… %1 dosya, %2 — %3</source>
         <translation>Scanning… %1 files, %2 — %3</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="159"/>
+        <location filename="qml/DiskUsageDialog.qml" line="164"/>
         <source>Tarama durduruldu: sonuçlar eksik. %1 dosya, %2</source>
         <translation>Scan stopped: results are incomplete. %1 files, %2</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="160"/>
+        <location filename="qml/DiskUsageDialog.qml" line="165"/>
         <source>%1 dosya, %2 klasör</source>
         <translation>%1 files, %2 folders</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="168"/>
+        <location filename="qml/DiskUsageDialog.qml" line="173"/>
         <source>%1 klasör okunamadı</source>
         <translation>%1 folders could not be read</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="177"/>
+        <location filename="qml/DiskUsageDialog.qml" line="182"/>
         <source>%1 bağlama noktası atlandı</source>
         <translation>%1 mount points skipped</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="181"/>
+        <location filename="qml/DiskUsageDialog.qml" line="186"/>
         <source>Diğer dosya sistemlerine de gir</source>
         <translation>Also scan other file systems</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="185"/>
+        <location filename="qml/DiskUsageDialog.qml" line="190"/>
         <source>Durdur</source>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="257"/>
+        <location filename="qml/DiskUsageDialog.qml" line="234"/>
+        <source>%1 · %2 dolu</source>
+        <translation>%1 · %2 used</translation>
+    </message>
+    <message>
+        <location filename="qml/DiskUsageDialog.qml" line="287"/>
         <source>En büyük öğeler</source>
         <translation>Largest items</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="258"/>
+        <location filename="qml/DiskUsageDialog.qml" line="288"/>
         <source>Boyut</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="259"/>
+        <location filename="qml/DiskUsageDialog.qml" line="289"/>
         <source>Pay</source>
         <translation>Share</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="276"/>
+        <location filename="qml/DiskUsageDialog.qml" line="306"/>
         <source>Taranıyor…</source>
         <translation>Scanning…</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="276"/>
+        <location filename="qml/DiskUsageDialog.qml" line="306"/>
         <source>Bu klasör boş</source>
         <translation>This folder is empty</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="341"/>
+        <location filename="qml/DiskUsageDialog.qml" line="371"/>
         <source>Geri al</source>
         <translation>Undo</translation>
     </message>
@@ -3209,7 +3214,7 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>Cancel</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/JobCard.qml" line="426"/>
+        <location filename="qml/JobCard.qml" line="438"/>
         <source>Tamamlandı · %n dosya</source>
         <translation>
             <numerusform>Completed · %n file</numerusform>
@@ -3217,7 +3222,7 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/JobCard.qml" line="427"/>
+        <location filename="qml/JobCard.qml" line="439"/>
         <source>%1 · %2 / %3 dosya</source>
         <translation>%1 · %2 / %3 files</translation>
     </message>
@@ -5620,7 +5625,12 @@ Combine with text: holiday kind:image size:&gt;1M</translation>
         <translation>Archive</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="157"/>
+        <location filename="qml/Theme.qml" line="158"/>
+        <source>Bu klasörün dışında</source>
+        <translation>Outside this folder</translation>
+    </message>
+    <message>
+        <location filename="qml/Theme.qml" line="158"/>
         <source>Diğer</source>
         <translation>Other</translation>
     </message>

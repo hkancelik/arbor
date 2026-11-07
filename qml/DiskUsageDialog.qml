@@ -11,6 +11,7 @@ Popup {
     property string rootPath: ""
     property string cur: ""
     property var v: ({ ok: false })
+    property var space: ({ ok: false, total: 0, used: 0 })
     property var dirty: []            // çöpe attığımız öğelerin klasörleri: geri alınca yeniden okunur
     property string statusText: ""
     property bool statusUndo: false
@@ -19,8 +20,12 @@ Popup {
     signal openFolder(string path)
     signal revealItem(string folder, string name)
 
+    onRootPathChanged: if (rootPath !== "") space = DiskUsage.space(rootPath)
+    onOpened: if (rootPath !== "") space = DiskUsage.space(rootPath)
+
     function start(path) {
         rootPath = path
+        space = DiskUsage.space(path)
         cur = path
         v = ({ ok: false })
         dirty = []
@@ -208,38 +213,63 @@ Popup {
             spacing: 22
 
             ColumnLayout {
+                id: leftCol
                 Layout.fillHeight: true
                 Layout.preferredWidth: Math.max(300, Math.min(parent.height - 40, parent.width * 0.52))
                 spacing: 8
-                UsageChart {
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    arcs: dlg.v.ok ? dlg.v.arcs : []
-                    total: dlg.v.ok ? dlg.v.size : 0
-                    title: dlg.v.ok ? dlg.v.name : ""
-                    sizeText: dlg.v.ok ? FileOps.formatSize(dlg.v.size) : ""
-                    canUp: dlg.v.ok && dlg.cur !== dlg.rootPath
-                    hoverPath: dlg.hoverPath
-                    onArcClicked: (a) => dlg.clicked(a)
-                    onArcDoubleClicked: (a) => dlg.activated(a)
-                    onArcContext: (a, x, y) => dlg.popMenu(a, x, y)
-                    onCenterClicked: dlg.up()
+                    spacing: 12
+                    DiskCapsule {
+                        Layout.alignment: Qt.AlignVCenter
+                        readonly property real _scale: leftCol.width < 460 ? 0.75 : 1.0
+                        scale: _scale
+                        Layout.preferredWidth: Math.round(implicitWidth * _scale)
+                        Layout.preferredHeight: Math.round(implicitHeight * _scale)
+                        layers: dlg.v.ok && dlg.space.ok
+                            ? DiskUsage.capsuleLayers(dlg.v.cats, dlg.v.size, dlg.space.total, dlg.space.used)
+                            : []
+                        caption: dlg.space.ok && dlg.space.total > 0
+                            ? qsTr("%1 · %2 dolu").arg(FileOps.formatSize(dlg.space.total)).arg("%" + Math.round(dlg.space.used / dlg.space.total * 100))
+                            : ""
+                    }
+                    UsageChart {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        arcs: dlg.v.ok ? dlg.v.arcs : []
+                        total: dlg.v.ok ? dlg.v.size : 0
+                        title: dlg.v.ok ? dlg.v.name : ""
+                        sizeText: dlg.v.ok ? FileOps.formatSize(dlg.v.size) : ""
+                        canUp: dlg.v.ok && dlg.cur !== dlg.rootPath
+                        hoverPath: dlg.hoverPath
+                        onArcClicked: (a) => dlg.clicked(a)
+                        onArcDoubleClicked: (a) => dlg.activated(a)
+                        onArcContext: (a, x, y) => dlg.popMenu(a, x, y)
+                        onCenterClicked: dlg.up()
+                    }
                 }
                 // açıklama: dosya türü renkleri, bu görünümdeki toplamlarla
                 Flow {
                     Layout.fillWidth: true
                     spacing: 14
                     Repeater {
-                        model: ["image", "video", "audio", "doc", "archive", "other"]
+                        model: ["image", "video", "audio", "doc", "archive", "other", "outside"]
                         delegate: Row {
                             required property string modelData
+                            readonly property real outsideSize: dlg.v.ok && dlg.space.ok ? dlg.space.used - dlg.v.size : -1
+                            visible: modelData !== "outside" || outsideSize >= 0
                             spacing: 6
                             Rectangle { width: 10; height: 10; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.usageColor(modelData) }
                             Text {
                                 textFormat: Text.PlainText
                                 font.pixelSize: Theme.fsSmall
                                 color: Theme.dim
-                                text: Theme.usageLabel(modelData) + (dlg.v.ok ? "  " + FileOps.formatSize(dlg.v.cats[modelData]) : "")
+                                text: Theme.usageLabel(modelData) + (
+                                    modelData === "outside"
+                                        ? (outsideSize >= 0 ? "  " + FileOps.formatSize(outsideSize) : "")
+                                        : (dlg.v.ok ? "  " + FileOps.formatSize(dlg.v.cats[modelData]) : "")
+                                )
                             }
                         }
                     }

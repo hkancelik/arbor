@@ -7,6 +7,7 @@ büyük KEEP dosya ayrı tutulur, gerisi tek toplam olarak (rest_*) saklanır: m
 çağrılabilir; grafik kademeli dolar.
 """
 import os
+import shutil
 import stat
 import time
 
@@ -329,6 +330,24 @@ def listing(node, limit=LIST_LIMIT):
     return rows
 
 
+def capsule_layers(cats, view_size, total, used):
+    """Dikey kapsül katmanları (alttan üste): [{cat, frac}]. frac diskin toplamına oranıdır."""
+    total, used, view_size = float(total), float(used), float(view_size)
+    if total <= 0 or used <= 0:
+        return []
+    scale = 1.0 if view_size <= used else used / view_size
+    out = []
+    for c in CATS:
+        v = float((cats or {}).get(c, 0.0)) * scale / total
+        if v > 0:
+            out.append({"cat": c, "frac": v})
+    if view_size < used:
+        outside = (used - max(0.0, view_size)) / total
+        if outside > 0:
+            out.append({"cat": "outside", "frac": outside})
+    return out
+
+
 # ---- Qt hizmeti ----
 class _Worker(QThread):
     progress = Signal(int, float, int, str)
@@ -439,3 +458,15 @@ class DiskUsage(QObject):
     @Slot(result="QVariantList")
     def unreadablePaths(self):
         return list(self._sc.unreadable_paths) if self._sc else []
+
+    @Slot(str, result="QVariantMap")
+    def space(self, path):
+        try:
+            u = shutil.disk_usage(path)
+        except OSError:
+            return {"ok": False, "total": 0.0, "used": 0.0}
+        return {"ok": u.total > 0, "total": float(u.total), "used": float(u.used)}
+
+    @Slot("QVariantMap", float, float, float, result="QVariantList")
+    def capsuleLayers(self, cats, view_size, total, used):
+        return capsule_layers(cats, view_size, total, used)
