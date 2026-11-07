@@ -221,7 +221,7 @@ Item {
                 mv.currentIndex = cell.idx
                 mv.host.pressItem(cell.idx, mouse, hit)
                 ghost.Drag.mimeData = { "text/uri-list": mv.host.dragUris() }
-                ghost.Drag.imageSource = "image://icon/" + (cell.e.icon || "")
+                ghost.Drag.imageSource = Theme.icon(cell.e.icon || "")
             }
             onReleased: (mouse) => mv.host.releaseItem(cell.idx, mouse, dragged)
             onDoubleClicked: (mouse) => { if (mouse.button === Qt.LeftButton) mv.host.activate(cell.idx, false) }

@@ -125,7 +125,7 @@ Popup {
                 Image {
                     Layout.preferredWidth: 22; Layout.preferredHeight: 22
                     sourceSize: Qt.size(44, 44)
-                    source: ql.entry.icon ? "image://icon/" + ql.entry.icon : ""
+                    source: ql.entry.icon ? Theme.icon(ql.entry.icon) : ""
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -265,7 +265,7 @@ Popup {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.preferredWidth: 160; Layout.preferredHeight: 160
                         sourceSize: Qt.size(320, 320)
-                        source: ql.entry.icon ? "image://icon/" + ql.entry.icon : ""
+                        source: ql.entry.icon ? Theme.icon(ql.entry.icon) : ""
                     }
                     Text {
                         textFormat: Text.PlainText

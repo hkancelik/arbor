@@ -180,7 +180,7 @@ Rectangle {
                             id: branchRow
                             anchors.centerIn: parent
                             spacing: 5
-                            Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: "image://icon/vcs-branch|git"; anchors.verticalCenter: parent.verticalCenter }
+                            Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: Theme.icon("vcs-branch|git"); anchors.verticalCenter: parent.verticalCenter }
                             Text { textFormat: Text.PlainText; text: hb.fm ? hb.fm.gitBranch : ""; font.pixelSize: Theme.fsSmall; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }

@@ -56,7 +56,7 @@ Rectangle {
         Row {
             visible: st.viewMode === "grid" || st.viewMode === "media"
             spacing: 8
-            Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: "image://icon/zoom-out"; anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
+            Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: Theme.icon("zoom-out"); anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
             Slider {
                 id: zoom
                 width: 110
@@ -82,7 +82,7 @@ Rectangle {
                     border.width: 1.5
                 }
             }
-            Image { width: 14; height: 14; sourceSize: Qt.size(28, 28); source: "image://icon/zoom-in"; anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
+            Image { width: 14; height: 14; sourceSize: Qt.size(28, 28); source: Theme.icon("zoom-in"); anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
         }
 
         Row {

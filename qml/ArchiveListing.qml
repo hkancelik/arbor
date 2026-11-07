@@ -95,7 +95,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: al.compact ? 14 : 16; height: width
                 sourceSize: Qt.size(width * 2, height * 2)
-                source: "image://icon/" + (modelData.isDir ? "folder" : "text-x-generic")
+                source: Theme.icon(modelData.isDir ? "folder" : "text-x-generic")
             }
             Text {
                 textFormat: Text.PlainText

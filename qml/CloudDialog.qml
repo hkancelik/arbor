@@ -105,7 +105,7 @@ Popup {
                         contentItem: RowLayout {
                             spacing: 8
                             Item { Layout.preferredWidth: 2 }
-                            Image { Layout.preferredWidth: 22; Layout.preferredHeight: 22; sourceSize: Qt.size(44, 44); source: "image://icon/" + kb.modelData.icon }
+                            Image { Layout.preferredWidth: 22; Layout.preferredHeight: 22; sourceSize: Qt.size(44, 44); source: Theme.icon(kb.modelData.icon) }
                             Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: kb.modelData.label; elide: Text.ElideRight; font.pixelSize: Theme.fs; color: Theme.text }
                         }
                     }

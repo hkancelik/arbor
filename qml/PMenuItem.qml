@@ -32,7 +32,7 @@ MenuItem {
             Image {
                 anchors.fill: parent
                 visible: !it.checkable && it.icon.name !== ""
-                source: it.icon.name ? "image://icon/" + it.icon.name : ""
+                source: it.icon.name ? Theme.icon(it.icon.name) : ""
                 sourceSize: Qt.size(32, 32)
                 opacity: it.enabled ? 1 : 0.35
             }

@@ -415,7 +415,7 @@ Item {
                         } else {
                             ghost.Drag.mimeData = { "text/uri-list": cv.uriOf(r.path) }
                         }
-                        ghost.Drag.imageSource = "image://icon/" + r.icon
+                        ghost.Drag.imageSource = Theme.icon(r.icon)
                     }
                     onReleased: (mouse) => { if (col.isMain) cv.host.releaseItem(r.index, mouse, dragged) }
                     onClicked: (mouse) => {

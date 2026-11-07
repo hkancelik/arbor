@@ -1,35 +1,123 @@
 pragma Singleton
 import QtQuick
+import Arbor
 
-// Renkler sistem paletinden türetilir: Plasma'nın açık/koyu şeması ve vurgu rengi izlenir.
+// Cam tasarım dilinin renkleri: tema (Grafit, Süt, Renkli cam) Ayarlar'dan seçilir, Plasma'nın şemasından bağımsız.
+// Değerler spec 3. bölümdeki tablodan; tabloda olmayanlar aynı ilişkiyi korur:
+// Grafit renksiz ve koyu, Süt açık zemin üstünde koyu nesne, Renkli cam koyu zemin üstünde renkli nesne.
 QtObject {
     id: t
 
-    property SystemPalette pal: SystemPalette { colorGroup: SystemPalette.Active }
+    readonly property string themeName: Config.theme
+    readonly property bool dark: themeName !== "sut"
+    // Grafit ve Süt'te nötr, Renkli cam'da cam rengi (Config çözer; sistemin mavisi buraya gelmez)
+    readonly property color accent: Config.accentColor
 
-    readonly property bool dark: (pal.window.r * 0.299 + pal.window.g * 0.587 + pal.window.b * 0.114) < 0.5
-    readonly property color accent: pal.highlight
-    readonly property color onAccent: pal.highlightedText
-
-    readonly property color canvas:  dark ? "#0E1117" : "#FFFFFF"
-    readonly property color sidebar: dark ? "#161B26" : "#EEF1F8"
-    readonly property color raised:  dark ? "#1C2230" : "#FFFFFF"
-    readonly property color field:   dark ? "#171C28" : "#E6EAF4"
-    readonly property color line:    dark ? "#222938" : "#DCE1EE"
-    readonly property color text:    dark ? "#EDEFF5" : "#171B26"
-    readonly property color dim:     dark ? "#A0A7B8" : "#59627A"
-    readonly property color faint:   dark ? "#6D7487" : "#8F97AB"
-    readonly property color danger:  dark ? "#F07B7E" : "#C2383E"
-    readonly property color hover:   dark ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(0, 0, 0, 0.045)
-    readonly property color press:   dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.085)
+    // "Az" saydamlık daha opak cam ve daha az bulanıklık demek: zayıf ekran kartları için
+    readonly property real alphaScale: Config.transparency === "low" ? 1.6 : Config.transparency === "high" ? 0.75 : 1
+    readonly property real blur: Config.transparency === "low" ? 0.5 : Config.transparency === "high" ? 1.3 : 1.0
 
     function tint(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    function _w(a) { return Qt.rgba(1, 1, 1, a) }
+    function _k(a) { return Qt.rgba(0, 0, 0, a) }
+    function _glass(c) { return Qt.rgba(c.r, c.g, c.b, Math.min(1, c.a * alphaScale)) }
+    // vurgu üstündeki yazı: algısal açıklık (CIE L*) 0.55'ten büyükse koyu yazı; yeşil gibi orta tonlar koyu yazıyla okunur
+    function _onColor(c) {
+        function lin(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+        var y = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+        var l = y > 0.008856 ? (116 * Math.cbrt(y) - 16) / 100 : 9.033 * y
+        return l > 0.55 ? "#0B1A08" : "#FFFFFF"
+    }
 
-    readonly property color selection: tint(accent, dark ? 0.38 : 0.20)
-    readonly property color selectionEdge: tint(accent, dark ? 0.55 : 0.45)
-    readonly property color gitModified: dark ? "#E3B341" : "#B7791F"
-    readonly property color gitNew: dark ? "#57C785" : "#2F855A"
-    readonly property color gitStaged: accent
+    // tema tablosu: belirteçler _c (seçili tema) üzerinden okunur
+    readonly property var _t: ({
+        grafit: {
+            canvas: "#0a0a0b", glow: _w(0.075),
+            glassFill: _w(0.04), glassEdge: _w(0.075), glassHi: _w(0.07), glassDrop: _k(0.35),
+            menuFill: Qt.rgba(30 / 255, 30 / 255, 34 / 255, 0.72),
+            text: "#f3f3f4", dim: "#c6c6ca", faint: "#7d7d84", danger: "#ff7b7b",
+            primary: "#f2f2f4", onPrimary: "#111111",
+            pillBg: _w(0.16), pillText: "#ffffff", pool: _w(0.34), focus: _w(0.14),
+            ring: "#f2f2f4", ringText: "#111111", rowSel: _w(0.09),
+            line: _w(0.06), field: _w(0.05), hover: _w(0.055), press: _w(0.10),
+            shadow: _k(0.45), scrim: _k(0.45),
+            // hazırlanan değişiklik mavi değil camgöbeği-yeşil: vurgu beyaz olduğundan ondan ayrı durmalı
+            gitModified: "#e3b341", gitNew: "#57c785", gitStaged: "#5cc8b8"
+        },
+        sut: {
+            canvas: "#f2f2f4", glow: _w(1),
+            glassFill: _w(0.62), glassEdge: _k(0.07), glassHi: _w(0.95), glassDrop: Qt.rgba(24 / 255, 24 / 255, 30 / 255, 0.10),
+            menuFill: Qt.rgba(250 / 255, 250 / 255, 252 / 255, 0.78),
+            text: "#141416", dim: "#3b3b40", faint: "#8a8a91", danger: "#d23b3b",
+            primary: "#18181a", onPrimary: "#ffffff",
+            pillBg: "#1c1c1f", pillText: "#ffffff", pool: Qt.rgba(20 / 255, 20 / 255, 30 / 255, 0.34), focus: _k(0.10),
+            ring: "#18181a", ringText: "#ffffff", rowSel: _w(0.95),
+            line: _k(0.06), field: _w(0.55), hover: _k(0.045), press: _k(0.085),
+            shadow: Qt.rgba(0.1, 0.1, 0.12, 0.16), scrim: Qt.rgba(0.08, 0.08, 0.09, 0.28),
+            gitModified: "#b7791f", gitNew: "#2f855a", gitStaged: "#1f8f80"
+        },
+        renk: {
+            canvas: "#0c0e0c", glow: tint(accent, 0.13),
+            glassFill: _w(0.04), glassEdge: _w(0.075), glassHi: _w(0.07), glassDrop: _k(0.35),
+            menuFill: Qt.rgba(30 / 255, 38 / 255, 29 / 255, 0.72),
+            text: "#eef3ec", dim: "#c3ccc0", faint: "#7c8779", danger: "#ff8a7a",
+            primary: accent, onPrimary: _onColor(accent),
+            pillBg: tint(accent, 0.45), pillText: "#ffffff", pool: tint(accent, 0.55), focus: tint(accent, 0.28),
+            ring: accent, ringText: _onColor(accent), rowSel: tint(accent, 0.16),
+            line: _w(0.06), field: _w(0.05), hover: _w(0.055), press: _w(0.10),
+            shadow: _k(0.45), scrim: _k(0.45),
+            gitModified: "#e3b341", gitNew: "#57c785", gitStaged: "#5cc8b8"
+        }
+    })
+    readonly property var _c: _t[themeName] || _t.grafit
+
+    // cam
+    readonly property color glassFill: _glass(_c.glassFill)
+    readonly property color glassEdge: _c.glassEdge
+    readonly property color glassHi: _c.glassHi
+    readonly property color glassDrop: _c.glassDrop
+    readonly property color menuFill: _glass(_c.menuFill)
+    readonly property bool glowOn: Config.windowGlow
+    readonly property color glowColor: _c.glow
+
+    // zemin ve yüzeyler (eski adlar korunur: kenar çubuğu cam levha, yükseltilmiş yüzey menü yaprağı)
+    readonly property color canvas: _c.canvas
+    readonly property color sidebar: glassFill
+    readonly property color raised: menuFill
+    readonly property color field: _c.field
+    readonly property color line: _c.line
+    readonly property color text: _c.text
+    readonly property color dim: _c.dim
+    readonly property color faint: _c.faint
+    readonly property color danger: _c.danger
+    readonly property color hover: _c.hover
+    readonly property color press: _c.press
+    readonly property color shadow: _c.shadow
+    readonly property color scrim: _c.scrim
+
+    // seçim ve vurgular
+    readonly property color primary: _c.primary
+    // "primary" ve "accent" adlı özellikler varken "onPrimary: …" / "onAccent: …" bağlaması QML'de sessizce
+    // yok sayılıyor (siyah kalıyordu); bu yüzden bağlama açılışta Qt.binding ile kurulur
+    property color onPrimary
+    property color onAccent
+    Component.onCompleted: {
+        t.onPrimary = Qt.binding(function () { return t._c.onPrimary })
+        t.onAccent = Qt.binding(function () { return t.onPrimary })
+    }
+    readonly property color rowSel: _c.rowSel
+    readonly property color selection: rowSel
+    readonly property color selectionEdge: glassEdge
+    readonly property color pillBg: _c.pillBg
+    readonly property color pillText: _c.pillText
+    readonly property color pool: _c.pool
+    readonly property color ring: _c.ring
+    readonly property color ringText: _c.ringText
+    readonly property color focus: _c.focus
+
+    readonly property color gitModified: _c.gitModified
+    readonly property color gitNew: _c.gitNew
+    readonly property color gitStaged: _c.gitStaged
     readonly property color gitConflict: danger
     function gitColor(s) {
         return s === "modified" ? gitModified : s === "new" ? gitNew : s === "staged" ? gitStaged
@@ -39,7 +127,6 @@ QtObject {
         return s === "modified" ? qsTr("Değişti") : s === "new" ? qsTr("Yeni, izlenmiyor") : s === "staged" ? qsTr("Hazırlandı")
              : s === "conflict" ? qsTr("Çakışma") : s === "ignored" ? qsTr("Yok sayılıyor") : ""
     }
-    readonly property color shadow: dark ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(0.1, 0.12, 0.2, 0.16)
 
     // disk kullanımı grafiği: dosya türü renkleri (dataviz doğrulayıcısından geçen kategorik basamaklar; koyu için ayrı basamak)
     readonly property var usageColors: dark
@@ -50,6 +137,17 @@ QtObject {
         return c === "image" ? qsTr("Resim") : c === "video" ? qsTr("Video") : c === "audio" ? qsTr("Ses")
              : c === "doc" ? qsTr("Belge") : c === "archive" ? qsTr("Arşiv") : qsTr("Diğer")
     }
+
+    // görüntü önbelleği URL'ye göre çalışır: tema değişince simgeler yeniden istensin diye adres sürüm taşır
+    property int _rev: 0
+    readonly property string _sig: themeName + "|" + Config.accentColor + "|" + Config.transparency
+    on_SigChanged: _rev++
+    readonly property int rev: _rev
+    // "@N" sağlayıcıda ne tema simgesi ne yol olduğundan yok sayılır
+    function icon(name) { return "image://icon/" + name + "|@" + rev }
+
+    // "Hareketleri azalt" açıkken bütün geçişler anında biter
+    function dur(ms) { return Config.reduceMotion ? 0 : ms }
 
     readonly property int rWindow: 20
     readonly property int rCard: 16

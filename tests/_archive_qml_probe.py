@@ -6,10 +6,14 @@
 import json
 import os
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Theme, Config'i okur: kullanıcının gerçek ayarlarına değil boş, geçici ayarlara baksın
+_cfg = tempfile.TemporaryDirectory(prefix="arbor-alist-cfg-")  # çıkışta silinir
+os.environ["XDG_CONFIG_HOME"] = _cfg.name
 
 from PySide6.QtCore import QObject, QTimer, QUrl  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
@@ -20,10 +24,13 @@ QQuickStyle.setStyle("Basic")
 app = QGuiApplication(sys.argv)
 
 from backend.archivelist import ArchiveLister  # noqa: E402
+from backend.prefs import Config  # noqa: E402
 from backend.providers import IconProvider  # noqa: E402
 
 lister = ArchiveLister()
 qmlRegisterSingletonInstance(ArchiveLister, "Arbor", 1, 0, "Archives", lister)
+config = Config()
+qmlRegisterSingletonInstance(Config, "Arbor", 1, 0, "Config", config)
 engine = QQmlEngine()
 engine.addImageProvider("icon", IconProvider())
 errors = []

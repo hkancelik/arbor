@@ -27,7 +27,7 @@ AbstractButton {
             width: b.iconSize
             height: b.iconSize
             sourceSize: Qt.size(b.iconSize * 2, b.iconSize * 2)
-            source: b.iconName ? "image://icon/" + b.iconName : ""
+            source: b.iconName ? Theme.icon(b.iconName) : ""
             opacity: b.enabled ? 1 : 0.3
         }
     }

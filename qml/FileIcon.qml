@@ -22,7 +22,7 @@ Item {
         width: root.size
         height: root.size
         sourceSize: Qt.size(root.size * Screen.devicePixelRatio, root.size * Screen.devicePixelRatio)
-        source: root.iconName ? "image://icon/" + root.iconName : ""
+        source: root.iconName ? Theme.icon(root.iconName) : ""
         visible: !root.hasThumb
     }
 

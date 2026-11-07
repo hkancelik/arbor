@@ -96,7 +96,7 @@ Item {
             Image {
                 Layout.preferredWidth: 16; Layout.preferredHeight: 16
                 sourceSize: Qt.size(32, 32)
-                source: "image://icon/folder"
+                source: Theme.icon("folder")
                 opacity: ph.isActive ? 1 : 0.6
             }
             Text {

@@ -141,7 +141,7 @@ Popup {
                     Image {
                         Layout.preferredWidth: 20; Layout.preferredHeight: 20
                         sourceSize: Qt.size(40, 40)
-                        source: "image://icon/" + (r.modelData.icon || "folder")
+                        source: Theme.icon(r.modelData.icon || "folder")
                     }
                     Text {
                         textFormat: Text.PlainText

@@ -1,0 +1,89 @@
+"""Tema belirteçleri (qml/Theme.qml) testleri: gerçek Arbor penceresinde ekransız prob ile.
+
+    python3 -m unittest tests.test_theme -v
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROBE = os.path.join(ROOT, "tests", "_theme_qml_probe.py")
+# QML'in kendi hataları: tanımsız ad, tür hatası, bulunamayan bileşen
+_QML_ERR = re.compile(r"TypeError|ReferenceError|is not a type")
+
+
+def run_probe(scenario):
+    """Probu geçici HOME ve XDG dizinleriyle alt süreçte çalıştırır; son satırdaki JSON'u döndürür.
+    stderr'deki QML hata satırları `qmlErrors` altında gelir."""
+    with tempfile.TemporaryDirectory(prefix="arbor-theme-") as home:
+        folder = os.path.join(home, "dir")
+        os.makedirs(os.path.join(folder, "sub"))
+        with open(os.path.join(folder, "a.txt"), "w") as f:
+            f.write("x")
+        os.makedirs(home + "/data")
+        env = dict(os.environ, QT_QPA_PLATFORM="offscreen", HOME=home, XDG_CONFIG_HOME=home + "/cfg",
+                   XDG_CACHE_HOME=home + "/cache", XDG_DATA_HOME=home + "/data")
+        r = subprocess.run([sys.executable, "-I", PROBE, scenario, folder],
+                           capture_output=True, text=True, timeout=60, env=env, cwd=ROOT)
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    out["qmlErrors"] = [ln for ln in r.stderr.splitlines() if _QML_ERR.search(ln)]
+    return out
+
+
+class ThemeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = run_probe("tokens")  # üç test aynı çıktıyı okur: pencere bir kez açılsın
+
+    def test_tokens_per_theme(self):
+        out = self.out
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["qmlErrors"], [])
+        t = out["themes"]
+        self.assertEqual([t[k]["canvas"] for k in ("grafit", "sut", "renk")], ["#0a0a0b", "#f2f2f4", "#0c0e0c"])
+        self.assertEqual(t["grafit"]["accent"], "#f2f2f4")
+        self.assertEqual(t["sut"]["accent"], "#18181a")
+        self.assertEqual(t["renk"]["accent"], "#5fae52")
+        self.assertTrue(t["grafit"]["dark"]); self.assertFalse(t["sut"]["dark"])
+        self.assertEqual(t["sut"]["primary"], "#18181a"); self.assertEqual(t["sut"]["onPrimary"], "#ffffff")
+        self.assertEqual(t["grafit"]["primary"], "#f2f2f4"); self.assertEqual(t["grafit"]["onPrimary"], "#111111")
+        self.assertEqual(t["renk"]["primary"], "#5fae52")
+        # spec: Renkli cam'da ana düğme vurgu zeminde koyu yazı; onAccent aynı rengi izler
+        self.assertEqual(t["renk"]["onPrimary"], "#0b1a08")
+        self.assertEqual(t["renk"]["all"]["onAccent"], "#0b1a08")
+        self.assertEqual(t["sut"]["all"]["onAccent"], "#ffffff")
+
+    def test_icon_url_carries_revision(self):
+        a, b = self.out["iconBefore"], self.out["iconAfter"]
+        self.assertTrue(a.startswith("image://icon/go-up|@"))
+        self.assertNotEqual(a, b)
+
+    def test_reduce_motion_zeroes_durations(self):
+        self.assertEqual(self.out["durNormal"], 180)
+        self.assertEqual(self.out["durReduced"], 0)
+
+    def test_transparency_scales_glass(self):
+        s = self.out["transparency"]
+        self.assertEqual([s[k]["alphaScale"] for k in ("low", "normal", "high")], [1.6, 1, 0.75])
+        self.assertEqual([s[k]["blur"] for k in ("low", "normal", "high")], [0.5, 1, 1.3])
+        # Süt'te cam dolgusu beyaz %62: az saydamlıkta en fazla 1'e kırpılır
+        self.assertAlmostEqual(s["normal"]["glassFillA"], 0.62, places=2)
+        self.assertAlmostEqual(s["low"]["glassFillA"], 0.992, places=2)
+        self.assertLess(s["high"]["glassFillA"], s["normal"]["glassFillA"])
+        self.assertNotEqual(s["low"]["rev"], s["high"]["rev"])
+
+    def test_no_blue_in_neutral_themes(self):
+        # Grafit ve Süt'te hiçbir renk belirteci mavimsi olmamalı (git renkleri dahil; disk grafiği kategorileri hariç)
+        for name in ("grafit", "sut"):
+            for key, c in self.out["themes"][name]["all"].items():
+                r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
+                self.assertFalse(b - max(r, g) > 40, "%s.%s mavi: %s" % (name, key, c))
+
+
+if __name__ == "__main__":
+    unittest.main()

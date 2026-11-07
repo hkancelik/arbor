@@ -532,7 +532,7 @@ FocusScope {
                     anchors.bottom: fi.bottom
                     width: 16; height: 16
                     sourceSize: Qt.size(32, 32)
-                    source: "image://icon/emblem-symbolic-link"
+                    source: Theme.icon("emblem-symbolic-link")
                 }
 
                 Text {
@@ -565,7 +565,7 @@ FocusScope {
                         dragged = false
                         fv.pressItem(cell.index, mouse, hit)
                         ghost.Drag.mimeData = { "text/uri-list": fv.dragUris() }
-                        ghost.Drag.imageSource = "image://icon/" + cell.icon
+                        ghost.Drag.imageSource = Theme.icon(cell.icon)
                     }
                     onReleased: (mouse) => fv.releaseItem(cell.index, mouse, dragged)
                     onDoubleClicked: (mouse) => { if (mouse.button === Qt.LeftButton) fv.activate(cell.index, false) }
@@ -818,7 +818,7 @@ FocusScope {
                         dragged = false
                         fv.pressItem(row.index, mouse, rowHit)
                         rowGhost.Drag.mimeData = { "text/uri-list": fv.dragUris() }
-                        rowGhost.Drag.imageSource = "image://icon/" + row.icon
+                        rowGhost.Drag.imageSource = Theme.icon(row.icon)
                     }
                     onReleased: (mouse) => fv.releaseItem(row.index, mouse, dragged)
                     onDoubleClicked: (mouse) => { if (mouse.button === Qt.LeftButton) fv.activate(row.index, false) }
@@ -911,7 +911,7 @@ FocusScope {
                 Layout.preferredWidth: 72
                 Layout.preferredHeight: 72
                 sourceSize: Qt.size(144, 144)
-                source: "image://icon/" + (fm.error ? "dialog-warning|folder-locked"
+                source: Theme.icon(fm.error ? "dialog-warning|folder-locked"
                         : fm.searching || fm.filterText ? "edit-find|system-search"
                         : fv.inTrash ? FileOps.trashIcon() : "folder-open|folder")
                 opacity: 0.55
@@ -1028,7 +1028,7 @@ FocusScope {
                         drag.threshold: 8
                         onPressed: {
                             cardGhost.Drag.mimeData = { "text/uri-list": "file://" + encodeURI(lc.d.path).replace(/#/g, "%23").replace(/\?/g, "%3F") }
-                            cardGhost.Drag.imageSource = "image://icon/" + lc.d.icon
+                            cardGhost.Drag.imageSource = Theme.icon(lc.d.icon)
                         }
                         onDoubleClicked: FileOps.openFile(lc.d.path)
                     }

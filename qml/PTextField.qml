@@ -25,7 +25,7 @@ TextField {
             anchors.verticalCenter: parent.verticalCenter
             width: 15; height: 15
             sourceSize: Qt.size(30, 30)
-            source: f.iconName ? "image://icon/" + f.iconName : ""
+            source: f.iconName ? Theme.icon(f.iconName) : ""
             opacity: 0.7
         }
     }

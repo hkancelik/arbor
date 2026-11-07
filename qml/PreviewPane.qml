@@ -140,7 +140,7 @@ Rectangle {
                     visible: !big.visible && pp.sel.length <= 1
                     width: 112; height: 112
                     sourceSize: Qt.size(224, 224)
-                    source: pp.info.icon ? "image://icon/" + pp.info.icon : ""
+                    source: pp.info.icon ? Theme.icon(pp.info.icon) : ""
                 }
                 // çoklu seçim: üst üste binmiş simgeler
                 Item {
@@ -159,7 +159,7 @@ Rectangle {
                             sourceSize: Qt.size(176, 176)
                             source: {
                                 var r = pp.fm ? pp.fm.get(pp.fm.firstSelectedRow() + index) : null
-                                return r && r.icon ? "image://icon/" + r.icon : "image://icon/text-x-generic"
+                                return r && r.icon ? Theme.icon(r.icon) : Theme.icon("text-x-generic")
                             }
                         }
                     }

@@ -212,7 +212,7 @@ Rectangle {
                         Image {
                             Layout.preferredWidth: 18; Layout.preferredHeight: 18
                             sourceSize: Qt.size(36, 36)
-                            source: "image://icon/" + (netRow.modelData.url.indexOf("smb") === 0 ? "folder-remote-smb|folder-network|folder-remote" : "folder-network|folder-remote")
+                            source: Theme.icon(netRow.modelData.url.indexOf("smb") === 0 ? "folder-remote-smb|folder-network|folder-remote" : "folder-network|folder-remote")
                         }
                         Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: netRow.modelData.name; elide: Text.ElideRight; font.pixelSize: Theme.fs; color: Theme.text }
                     }
@@ -239,7 +239,7 @@ Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 10
                     spacing: 10
-                    Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: "image://icon/list-add"; opacity: 0.7 }
+                    Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: Theme.icon("list-add"); opacity: 0.7 }
                     Text { textFormat: Text.PlainText; text: FileOps.remoteBusy ? qsTr("Bağlanılıyor…") : qsTr("Ağ konumu ekle"); font.pixelSize: Theme.fs; color: Theme.dim }
                 }
                 MouseArea { id: addNetMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sb.addNetwork() }
@@ -273,7 +273,7 @@ Rectangle {
                         Image {
                             Layout.preferredWidth: 18; Layout.preferredHeight: 18
                             sourceSize: Qt.size(36, 36)
-                            source: "image://icon/" + cloudRow.modelData.icon
+                            source: Theme.icon(cloudRow.modelData.icon)
                         }
                         Text {
                             textFormat: Text.PlainText
@@ -324,7 +324,7 @@ Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 10
                     spacing: 10
-                    Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: "image://icon/list-add"; opacity: 0.7 }
+                    Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: Theme.icon("list-add"); opacity: 0.7 }
                     Text { textFormat: Text.PlainText; text: Cloud.adding ? qsTr("Oturum bekleniyor…") : qsTr("Bulut hesabı ekle"); font.pixelSize: Theme.fs; color: Theme.dim }
                 }
                 MouseArea { id: addCloudMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sb.addCloud() }
@@ -377,7 +377,7 @@ Rectangle {
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
                         spacing: 10
-                        Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: "image://icon/system-search|edit-find"; opacity: ssRow.modelData.missing ? 0.4 : 0.8 }
+                        Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; sourceSize: Qt.size(32, 32); source: Theme.icon("system-search|edit-find"); opacity: ssRow.modelData.missing ? 0.4 : 0.8 }
                         Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ssRow.modelData.name; elide: Text.ElideRight; font.pixelSize: Theme.fs; color: ssRow.modelData.missing ? Theme.faint : Theme.text }
                     }
                     MouseArea {
@@ -464,7 +464,7 @@ Rectangle {
                 Layout.preferredHeight: 18
                 Layout.alignment: Qt.AlignVCenter
                 sourceSize: Qt.size(36, 36)
-                source: "image://icon/" + pr.entry.icon
+                source: Theme.icon(pr.entry.icon)
             }
             ColumnLayout {
                 Layout.fillWidth: true
