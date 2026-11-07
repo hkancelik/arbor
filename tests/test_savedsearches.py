@@ -13,9 +13,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 _cfg = tempfile.TemporaryDirectory(prefix="arbor-searches-")
 os.environ["XDG_CONFIG_HOME"] = _cfg.name
 
-from PySide6.QtCore import QCoreApplication, QSettings  # noqa: E402
+from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtGui import QGuiApplication  # noqa: E402
 
-app = QCoreApplication.instance() or QCoreApplication(sys.argv)
+app = QGuiApplication.instance() or QGuiApplication(sys.argv)
 app.setOrganizationName("Arbor")
 
 from backend.searches import Searches  # noqa: E402

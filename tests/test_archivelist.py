@@ -17,8 +17,10 @@ sys.path.insert(0, ROOT)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer  # noqa: E402
+from PySide6.QtGui import QGuiApplication  # noqa: E402
 
-app = QCoreApplication.instance() or QCoreApplication(sys.argv)
+# QGuiApplication: sonraki modüller (terminal, palet) GUI uygulaması bekler
+app = QGuiApplication.instance() or QGuiApplication(sys.argv)
 
 from backend import archivelist, sandbox  # noqa: E402
 

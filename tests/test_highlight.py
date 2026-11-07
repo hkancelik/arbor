@@ -13,9 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication  # noqa: E402
-
-app = QCoreApplication.instance() or QCoreApplication(sys.argv)
+from PySide6.QtGui import QGuiApplication  # noqa: E402
+app = QGuiApplication.instance() or QGuiApplication(sys.argv)
 
 from backend import highlight  # noqa: E402
 

@@ -15,9 +15,9 @@ sys.path.insert(0, ROOT)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QCoreApplication, QMarginsF, QUrl  # noqa: E402
-from PySide6.QtGui import QColor, QPageSize, QPainter, QPdfWriter  # noqa: E402
+from PySide6.QtGui import QColor, QGuiApplication, QPageSize, QPainter, QPdfWriter  # noqa: E402
 
-app = QCoreApplication.instance() or QCoreApplication(sys.argv)
+app = QGuiApplication.instance() or QGuiApplication(sys.argv)
 
 from backend import pagenav, sandbox, videostrip  # noqa: E402
 

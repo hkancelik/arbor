@@ -16,11 +16,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QCoreApplication  # noqa: E402
+from PySide6.QtGui import QGuiApplication  # noqa: E402
 
 from backend import i18n  # noqa: E402
 from backend import mediainfo as M  # noqa: E402
 
-APP = QCoreApplication.instance() or QCoreApplication([])
+APP = QGuiApplication.instance() or QGuiApplication([])
 
 # ffprobe çıktısının kısaltılmış örneği: bir video izi, iki ses izi, iki altyazı, bir kapak resmi
 SAMPLE = {

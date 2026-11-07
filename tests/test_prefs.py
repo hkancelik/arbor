@@ -14,9 +14,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 _cfg = tempfile.TemporaryDirectory(prefix="arbor-prefs-")
 os.environ["XDG_CONFIG_HOME"] = _cfg.name
 
-from PySide6.QtCore import QCoreApplication  # noqa: E402
-
-app = QCoreApplication.instance() or QCoreApplication(sys.argv)
+from PySide6.QtGui import QGuiApplication  # noqa: E402
+app = QGuiApplication.instance() or QGuiApplication(sys.argv)
 app.setOrganizationName("Arbor")
 
 from backend import util  # noqa: E402

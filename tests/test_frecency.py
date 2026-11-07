@@ -16,9 +16,8 @@ _state = tempfile.TemporaryDirectory(prefix="arbor-frecency-")
 os.environ["XDG_STATE_HOME"] = _state.name
 os.environ["XDG_CONFIG_HOME"] = os.path.join(_state.name, "cfg")
 
-from PySide6.QtCore import QCoreApplication  # noqa: E402
-
-app = QCoreApplication.instance() or QCoreApplication(sys.argv)
+from PySide6.QtGui import QGuiApplication  # noqa: E402
+app = QGuiApplication.instance() or QGuiApplication(sys.argv)
 app.setOrganizationName("Arbor")
 
 from backend import frecency  # noqa: E402
