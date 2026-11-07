@@ -157,7 +157,6 @@ Item {
         FileIcon {
             anchors.centerIn: parent
             size: mv.cellSize - 12
-            framed: false
             iconName: cell.e.icon || ""
             path: cell.e.path || ""
             thumbable: !!cell.e.thumbable

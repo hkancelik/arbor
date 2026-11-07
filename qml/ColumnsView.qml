@@ -359,7 +359,6 @@ Item {
                         Layout.preferredWidth: 20
                         Layout.preferredHeight: 20
                         size: 20
-                        framed: false
                         iconName: r.icon
                         path: r.path
                         opacity: r.hidden || r.git === "ignored" ? 0.5 : 1

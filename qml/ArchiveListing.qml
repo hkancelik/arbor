@@ -17,6 +17,13 @@ Item {
 
     implicitHeight: summary.implicitHeight + (list.count > 0 ? 8 + Math.min(maxListHeight, list.contentHeight) : 0)
 
+    // "a.tar.gz" → "GZ"; adresi bozabilecek karakter taşıyan uzantı etiketsiz kalır
+    function extOf(name) {
+        var i = name.lastIndexOf(".")
+        var ext = i > 0 ? name.substring(i + 1).toUpperCase() : ""
+        return /^[A-Z0-9+_-]*$/.test(ext) ? ext : ""
+    }
+
     function stop() {
         if (token) Archives.cancel(token)
         token = ""
@@ -95,7 +102,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: al.compact ? 14 : 16; height: width
                 sourceSize: Qt.size(width * 2, height * 2)
-                source: Theme.icon(modelData.isDir ? "folder" : "text-x-generic")
+                // Arbor'un kendi nesneleri: arşivdeki girdinin türü adının uzantısından (etiket bu boyda çizilmez)
+                source: Theme.icon(modelData.isDir ? "arbor-folder::|folder"
+                                   : "arbor-file::" + al.extOf(modelData.name) + "|text-x-generic")
             }
             Text {
                 textFormat: Text.PlainText

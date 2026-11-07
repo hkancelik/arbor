@@ -7,7 +7,7 @@ from PySide6.QtCore import QMimeDatabase, QSize, QUrl, Qt
 from PySide6.QtGui import QIcon, QImage, QImageReader, QPixmap
 from PySide6.QtQuick import QQuickImageProvider
 
-from . import design, glassfolder
+from . import design, fileicons, glassfolder
 from .foldericons import PREFIX, own_line_svg, parse_name, render_svg
 from .sandbox import DECODER, run_tool
 from .util import is_regular
@@ -30,6 +30,10 @@ class IconProvider(QQuickImageProvider):
                 glyph, color = parse_name(name)
                 # paylaşılan önbellek görüntüsüne çizilmez: pixmap'e kopyalanır
                 return QPixmap.fromImage(glassfolder.cached_render(side, design.current_theme(), glyph, _glass_color(color)))
+            if name.startswith(fileicons.PREFIX):
+                mime, ext = _parse_file(name)
+                return QPixmap.fromImage(fileicons.cached_render(side, fileicons.family(mime, ext), _label(ext, side),
+                                                                 design.current_theme()))
             if name.startswith("/") and os.path.isfile(name):
                 svg = own_line_svg(name)
                 if svg is not None:  # Arbor'un çöp simgesi gibi: sabit renk değil temanın çizgisi
@@ -46,6 +50,20 @@ class IconProvider(QQuickImageProvider):
             pm = QPixmap(side, side)
             pm.fill(Qt.transparent)
         return pm
+
+
+# tür etiketi hapı bu boyun altında okunmaz (liste 30–34, sütun 24–26 px): etiketsiz çizilir
+LABEL_MIN = 48
+
+
+def _label(ext, side):
+    return ext if side >= LABEL_MIN else ""
+
+
+def _parse_file(name):
+    """'arbor-file:text/x-python:PY' → ('text/x-python', 'PY')"""
+    mime, _, ext = name[len(fileicons.PREFIX):].rpartition(":")
+    return mime, ext
 
 
 def _cache_lookup(uri, mtime):
@@ -180,3 +198,31 @@ class FolderPreviewProvider(QQuickImageProvider):
             return _none()
         side = requested.width() if requested.width() > 0 else 256
         return glassfolder.render(side, design.current_theme(), glyph, _glass_color(color), content)
+
+
+class FilePreviewProvider(QQuickImageProvider):
+    """image://fileprev/<yol>?<mime>:<UZANTI>&<mtime>@<tema sürümü> → gerçek küçük resimli dosya nesnesi
+    (baskıdaki fotoğraf, film karesi, kâğıttaki ilk sayfa, albüm kapağı). Küçük resim yoksa boş döner; QML o
+    zaman image://icon/ ile çizilmiş nesneyi gösterir. Ses için gömülü kapak aranmaz: klasördeki cover.jpg vb."""
+
+    def __init__(self):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+
+    def requestImage(self, id_, size, requested):
+        from .foldercontent import _thumb, find_cover
+        enc, _, rest = id_.partition("?")
+        path = QUrl.fromPercentEncoding(enc.encode())
+        # "&" sonrası (mtime@sürüm) yalnızca önbellek anahtarı: yok sayılır
+        mime, ext = _parse_file(fileicons.PREFIX + QUrl.fromPercentEncoding(rest.rsplit("&", 1)[0].encode()))
+        fam = fileicons.family(mime, ext)
+        if fam in ("code", "archive", "package"):  # bu nesneler küçük resim taşımaz
+            return _none()
+        if fam == "audio":
+            cover = find_cover(os.path.dirname(path))
+            thumb = _thumb(cover) if cover else None
+        else:
+            thumb = _thumb(path)
+        if thumb is None:
+            return _none()
+        side = requested.width() if requested.width() > 0 else 256
+        return fileicons.render(side, fam, _label(ext, side), design.current_theme(), thumb)

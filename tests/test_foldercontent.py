@@ -172,5 +172,67 @@ class ProviderTests(unittest.TestCase):
             design._theme = old
 
 
+
+class FileProviderTests(unittest.TestCase):
+    """image://icon/arbor-file:… ve image://fileprev/…: Arbor'un dosya nesneleri."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="arbor-fp-")
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def _prev(self, path, spec, side=256):
+        from PySide6.QtCore import QSize, QUrl
+        ident = QUrl.toPercentEncoding(path).data().decode() + "?" + QUrl.toPercentEncoding(spec).data().decode() + "&1@0"
+        return providers.FilePreviewProvider().requestImage(ident, QSize(), QSize(side, side))
+
+    def _icon(self, name, side):
+        from PySide6.QtCore import QSize
+        return providers.IconProvider().requestPixmap(name + "|text-x-generic|@0", QSize(), QSize(side, side)).toImage()
+
+    def test_icon_draws_file_object(self):
+        from backend import fileicons
+        theme = design.current_theme()
+        got = self._icon("arbor-file:application/pdf:PDF", 64)
+        self.assertEqual(got, fileicons.render(64, "pdf", "PDF", theme).convertToFormat(got.format()))
+
+    def test_icon_label_only_from_48(self):
+        # liste (30–34) ve sütun (24–26) boyunda hap okunmaz: etiketsiz çizilir
+        from backend import fileicons
+        theme = design.current_theme()
+        small = self._icon("arbor-file:text/x-python:PY", 40)
+        self.assertEqual(small, fileicons.render(40, "code", "", theme).convertToFormat(small.format()))
+        big = self._icon("arbor-file:text/x-python:PY", 48)
+        self.assertEqual(big, fileicons.render(48, "code", "PY", theme).convertToFormat(big.format()))
+
+    def test_fileprev_photo_uses_thumb(self):
+        p = os.path.join(self.d, "a.png")
+        _png(p)
+        img = self._prev(p, "image/png:PNG")
+        self.assertEqual(img.width(), 256)
+        self.assertNotEqual(img, fileicons_plain("photo", "PNG"))
+
+    def test_fileprev_without_thumb_is_none(self):
+        p = os.path.join(self.d, "a.flac")
+        _write(p)
+        self.assertEqual(self._prev(p, "audio/flac:FLAC").width(), 1)
+        q = os.path.join(self.d, "b.png")
+        _write(q, b"bozuk")
+        self.assertEqual(self._prev(q, "image/png:PNG").width(), 1)
+
+    def test_fileprev_audio_uses_folder_cover(self):
+        p = os.path.join(self.d, "a.flac")
+        _write(p)
+        _png(os.path.join(self.d, "cover.png"))
+        os.rename(os.path.join(self.d, "cover.png"), os.path.join(self.d, "cover.jpg"))
+        img = self._prev(p, "audio/flac:FLAC")
+        self.assertEqual(img.width(), 256)
+
+
+def fileicons_plain(fam, label):
+    from backend import fileicons
+    return fileicons.render(256, fam, label, design.current_theme())
+
 if __name__ == "__main__":
     unittest.main()

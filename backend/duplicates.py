@@ -98,13 +98,13 @@ _mdb = None
 
 def _describe(path, size, mtime):
     global _mdb
-    from .model import is_thumbable
+    from .model import file_icon, is_thumbable
     if _mdb is None:
         _mdb = QMimeDatabase()
     mt = _mdb.mimeTypeForFile(path, QMimeDatabase.MatchMode.MatchExtension)
     return {"path": path, "name": os.path.basename(path), "dir": os.path.dirname(path),
             "size": size, "sizeText": fmt_size(size), "mtime": mtime, "mtimeText": fmt_time(mtime),
-            "icon": f"{mt.iconName()}|{mt.genericIconName()}|text-x-generic",
+            "icon": file_icon(mt, os.path.basename(path)),
             "thumbable": is_thumbable(mt.name(), size)}
 
 

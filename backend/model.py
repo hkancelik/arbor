@@ -78,6 +78,19 @@ def is_thumbable(mime, size):
     return False
 
 
+_EXT_OK = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+_-")
+
+
+def file_icon(mt, name, mime=None):
+    """Dosya simgesi adı: Arbor'un dosya nesnesi ("arbor-file:<mime>:<UZANTI>"), ardından sistem adları yedek.
+    Uzantı tür etiketi olur; adresi bozabilecek karakter taşıyorsa (":", "|", "#"…) etiketsiz kalır."""
+    from .fileicons import PREFIX
+    ext = os.path.splitext(name)[1][1:].upper()
+    if not set(ext) <= _EXT_OK:
+        ext = ""
+    return f"{PREFIX}{mime or mt.name()}:{ext}|{mt.iconName()}|{mt.genericIconName()}|text-x-generic"
+
+
 class Entry:
     __slots__ = ("name", "label", "path", "is_dir", "size", "mtime", "mime", "icon", "kind",
                  "hidden", "link", "rel", "thumb", "git", "snippet", "tags", "pending", "reg")
@@ -92,17 +105,18 @@ def _fill_type(e, mdb):
         mt = mdb.mimeTypeForFile(path, QMimeDatabase.MatchMode.MatchDefault)
     e.mime = mt.name()
     e.kind = mt.comment() or tr("Dosya")
-    e.icon = f"{mt.iconName()}|{mt.genericIconName()}|text-x-generic"
+    e.icon = file_icon(mt, e.name)
     e.thumb = is_thumbable(e.mime, e.size) and e.reg
     if e.mime == "application/x-desktop" and e.reg:
+        # kısayol çalıştırılabilir bir şey: Arbor'un cam kutusu (paket ailesi)
+        e.icon = file_icon(mt, e.name, "application/x-executable")
         # güvenilmeyen kısayol kendi adını ve simgesini taşıyamaz: "Fatura.pdf" kılığına girmesin
         d = desktop_entry(path) if is_trusted_desktop(path) else None
         if not d:
-            e.icon = "application-x-executable|" + e.icon
             e.kind = tr("Güvenilmeyen uygulama kısayolu")
         if d:
             if d["icon"]:
-                e.icon = d["icon"] + "|application-x-executable|" + e.icon
+                e.icon = d["icon"] + "|" + e.icon
             if d["name"]:
                 e.label = display_label(d["name"])
             e.kind = tr("Uygulama kısayolu")

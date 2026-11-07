@@ -330,7 +330,20 @@ def sen_motion(later, done):
     done()
 
 
+def sen_icons(later, done):
+    # açılan klasördeki (sub/ ve a.txt) FileIcon'ların taban simgesi: cam klasör ve Arbor dosya nesnesi
+    collect = ("(function () { var r = []; (function f(it) { if (it.objectName === 'fileIcon')"
+               " r.push(String(it.children[0].source)); var c = it.children || [];"
+               " for (var i = 0; i < c.length; i++) f(c[i]) })(contentItem); return r })()")
+
+    def read():
+        out["sources"] = evj(collect)
+        done()
+    later(800, read)
+
+
 SCENARIOS = {
+    "icons": sen_icons,
     "live_icons": sen_live_icons,
     "motion": sen_motion,
     "settings": sen_settings,

@@ -109,6 +109,15 @@ class LiveThemeTests(unittest.TestCase):
         # piksel: Süt gövdesi (#333337..#38383c) Grafit'ten (en çok #28282b) belirgin açık
         self.assertTrue(all(int(r["color"][1:3], 16) >= 0x30 for r in line_folders), [r["color"] for r in line_folders])
 
+    def test_icons_scenario(self):
+        # klasör ve dosya görünümde Arbor'un kendi çizimiyle gelir (Breeze/Dolphin simgesi değil)
+        out = run_probe("icons")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["qmlErrors"], [])
+        sources = out["sources"]
+        self.assertTrue(any(s.startswith("image://icon/arbor-folder:") for s in sources), sources)
+        self.assertTrue(any(s.startswith("image://icon/arbor-file:") for s in sources), sources)
+
     def test_trash_icon_uses_line_color(self):
         # Arbor'un çöp simgesi sabit mavi değil, iki temada da temanın çizgi rengi
         out = run_probe("live_icons")

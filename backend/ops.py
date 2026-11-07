@@ -1482,9 +1482,11 @@ class FileOps(QObject):
             mt = self._mdb.mimeTypeForFile(path)
             d["kind"] = mt.comment()
             d["mime"] = mt.name()
-            d["icon"] = f"{mt.iconName()}|{mt.genericIconName()}|text-x-generic"
+            from .model import file_icon, is_thumbable
+            d["icon"] = file_icon(mt, os.path.basename(path))
             if mt.name() == "application/x-desktop":
                 from .apps import desktop_entry, is_trusted_desktop
+                d["icon"] = file_icon(mt, os.path.basename(path), "application/x-executable")
                 de = desktop_entry(path)
                 if de and not is_trusted_desktop(path):
                     d["kind"] = tr("Güvenilmeyen uygulama kısayolu")
@@ -1492,8 +1494,7 @@ class FileOps(QObject):
                 elif de:
                     d["kind"] = tr("Uygulama kısayolu: ") + de["name"]
                     if de["icon"]:
-                        d["icon"] = de["icon"] + "|application-x-executable|" + d["icon"]
-            from .model import is_thumbable
+                        d["icon"] = de["icon"] + "|" + d["icon"]
             d["regular"] = is_regular(path)
             d["thumbable"] = is_thumbable(mt.name(), st.st_size) and d["regular"]
             d["mtime"] = st.st_mtime

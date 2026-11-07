@@ -527,13 +527,21 @@ FocusScope {
                 }
                 GitBadge { status: cell.git; anchors.left: fi.left; anchors.bottom: fi.bottom; anchors.leftMargin: -2; anchors.bottomMargin: -2 }
                 TagDots { tags: cell.tags; anchors.right: fi.right; anchors.top: fi.top; anchors.rightMargin: -4 }
-                Image {
+                // sembolik bağ: köşede Arbor'un ok rozeti (temanın çizgi rengi, zemin rengi bir halkada)
+                Rectangle {
                     visible: cell.link
                     anchors.right: fi.right
                     anchors.bottom: fi.bottom
-                    width: 16; height: 16
-                    sourceSize: Qt.size(32, 32)
-                    source: Theme.icon("emblem-symbolic-link")
+                    width: 18; height: 18; radius: 9
+                    color: Theme.canvas
+                    border.width: 1
+                    border.color: Theme.line
+                    Image {
+                        anchors.centerIn: parent
+                        width: 12; height: 12
+                        sourceSize: Qt.size(24, 24)
+                        source: Theme.icon(Qt.resolvedUrl("icons/link-arrow.svg").toString().replace(/^file:\/\//, ""))
+                    }
                 }
 
                 Text {
@@ -725,7 +733,6 @@ FocusScope {
                         spacing: 10
                         FileIcon {
                             size: 22
-                            framed: false
                             iconName: row.icon
                             path: row.path
                             thumbable: row.thumbable
@@ -1008,7 +1015,7 @@ FocusScope {
                     Layout.preferredWidth: 56
                     Layout.preferredHeight: 56
                     size: 56
-                    iconName: lc.has ? lc.d.icon : "folder-download|folder"
+                    iconName: lc.has ? lc.d.icon : "arbor-folder:downloads:|folder-download|folder"
                     path: lc.has ? lc.d.path : ""
                     thumbable: lc.has && lc.d.thumbable
                     Item {

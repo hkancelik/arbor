@@ -116,6 +116,23 @@ class LazyTypeTests(TempDirCase):
         self.assertFalse(e.pending)
         self.assertTrue(e.mime)
 
+    def test_file_icon_is_arbor_object(self):
+        """Dosya simgesi Arbor'un kendi nesnesi: "arbor-file:<mime>:<UZANTI>", sistem adları yedek."""
+        p = os.path.join(self.tmp, "betik.py")
+        with open(p, "w") as fh:
+            fh.write("print(1)\n")
+        e = M.build_entry(p, "betik.py", QMimeDatabase())
+        self.assertTrue(e.icon.startswith("arbor-file:text/x-python:PY|"), e.icon)
+
+    def test_untrusted_desktop_icon_is_arbor_object(self):
+        p = os.path.join(self.tmp, "x.desktop")
+        with open(p, "w") as fh:
+            fh.write("[Desktop Entry]\nType=Application\nName=Ornek\nExec=true\nIcon=firefox\n")
+        e = M.build_entry(p, "x.desktop", QMimeDatabase())
+        self.assertIn("arbor-file:", e.icon)
+        self.assertNotEqual(e.icon.split("|")[0], "application-x-executable")
+        self.assertTrue(e.icon.startswith("arbor-file:"), e.icon)
+
     def test_roles_resolve_on_read(self):
         make_files(self.tmp, 40)
         m = load(self.tmp)

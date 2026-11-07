@@ -1,18 +1,29 @@
 import QtQuick
 import QtQuick.Window
 
-// Tema simgesi; dosya önizlenebiliyorsa küçük resim hazır olunca üstüne yumuşakça gelir.
+// Arbor'un cam klasörü ya da dosya nesnesi; gerçek içerik (klasörün içi, fotoğraf, film karesi, ilk sayfa,
+// albüm kapağı) hazır olunca aynı nesnenin içerikli çizimi üstüne yumuşakça gelir.
 Item {
     id: root
+    objectName: "fileIcon"
     property string iconName
     property string path
     property bool thumbable: false
     property real mtime: 0
     property int size: 64
-    property bool framed: true
     property bool isDir: false
     readonly property bool hasFolderPreview: folderPrev.status === Image.Ready && folderPrev.implicitWidth > 1
-    readonly property bool hasThumb: thumb.status === Image.Ready || hasFolderPreview
+    readonly property bool hasFilePreview: filePrev.status === Image.Ready && filePrev.implicitWidth > 1
+    readonly property bool hasThumb: hasFilePreview || hasFolderPreview
+    // dosya nesnesinin "<mime>:<UZANTI>" kısmı ("arbor-file:" adı yoksa boş)
+    readonly property string fileSpec: {
+        var m = /(?:^|\|)arbor-file:([^|]*)/.exec(root.iconName)
+        return m ? m[1] : ""
+    }
+    // tür etiketi hapı 48 pikselin altında okunmaz (liste, sütun): etiketsiz istenir
+    readonly property bool labeled: root.size >= 48
+    readonly property string shownName: root.labeled ? root.iconName
+                                        : root.iconName.replace(/(arbor-file:[^|:]*):[^|]*/, "$1:")
 
     implicitWidth: size
     implicitHeight: size
@@ -22,23 +33,15 @@ Item {
         width: root.size
         height: root.size
         sourceSize: Qt.size(root.size * Screen.devicePixelRatio, root.size * Screen.devicePixelRatio)
-        source: root.iconName ? Theme.icon(root.iconName) : ""
-        visible: !root.hasThumb
+        source: root.iconName ? Theme.icon(root.shownName) : ""
+        // içerikli çizim gelince çapraz geçiş (anında gizlenirse bir kare boş kalır)
+        opacity: root.hasThumb ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
 
-    Rectangle {
-        visible: thumb.status === Image.Ready && root.framed
-        anchors.centerIn: thumb
-        width: thumb.paintedWidth + 2
-        height: thumb.paintedHeight + 2
-        radius: 3
-        color: "transparent"
-        border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.12)
-        z: 1
-    }
-
-    // resim klasörleri: içindeki ilk resimler klasörün ağzından görünür. Ön yüz temanın renginde çizildiği için
-    // adres tema sürümünü de taşır ("@N"; sağlayıcı "&"den sonrasına bakmaz)
+    // klasörün içi cam kapağın arkasında görünür. Cam temanın renginde çizildiği için adres tema sürümünü de
+    // taşır ("@N"; sağlayıcı "&"den sonrasına bakmaz)
     Image {
         id: folderPrev
         anchors.centerIn: parent
@@ -47,24 +50,30 @@ Item {
         asynchronous: true
         cache: true
         sourceSize: Qt.size(256, 256)
-        source: root.isDir && root.size >= 48 && root.path
+        source: root.isDir && root.size > 32 && root.path
                 ? "image://folderprev/" + encodeURIComponent(root.path) + "?" + encodeURIComponent(root.iconName) + "&" + Math.floor(root.mtime) + "@" + Theme.rev
                 : ""
         opacity: root.hasFolderPreview ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
 
+    // gerçek küçük resimli dosya nesnesi; ses dosyasında klasördeki kapak (cover.jpg…) albüm olur.
+    // Küçük resim yoksa sağlayıcı 1×1 boş döner ve üstteki nesne kalır
     Image {
-        id: thumb
+        id: filePrev
         anchors.centerIn: parent
         width: root.size
         height: root.size
-        fillMode: Image.PreserveAspectFit
         asynchronous: true
         cache: true
         sourceSize: Qt.size(256, 256)
-        source: root.thumbable && root.path ? "image://thumb/" + encodeURIComponent(root.path) + "?" + Math.floor(root.mtime) : ""
-        opacity: status === Image.Ready ? 1 : 0
+        source: !root.isDir && root.path && root.fileSpec !== ""
+                && (root.thumbable || root.fileSpec.indexOf("audio/") === 0)
+                ? "image://fileprev/" + encodeURIComponent(root.path) + "?"
+                  + encodeURIComponent(root.labeled ? root.fileSpec : root.fileSpec.replace(/:[^:]*$/, ":"))
+                  + "&" + Math.floor(root.mtime) + "@" + Theme.rev
+                : ""
+        opacity: root.hasFilePreview ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
 }

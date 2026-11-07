@@ -134,12 +134,16 @@ GlassPanel {
                                : "image://thumb/" + encodeURIComponent(pp.info.path) + "?" + Math.floor(pp.info.mtime || 0))
                             : ""
                 }
-                Image {
+                // büyük resim yoksa Arbor'un nesnesi: klasörün içi camın arkasında, ses dosyasında klasörün kapağı
+                FileIcon {
                     anchors.centerIn: parent
                     visible: !big.visible && pp.sel.length <= 1
-                    width: 112; height: 112
-                    sourceSize: Qt.size(224, 224)
-                    source: pp.info.icon ? Theme.icon(pp.info.icon) : ""
+                    size: 112
+                    iconName: pp.info.icon || ""
+                    path: pp.info.path || ""
+                    isDir: pp.info.isDir === true
+                    thumbable: pp.info.thumbable === true
+                    mtime: pp.info.mtime || 0
                 }
                 // çoklu seçim: üst üste binmiş simgeler
                 Item {
@@ -158,7 +162,7 @@ GlassPanel {
                             sourceSize: Qt.size(176, 176)
                             source: {
                                 var r = pp.fm ? pp.fm.get(pp.fm.firstSelectedRow() + index) : null
-                                return r && r.icon ? Theme.icon(r.icon) : Theme.icon("text-x-generic")
+                                return r && r.icon ? Theme.icon(r.icon) : Theme.icon("arbor-file::|text-x-generic")
                             }
                         }
                     }

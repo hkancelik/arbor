@@ -72,7 +72,7 @@ Popup {
             spacing: 12
             FileIcon {
                 size: 56
-                iconName: side.info.icon || "text-x-generic"
+                iconName: side.info.icon || "arbor-file::|text-x-generic"
                 path: side.info.path || ""
                 thumbable: side.info.thumbable === true
                 mtime: side.info.mtime || 0

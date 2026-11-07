@@ -51,12 +51,12 @@ Popup {
         for (i = 0; i < pin.length; i++) add("dir", pin[i].name, pin[i].path, pin[i].icon, pin[i].path)
         // sık gidilenler (en sık önce): yolun parçalarıyla da bulunurlar ("proj arb")
         var fr = Frecency.top(300)
-        for (i = 0; i < fr.length; i++) add("dir", FileOps.displayName(fr[i]), fr[i], "folder-recent|folder", fr[i])
+        for (i = 0; i < fr.length; i++) add("dir", FileOps.displayName(fr[i]), fr[i], "arbor-folder::|folder-recent|folder", fr[i])
         var rec = Places.recent
-        for (i = 0; i < rec.length; i++) add("dir", FileOps.displayName(rec[i]), rec[i], "folder-recent|folder", rec[i])
+        for (i = 0; i < rec.length; i++) add("dir", FileOps.displayName(rec[i]), rec[i], "arbor-folder::|folder-recent|folder", rec[i])
         if (view) {
             var subs = FileOps.subdirs(view.path, false)
-            for (i = 0; i < subs.length; i++) add("dir", subs[i].name, subs[i].path, "folder", subs[i].path)
+            for (i = 0; i < subs.length; i++) add("dir", subs[i].name, subs[i].path, "arbor-folder::|folder", subs[i].path)
         }
         pool = p
         // eşleşme ve sıralama arka uçta (backend/frecency.py): havuz bir kez gider, her tuşta yalnızca sorgu
@@ -74,7 +74,7 @@ Popup {
             var subs = FileOps.subdirs(base, frag.indexOf(".") === 0)
             for (var j = 0; j < subs.length && out.length < 40; j++)
                 if (subs[j].name.toLocaleLowerCase().indexOf(frag) === 0)
-                    out.push({ kind: "dir", title: subs[j].name, sub: subs[j].path, icon: "folder", data: subs[j].path })
+                    out.push({ kind: "dir", title: subs[j].name, sub: subs[j].path, icon: "arbor-folder::|folder", data: subs[j].path })
         } else {
             // bulanık eşleşme × sık gidilme; birkaç kelime yazılırsa yolun parçalarıyla eşleşir (i/ı/İ/I eşdeğer)
             var idx = Frecency.rank(t)
@@ -141,7 +141,7 @@ Popup {
                     Image {
                         Layout.preferredWidth: 20; Layout.preferredHeight: 20
                         sourceSize: Qt.size(40, 40)
-                        source: Theme.icon(r.modelData.icon || "folder")
+                        source: Theme.icon(r.modelData.icon || "arbor-folder::|folder")
                     }
                     Text {
                         textFormat: Text.PlainText
