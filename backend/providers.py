@@ -221,6 +221,10 @@ class FolderLayerProvider(QQuickImageProvider):
         glyph, color = parse_name(icon.split("|")[0]) if icon.startswith(PREFIX) else ("", "")
         side = requested.width() if requested.width() > 0 else 256
         theme, tint = design.current_theme(), _glass_color(color)
+        if layer in ("back", "front"):
+            show = bool(path) and QSettings("Arbor", "arbor").value("prefs/showFolderContents", True, bool)
+            content = pick(path) if show else glassfolder.EMPTY
+            return glassfolder.cached_render(side, theme, glyph, tint, content, layer=layer)
         if layer != "content":
             return glassfolder.cached_render(side, theme, glyph, tint, layer=layer)
         if not QSettings("Arbor", "arbor").value("prefs/showFolderContents", True, bool):

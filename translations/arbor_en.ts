@@ -3204,9 +3204,22 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
 <context>
     <name>JobCard</name>
     <message>
-        <location filename="qml/JobCard.qml" line="88"/>
-        <source>Durdur</source>
-        <translation>Stop</translation>
+        <location filename="qml/JobCard.qml" line="138"/>
+        <source>İptal</source>
+        <translation>Cancel</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="qml/JobCard.qml" line="426"/>
+        <source>Tamamlandı · %n dosya</source>
+        <translation>
+            <numerusform>Completed · %n file</numerusform>
+            <numerusform>Completed · %n files</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="qml/JobCard.qml" line="427"/>
+        <source>%1 · %2 / %3 dosya</source>
+        <translation>%1 · %2 / %3 files</translation>
     </message>
 </context>
 <context>
@@ -5557,57 +5570,57 @@ Combine with text: holiday kind:image size:&gt;1M</translation>
 <context>
     <name>Theme</name>
     <message>
-        <location filename="qml/Theme.qml" line="141"/>
+        <location filename="qml/Theme.qml" line="146"/>
         <source>Değişti</source>
         <translation>Modified</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="141"/>
+        <location filename="qml/Theme.qml" line="146"/>
         <source>Yeni, izlenmiyor</source>
         <translation>New, untracked</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="141"/>
+        <location filename="qml/Theme.qml" line="146"/>
         <source>Hazırlandı</source>
         <translation>Staged</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="142"/>
+        <location filename="qml/Theme.qml" line="147"/>
         <source>Çakışma</source>
         <translation>Conflict</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="142"/>
+        <location filename="qml/Theme.qml" line="147"/>
         <source>Yok sayılıyor</source>
         <translation>Ignored</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="151"/>
+        <location filename="qml/Theme.qml" line="156"/>
         <source>Resim</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="151"/>
+        <location filename="qml/Theme.qml" line="156"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="151"/>
+        <location filename="qml/Theme.qml" line="156"/>
         <source>Ses</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="152"/>
+        <location filename="qml/Theme.qml" line="157"/>
         <source>Belge</source>
         <translation>Document</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="152"/>
+        <location filename="qml/Theme.qml" line="157"/>
         <source>Arşiv</source>
         <translation>Archive</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="152"/>
+        <location filename="qml/Theme.qml" line="157"/>
         <source>Diğer</source>
         <translation>Other</translation>
     </message>

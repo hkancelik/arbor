@@ -999,6 +999,7 @@ ApplicationWindow {
     }
     JobCard {
         id: fileJob
+        backdrop: contentRoot
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 18
@@ -1008,6 +1009,7 @@ ApplicationWindow {
     // dönüşümler ayrı kuyrukta: kopyalama kartının üstünde kendi kartı
     JobCard {
         source: Converter
+        backdrop: contentRoot
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 18

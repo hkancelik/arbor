@@ -409,7 +409,142 @@ def sen_liquid(later, done):
     later(300, go)
 
 
-SCENARIOS = {"liquid": sen_liquid, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+def _mk_jobcard(extra_info="", name="jc"):
+    ev("Qt.callLater(function () {"
+       " var s = Qt.createQmlObject('import QtQuick; QtObject {"
+       " property bool busy: true;"
+       " property real progress: 0.4;"
+       " property bool indeterminate: false;"
+       " property string jobTitle: \"Kopyalanıyor: 10 öğe\";"
+       " property int cancelCalls: 0;"
+       " function cancel() { cancelCalls++ }"
+       " property var jobInfo: ({"
+       " kind: \"copy\", srcDir: %s, srcIcon: \"arbor-folder:pictures:\","
+       " dstDir: %s, dstIcon: \"arbor-folder::\","
+       " files: 10, filesDone: 3, bytes: 1000, bytesDone: 400,"
+       " sizeText: \"400 B / 1,0 KB\", speedText: \"500 B/sn\", etaText: \"2 sn kaldı\","
+       " icons: [\"arbor-file:image/png:PNG\"]%s })"
+       " }', contentItem, %s);"
+       " var c = Qt.createQmlObject('import QtQuick; JobCard { }', contentItem, %s);"
+       " c.objectName = '%s';"
+       " c.source = s;"
+       " })" % (json.dumps(photo_dir), json.dumps(target), extra_info, _QML_URL, _QML_URL, name))
+    jc = "%s(contentItem, '%s')" % (_FIND, name)
+    return jc, "(%s).source" % jc
+
+
+def sen_jobcard(later, done):
+    ev("Config.setReduceMotion(false)")
+    jc, src = _mk_jobcard()
+
+    def step_b():
+        lane = "%s(%s, 'jobLane')" % (_FIND, jc)
+        sb = "%s(%s, 'jobSrcBack')" % (_FIND, jc)
+        sf = "%s(%s, 'jobSrcFront')" % (_FIND, jc)
+        db = "%s(%s, 'jobDstBack')" % (_FIND, jc)
+        df = "%s(%s, 'jobDstFront')" % (_FIND, jc)
+        p0 = "%s(%s, 'jobPaper0')" % (_FIND, jc)
+        tube = "%s(%s, 'liquidBar')" % (_FIND, jc)
+        fill = "%s(%s, 'liquidFill')" % (_FIND, jc)
+        title = "%s(%s, 'jobTitleText')" % (_FIND, jc)
+        eta = "%s(%s, 'jobEtaText')" % (_FIND, jc)
+        size_t = "%s(%s, 'jobSizeText')" % (_FIND, jc)
+        speed_t = "%s(%s, 'jobSpeedText')" % (_FIND, jc)
+
+        out["srcBackZ"] = ev("(%s) ? (%s).z : null" % (sb, sb))
+        out["srcFrontZ"] = ev("(%s) ? (%s).z : null" % (sf, sf))
+        out["dstBackZ"] = ev("(%s) ? (%s).z : null" % (db, db))
+        out["dstFrontZ"] = ev("(%s) ? (%s).z : null" % (df, df))
+        out["paper0Z"] = ev("(%s) ? (%s).z : null" % (p0, p0))
+        out["readyStatus"] = ev("Image.Ready")
+        out["images"] = evj(
+            "(function (root) { if (!root) return []; var r = []; (function f(it) {"
+            " if (it.fillMode !== undefined && it.status !== undefined) r.push({n: it.objectName, s: it.status});"
+            " var c = it.children || []; for (var i = 0; i < c.length; i++) f(c[i]) })(root); return r })(%s)" % lane
+        )
+        out["titleText"] = ev("(%s) ? (%s).text : null" % (title, title))
+        out["etaText"] = ev("(%s) ? (%s).text : null" % (eta, eta))
+        out["sizeText"] = ev("(%s) ? (%s).text : null" % (size_t, size_t))
+        out["speedText"] = ev("(%s) ? (%s).text : null" % (speed_t, speed_t))
+        out["paperVisibleNormal"] = ev("(%s) ? (%s).visible : null" % (p0, p0))
+
+        ev("Config.setReduceMotion(true)")
+        out["paperVisibleReduced"] = ev("(%s) ? (%s).visible : null" % (p0, p0))
+        out["tubeWidth"] = ev("(%s) ? (%s).width : null" % (tube, tube))
+        out["fillWidth"] = ev("(%s) ? (%s).width : null" % (fill, fill))
+
+        ev("(%s).indeterminate = true" % src)
+        out["indeterminateFillWidth"] = ev("(%s) ? (%s).width : null" % (fill, fill))
+        ev("Config.setReduceMotion(false)")
+        out["nonPaperInfiniteLoops"] = ev(
+            "(function (root) { if (!root) return -1; var n = 0; (function f(o) { if (!o) return;"
+            " if (o.loops === Animation.Infinite && String(o.objectName || '').indexOf('jobPaper') !== 0) n++;"
+            " var d = o.data || []; for (var i = 0; i < d.length; i++) f(d[i]);"
+            " var c = o.children || []; for (var j = 0; j < c.length; j++) if (d.indexOf(c[j]) < 0) f(c[j]);"
+            " })(root); return n })(%s)" % jc
+        )
+        ev("(%s).indeterminate = false" % src)
+
+        ev("(%s).busy = false" % src)
+        out["doneTitle"] = ev("(%s) ? (%s).text : null" % (title, title))
+        out["donePaperVisible"] = ev("(%s) ? (%s).visible : null" % (p0, p0))
+        later(1900, step_c)
+
+    def step_c():
+        out["afterDoneVisible"] = ev("(%s) ? (%s).visible : null" % (jc, jc))
+        ev("(%s).busy = true" % src)
+        later(500, step_d)
+
+    def step_d():
+        btn = "%s(%s, 'jobCancelButton')" % (_FIND, jc)
+        title = "%s(%s, 'jobTitleText')" % (_FIND, jc)
+        ev("if (%s) (%s).clicked()" % (btn, btn))
+        out["cancelCalls"] = ev("(%s) ? (%s).cancelCalls : null" % (src, src))
+        ev("(%s).busy = false" % src)
+        out["cancelCardVisible"] = ev("(%s) ? (%s).visible : null" % (jc, jc))
+        out["cancelTitle"] = ev("(%s) ? (%s).text : null" % (title, title))
+        ev("(%s).busy = true" % src)
+        later(200, step_e)
+
+    def step_e():
+        out["shortVisibleDuring"] = ev("(%s) ? (%s).visible : null" % (jc, jc))
+        ev("(%s).busy = false" % src)
+        later(300, step_f)
+
+    def step_f():
+        title = "%s(%s, 'jobTitleText')" % (_FIND, jc)
+        out["shortVisibleAfter"] = ev("(%s) ? (%s).visible : null" % (jc, jc))
+        out["shortTitle"] = ev("(%s) ? (%s).text : null" % (title, title))
+        done()
+
+    later(900, step_b)
+
+
+def sen_jobcard_delete(later, done):
+    jc, _src = _mk_jobcard(', dstDir: "", dstIcon: ""', "jcDel")
+
+    def check():
+        db = "%s(%s, 'jobDstBack')" % (_FIND, jc)
+        df = "%s(%s, 'jobDstFront')" % (_FIND, jc)
+        out["dstBackVisible"] = ev("(%s) ? (%s).visible : false" % (db, db))
+        out["dstFrontVisible"] = ev("(%s) ? (%s).visible : false" % (df, df))
+        done()
+
+    later(600, check)
+
+
+def sen_jobcard_convert(later, done):
+    jc, _src = _mk_jobcard(', targetIcon: "arbor-file:image/webp:WEBP"', "jcConv")
+
+    def check():
+        t0 = "%s(%s, 'jobPaperTarget0')" % (_FIND, jc)
+        out["hasTarget0"] = ev("!!(%s)" % t0)
+        done()
+
+    later(600, check)
+
+
+SCENARIOS = {"liquid": sen_liquid, "jobcard": sen_jobcard, "jobcard_delete": sen_jobcard_delete, "jobcard_convert": sen_jobcard_convert, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
 

@@ -152,6 +152,20 @@ class ProviderTests(unittest.TestCase):
         _set("showFolderContents", False)
         self.assertEqual(self._layer("content").width(), 1)
 
+    def test_folderlayer_back_front_have_content(self):
+        from backend import glassfolder
+        self._pics()
+        theme = design.current_theme()
+        empty_back = glassfolder.cached_render(256, theme, "", "", layer="back")
+        empty_front = glassfolder.cached_render(256, theme, "", "", layer="front")
+        back = self._layer("back")
+        front = self._layer("front")
+        self.assertGreater(_mean_diff(back, empty_back), 3)
+        self.assertNotEqual(front, empty_front)
+        _set("showFolderContents", False)
+        self.assertEqual(self._layer("back"), empty_back)
+        self.assertEqual(self._layer("front"), empty_front)
+
     def test_trash_icon_name(self):
         self.assertTrue(util.special_icon(util.TRASH_FILES).startswith("arbor-folder:trash:"))
 
@@ -267,6 +281,18 @@ class FileProviderTests(unittest.TestCase):
         st = os.stat(self.d)
         os.utime(self.d, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))  # aynı saniyede de değişsin
         self.assertEqual(foldercontent.cached_cover(self.d), os.path.join(self.d, "cover.jpg"))
+
+
+def _mean_diff(a, b):
+    w, h = a.width(), a.height()
+    total = 0.0
+    count = 0
+    for y in range(0, h, 4):
+        for x in range(0, w, 4):
+            ca, cb = a.pixelColor(x, y), b.pixelColor(x, y)
+            total += (abs(ca.red() - cb.red()) + abs(ca.green() - cb.green()) + abs(ca.blue() - cb.blue())) / 3.0
+            count += 1
+    return total / max(1, count)
 
 
 def fileicons_plain(fam, label):

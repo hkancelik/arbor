@@ -39,5 +39,79 @@ class LiquidBarTests(unittest.TestCase):
         self.assertEqual(sb["rect4Count"], 0)
 
 
+class JobCardTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = run_probe("jobcard")
+        cls.out_del = run_probe("jobcard_delete")
+        cls.out_conv = run_probe("jobcard_convert")
+
+    def test_jobcard_layers_order(self):
+        o = self.out
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        self.assertIsNotNone(o["srcBackZ"])
+        self.assertIsNotNone(o["paper0Z"])
+        self.assertIsNotNone(o["srcFrontZ"])
+        self.assertLess(o["srcBackZ"], o["paper0Z"])
+        self.assertLess(o["paper0Z"], o["srcFrontZ"])
+        self.assertLess(o["dstBackZ"], o["paper0Z"])
+        self.assertLess(o["paper0Z"], o["dstFrontZ"])
+        self.assertTrue(len(o["images"]) >= 7)
+        for img in o["images"]:
+            self.assertEqual(img["s"], o["readyStatus"], img)
+
+    def test_jobcard_liquid_follows_progress(self):
+        o = self.out
+        self.assertIsNotNone(o["tubeWidth"])
+        self.assertEqual(o["fillWidth"], round(0.4 * o["tubeWidth"]))
+
+    def test_jobcard_texts(self):
+        o = self.out
+        self.assertIn("3 / 10 dosya", o["titleText"] or "")
+        self.assertEqual(o["etaText"], "2 sn kaldı")
+        self.assertEqual(o["sizeText"], "400 B / 1,0 KB")
+        self.assertEqual(o["speedText"], "500 B/sn")
+
+    def test_jobcard_done(self):
+        o = self.out
+        self.assertEqual(o["doneTitle"], "Tamamlandı · 10 dosya")
+        self.assertFalse(o["donePaperVisible"])
+        self.assertFalse(o["afterDoneVisible"])
+
+    def test_jobcard_cancel_no_done(self):
+        o = self.out
+        self.assertEqual(o["cancelCalls"], 1)
+        self.assertFalse(o["cancelCardVisible"])
+        self.assertNotIn("Tamamlandı", o["cancelTitle"] or "")
+
+    def test_jobcard_short_job_hidden(self):
+        o = self.out
+        self.assertFalse(o["shortVisibleDuring"])
+        self.assertFalse(o["shortVisibleAfter"])
+        self.assertNotIn("Tamamlandı", o["shortTitle"] or "")
+
+    def test_jobcard_indeterminate_static(self):
+        o = self.out
+        self.assertEqual(o["indeterminateFillWidth"], 0)
+        self.assertEqual(o["nonPaperInfiniteLoops"], 0)
+
+    def test_jobcard_reduce_motion(self):
+        o = self.out
+        self.assertTrue(o["paperVisibleNormal"])
+        self.assertFalse(o["paperVisibleReduced"])
+
+    def test_jobcard_delete_and_convert(self):
+        d = self.out_del
+        self.assertEqual(d["errors"], [])
+        self.assertEqual(d["qmlErrors"], [])
+        self.assertFalse(d["dstBackVisible"])
+        self.assertFalse(d["dstFrontVisible"])
+        c = self.out_conv
+        self.assertEqual(c["errors"], [])
+        self.assertEqual(c["qmlErrors"], [])
+        self.assertTrue(c["hasTarget0"])
+
+
 if __name__ == "__main__":
     unittest.main()
