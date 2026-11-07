@@ -13,12 +13,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 _cfg = tempfile.TemporaryDirectory(prefix="arbor-design-")
 os.environ["XDG_CONFIG_HOME"] = _cfg.name
 
-from PySide6.QtCore import QSize, Qt  # noqa: E402
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QPainter, QPalette  # noqa: E402
+from PySide6.QtGui import QColor, QGuiApplication, QPalette  # noqa: E402
 app = QGuiApplication.instance() or QGuiApplication(sys.argv)
 app.setOrganizationName("Arbor")
 
-from backend import design, providers  # noqa: E402
+from backend import design  # noqa: E402
 from backend.prefs import Config  # noqa: E402
 
 
@@ -110,61 +109,6 @@ class DesignTests(unittest.TestCase):
         cfg = Config(); cfg.reset(); design.apply(app, cfg)
         design.capture_system(app)
         self.assertEqual(design.system_accent(), "#E5534B")
-
-
-def _ink(img):
-    """Opak piksellerin ortalama açıklığı (simge çizgisinin rengi)."""
-    img = img.convertToFormat(QImage.Format_ARGB32)
-    vals = [img.pixelColor(x, y).lightness() for y in range(img.height()) for x in range(img.width())
-            if img.pixelColor(x, y).alpha() > 128]
-    return sum(vals) / len(vals) if vals else None
-
-
-def _solid(size, colors):
-    img = QImage(size, size, QImage.Format_ARGB32_Premultiplied)
-    img.fill(Qt.transparent)
-    p = QPainter(img)
-    w = size // len(colors)
-    for i, c in enumerate(colors):
-        p.fillRect(i * w, 2, w, size - 4, QColor(c))
-    p.end()
-    return img
-
-
-class SymbolicIconTests(unittest.TestCase):
-    """Sistem simge motoru (KIconEngine) yoksa tek renkli simgeleri tema metin rengine boyayan yol."""
-
-    def test_monochrome_icon_takes_text_color(self):
-        out = providers.tint_symbolic(_solid(16, ["#232629"]), QColor("#F3F3F4"))
-        self.assertGreater(_ink(out), 200)
-        self.assertEqual(out.pixelColor(8, 0).alpha(), 0)  # saydam kenar saydam kalır
-
-    def test_multicolor_and_saturated_icons_untouched(self):
-        for colors in (["#232629", "#3DAEE9"], ["#E5534B"]):
-            src = _solid(16, colors)
-            out = providers.tint_symbolic(src, QColor("#F3F3F4"))
-            self.assertEqual(out.convertToFormat(QImage.Format_ARGB32), src.convertToFormat(QImage.Format_ARGB32))
-
-    @unittest.skipUnless(os.path.isfile("/usr/share/icons/breeze/actions/16/go-previous.svg"), "breeze yok")
-    def test_provider_follows_theme_with_qt_engine(self):
-        # ekransız ortamda KDE platform teması yok: Qt'nin kendi motoru boyamadan çizer (gerçek oturumda
-        # simge teması bulunamayınca ya da Plasma dışında olan budur); sağlayıcı yine tema rengini vermeli
-        old = (QIcon.themeSearchPaths(), QIcon.themeName())
-        QIcon.setThemeSearchPaths(["/usr/share/icons"])
-        QIcon.setThemeName("breeze")
-        prov = providers.IconProvider()
-        cfg = Config(); cfg.reset(); design.apply(app, cfg)
-        try:
-            for theme, light in (("grafit", True), ("sut", False), ("renk", True)):
-                cfg.setTheme(theme)
-                ink = _ink(prov.requestPixmap("go-previous|@%d" % cfg.designRev, QSize(), QSize(32, 32)).toImage())
-                if light:
-                    self.assertGreater(ink, 200, theme)
-                else:
-                    self.assertLess(ink, 60, theme)
-        finally:
-            cfg.reset()
-            QIcon.setThemeSearchPaths(old[0]); QIcon.setThemeName(old[1])
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ import os
 import tempfile
 
 from PySide6.QtCore import QMimeDatabase, QSize, QUrl, Qt
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QImageReader, QPainter, QPalette, QPixmap
+from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap
 from PySide6.QtQuick import QQuickImageProvider
 
 from .foldericons import PREFIX, folder_svg, own_line_svg, parse_name, render_svg
@@ -13,35 +13,6 @@ from .util import is_regular
 
 _MDB = QMimeDatabase()
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "thumbnails")
-
-
-def tint_symbolic(img, color):
-    """Tek renkli, gri (sembolik) simgeyi verilen renge boyar; çok renkli ya da renkli simge olduğu gibi kalır.
-    Plasma'da KIconEngine bunu uygulama paletiyle zaten yapar (o zaman renk aynıdır); ama simge teması
-    bulunamayınca ya da Plasma dışında Qt'nin kendi motoru SVG'yi gömülü rengiyle çizer (koyu temada koyu çizgi)."""
-    src = img.convertToFormat(QImage.Format_ARGB32)
-    data = bytes(src.constBits())  # bayt sırası B, G, R, A; satırlar 4 bayta hizalı, dolgu yok
-    ink = None
-    for i in range(0, len(data), 4):
-        if data[i + 3] < 96:
-            continue  # kenar yumuşatması: yuvarlama rengi oynatır
-        b, g, r = data[i], data[i + 1], data[i + 2]
-        if ink is None:
-            if max(r, g, b) - min(r, g, b) > 24:
-                return img  # renkli (uyarı kırmızısı, vurgu mavisi…): bilerek renkli
-            ink = (r, g, b)
-        elif abs(r - ink[0]) > 24 or abs(g - ink[1]) > 24 or abs(b - ink[2]) > 24:
-            return img  # birden çok renk: dosya türü/uygulama simgesi
-    if ink is None:
-        return img
-    out = QImage(src.size(), QImage.Format_ARGB32_Premultiplied)
-    out.fill(Qt.transparent)
-    p = QPainter(out)
-    p.drawImage(0, 0, src)
-    p.setCompositionMode(QPainter.CompositionMode_SourceIn)  # saydamlık korunur, yalnızca renk değişir
-    p.fillRect(out.rect(), QColor(color))
-    p.end()
-    return out
 
 
 class IconProvider(QQuickImageProvider):
@@ -72,10 +43,7 @@ class IconProvider(QQuickImageProvider):
         if pm.isNull():
             pm = QPixmap(side, side)
             pm.fill(Qt.transparent)
-            return pm
-        # paletin o anki metin rengi: design.py paleti simge sürümünü artırmadan önce kurar
-        tinted = tint_symbolic(pm.toImage(), QGuiApplication.palette().color(QPalette.WindowText))
-        return QPixmap.fromImage(tinted)
+        return pm
 
 
 def _cache_lookup(uri, mtime):
