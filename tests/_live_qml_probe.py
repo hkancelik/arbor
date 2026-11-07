@@ -367,7 +367,49 @@ def sen_drag(later, done):
     later(400, pick)
 
 
-SCENARIOS = {"drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+def sen_liquid(later, done):
+    ev("Config.setReduceMotion(true)")
+    bar = mk("LiquidBar", "width: 200; value: 0.32; glow: true", "lb")
+
+    def go():
+        b = bar
+        fill = "%s(%s, 'liquidFill')" % (_FIND, b)
+        glow = "%s(%s, 'liquidGlow')" % (_FIND, b)
+        out["fillWidth"] = ev("(%s) ? (%s).width : null" % (fill, fill))
+        out["hasGlow"] = ev("!!(%s)" % glow)
+        out["infiniteLoops"] = ev(
+            "(function (root) { if (!root) return -1; var n = 0; (function f(o) { if (!o) return;"
+            " if (o.loops === Animation.Infinite) n++; var d = o.data || [];"
+            " for (var i = 0; i < d.length; i++) f(d[i]); var c = o.children || [];"
+            " for (var j = 0; j < c.length; j++) if (d.indexOf(c[j]) < 0) f(c[j]); })(root); return n })(%s)" % b
+        )
+        ev("Config.setTheme('grafit')")
+        out["grafitTop"] = ev("(%s) ? String((%s).topColor) : null" % (b, b))
+        out["grafitBottom"] = ev("(%s) ? String((%s).bottomColor) : null" % (b, b))
+        ev("Config.setTheme('sut')")
+        out["sutTop"] = ev("(%s) ? String((%s).topColor) : null" % (b, b))
+        out["sutBottom"] = ev("(%s) ? String((%s).bottomColor) : null" % (b, b))
+        ev("Config.setTheme('renk')")
+        out["renkTop"] = ev("(%s) ? String((%s).topColor) : null" % (b, b))
+        out["renkBottom"] = ev("(%s) ? String((%s).bottomColor) : null" % (b, b))
+        ev("Config.setTheme('grafit')")
+        sb = "%s(contentItem, 'sidebarPanel')" % _FIND
+        out["sidebar"] = evj(
+            "(function (sb) { var drives = []; (function f(it) { if (!it) return;"
+            " if (it.isDrive === true && it.entry && it.entry.mounted !== false) drives.push(it);"
+            " var c = it.children || []; for (var i = 0; i < c.length; i++) f(c[i]) })(sb);"
+            " var liq = 0, r4 = 0; for (var d = 0; d < drives.length; d++) {"
+            " (function g(it) { if (it.objectName === 'liquidFill') liq++;"
+            " if (it.height === 4 && it.radius === 2) r4++;"
+            " var c = it.children || []; for (var i = 0; i < c.length; i++) g(c[i]) })(drives[d]); }"
+            " return {drives: drives.length, liquidCount: liq, rect4Count: r4} })(%s)" % sb
+        )
+        ev("Config.setReduceMotion(false)")
+        done()
+    later(300, go)
+
+
+SCENARIOS = {"liquid": sen_liquid, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
 

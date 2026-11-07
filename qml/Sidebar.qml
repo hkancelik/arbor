@@ -473,7 +473,7 @@ GlassPanel {
         }
 
         Layout.fillWidth: true
-        implicitHeight: isDrive && entry.mounted !== false ? 46 : 32
+        implicitHeight: isDrive && entry.mounted !== false ? 52 : 32
         opacity: entry.missing ? 0.5 : (isDrive && entry.mounted === false ? 0.7 : 1)
         z: 2
         radius: 10
@@ -495,42 +495,38 @@ GlassPanel {
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
-                Text {
-                    textFormat: Text.PlainText
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 5
+                RowLayout {
                     Layout.fillWidth: true
-                    text: pr.entry.name
-                    elide: Text.ElideRight
-                    font.pixelSize: Theme.fs
-                    font.weight: pr.current ? Font.DemiBold : Font.Normal
-                    color: Theme.text
+                    spacing: 6
+                    Text {
+                        textFormat: Text.PlainText
+                        Layout.fillWidth: true
+                        text: pr.entry.name
+                        elide: Text.ElideRight
+                        font.pixelSize: Theme.fs
+                        font.weight: pr.current ? Font.DemiBold : Font.Normal
+                        color: Theme.text
+                    }
+                    Text {
+                        textFormat: Text.PlainText
+                        visible: pr.isDrive
+                        text: pr.mounting ? qsTr("bağlanıyor…") : (pr.entry.freeText || "")
+                        font.pixelSize: 11
+                        color: Theme.faint
+                        Layout.alignment: Qt.AlignBaseline
+                    }
                 }
-                Item {
+                LiquidBar {
                     visible: pr.isDrive && pr.entry.mounted !== false
                     Layout.fillWidth: true
-                    implicitHeight: 4
-                    // şimdilik nötr çubuk (dolu kısmı metin rengi %70); dolmak üzereyse uyarı rengi kalır
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 2
-                        color: Theme.line
-                    }
-                    Rectangle {
-                        width: parent.width * (pr.entry.used || 0)
-                        height: parent.height
-                        radius: 2
-                        color: (pr.entry.used || 0) > 0.9 ? Theme.danger : Theme.tint(Theme.text, 0.7)
-                    }
+                    height: 12
+                    value: pr.entry.used || 0
+                    animated: false
+                    topColor: (pr.entry.used || 0) > 0.9 ? Qt.lighter(Theme.danger, 1.2) : Theme.liquidTop
+                    bottomColor: (pr.entry.used || 0) > 0.9 ? Theme.danger : Theme.liquidBottom
                 }
-            }
-            Text {
-                textFormat: Text.PlainText
-                visible: pr.isDrive
-                text: pr.mounting ? qsTr("bağlanıyor…") : (pr.entry.freeText || "")
-                font.pixelSize: 11
-                color: Theme.faint
-                Layout.alignment: Qt.AlignBottom
-                Layout.bottomMargin: 7
             }
         }
         MouseArea {

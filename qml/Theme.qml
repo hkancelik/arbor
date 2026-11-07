@@ -42,7 +42,8 @@ QtObject {
             line: _w(0.06), field: _w(0.05), hover: _w(0.055), press: _w(0.10),
             shadow: _k(0.45), scrim: _k(0.45),
             // hazırlanan değişiklik mavi değil camgöbeği-yeşil: vurgu beyaz olduğundan ondan ayrı durmalı
-            gitModified: "#e3b341", gitNew: "#57c785", gitStaged: "#5cc8b8"
+            gitModified: "#e3b341", gitNew: "#57c785", gitStaged: "#5cc8b8",
+            liquidTop: "#f4f4f6", liquidBottom: "#a9a9b0"
         },
         sut: {
             canvas: "#f2f2f4", glow: _w(1),
@@ -54,7 +55,8 @@ QtObject {
             ring: "#18181a", ringText: "#ffffff", rowSel: _w(0.95),
             line: _k(0.06), field: _w(0.55), hover: _k(0.045), press: _k(0.085),
             shadow: Qt.rgba(0.1, 0.1, 0.12, 0.16), scrim: Qt.rgba(0.08, 0.08, 0.09, 0.28),
-            gitModified: "#b7791f", gitNew: "#2f855a", gitStaged: "#1f8f80"
+            gitModified: "#b7791f", gitNew: "#2f855a", gitStaged: "#1f8f80",
+            liquidTop: "#56565c", liquidBottom: "#18181b"
         },
         renk: {
             canvas: "#0c0e0c", glow: tint(accent, 0.13),
@@ -66,7 +68,8 @@ QtObject {
             ring: accent, ringText: _onColor(accent), rowSel: tint(accent, 0.16),
             line: _w(0.06), field: _w(0.05), hover: _w(0.055), press: _w(0.10),
             shadow: _k(0.45), scrim: _k(0.45),
-            gitModified: "#e3b341", gitNew: "#57c785", gitStaged: "#5cc8b8"
+            gitModified: "#e3b341", gitNew: "#57c785", gitStaged: "#5cc8b8",
+            liquidTop: Qt.lighter(accent, 1.35), liquidBottom: Qt.darker(accent, 1.45)
         }
     })
     readonly property var _c: _t[themeName] || _t.grafit
@@ -128,6 +131,8 @@ QtObject {
     readonly property color ring: _c.ring
     readonly property color ringText: _c.ringText
     readonly property color focus: _c.focus
+    readonly property color liquidTop: _c.liquidTop
+    readonly property color liquidBottom: _c.liquidBottom
 
     readonly property color gitModified: _c.gitModified
     readonly property color gitNew: _c.gitNew
