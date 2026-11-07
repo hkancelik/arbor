@@ -14,6 +14,10 @@ Item {
     property bool isDir: false
     // düz küçük resim (medya galerisi): nesneye yerleştirilmeden, en-boy oranı korunarak; nesne yalnız yedek
     property bool plain: false
+    // canlı klasör: durağan görüntü yerine katmanlı LiveFolder (içerik kalkar, kapak eğilir)
+    property bool live: false
+    readonly property bool liveActive: live && isDir && size > 32 && path !== ""
+    readonly property bool liveShown: liveLoader.item !== null && liveLoader.item.ready
     readonly property bool hasFolderPreview: folderPrev.status === Image.Ready && folderPrev.implicitWidth > 1
     readonly property bool hasFilePreview: filePrev.status === Image.Ready && filePrev.implicitWidth > 1
     readonly property bool hasPlainThumb: plainThumb.status === Image.Ready
@@ -39,7 +43,7 @@ Item {
         sourceSize: Qt.size(root.size * Screen.devicePixelRatio, root.size * Screen.devicePixelRatio)
         source: root.iconName ? Theme.icon(root.shownName) : ""
         // içerikli çizim gelince çapraz geçiş (anında gizlenirse bir kare boş kalır)
-        opacity: root.hasThumb ? 0 : 1
+        opacity: (root.hasThumb || root.liveShown) ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
@@ -55,10 +59,10 @@ Item {
         cache: true
         sourceSize: Qt.size(Math.max(64, root.size * Screen.devicePixelRatio), Math.max(64, root.size * Screen.devicePixelRatio))
         // `size > 32` mantıksal piksel (glassfolder.SMALL 32 ise fiziksel piksel): küçük simgede içerik istenmez
-        source: root.isDir && root.size > 32 && root.path
+        source: root.isDir && root.size > 32 && root.path && !root.liveActive
                 ? "image://folderprev/" + encodeURIComponent(root.path) + "?" + encodeURIComponent(root.iconName) + "&" + Math.floor(root.mtime) + "@" + Theme.rev
                 : ""
-        opacity: root.hasFolderPreview ? 1 : 0
+        opacity: root.hasFolderPreview && !root.liveActive ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
     }
 
@@ -96,5 +100,19 @@ Item {
                 ? "image://thumb/" + encodeURIComponent(root.path) + "?" + Math.floor(root.mtime) : ""
         opacity: root.hasPlainThumb ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.normal) } }
+    }
+
+    // canlı katmanlar hazır olunca tek karede devralır (durağan taban aynı anda söner): titreme olmaz
+    Loader {
+        id: liveLoader
+        anchors.centerIn: parent
+        active: root.liveActive
+        visible: root.liveShown
+        sourceComponent: LiveFolder {
+            size: root.size
+            path: root.path
+            iconName: root.iconName
+            mtime: root.mtime
+        }
     }
 }
