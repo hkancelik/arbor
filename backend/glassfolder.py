@@ -348,14 +348,35 @@ def _bold_mark(size, glyph):
 
 def render(size, theme, glyph="", color="", content=EMPTY, layer="all"):
     """size × size cam klasör. layer: "all", "back" (gölge+gövde+cep+içerik) ya da "front"
-    (kapakla sınırlı bulanık kopya + cam + işaret, saydam zemin üstünde)."""
+    (kapakla sınırlı bulanık kopya + cam + işaret, saydam zemin üstünde). QML'in kendi bulanıklığını
+    uyguladığı katmanlar: "body" (gölge+gövde+cep), "content" (yalnız içerik, gölgeli), "glass" (cam+işaret,
+    bulanık kopyasız), "mask" (kapak şekli opak beyaz)."""
     m = material(theme, color)
     s = size / 200
     small = size <= SMALL
+    out = _image(size)
+    if layer == "mask":
+        _over(out, _silhouette(_mask(COVER, size), QColor(255, 255, 255)))
+        return out
+    if layer == "glass":
+        _over(out, _glass(size, m))
+        mark = _bold_mark(size, glyph) if size <= TINY else _etch(size, glyph)
+        if mark is not None:
+            _over(out, mark)
+        return out
     body = _body(size, m)
     stuff = _content(size, content, m) if not small and content.kind != "empty" else None
-
-    out = _image(size)
+    if layer == "body":
+        _over(out, _ground_shadow(size, m))
+        _over(out, body)
+        _over(out, _pocket(size))
+        return out
+    if layer == "content":
+        if stuff is not None:
+            shade = blur(_silhouette(stuff, QColor(0, 0, 0)), 2.5 * s)
+            _over(out, shade, dy=2 * s, opacity=0.28)
+            _over(out, stuff)
+        return out
     if layer in ("all", "back"):
         _over(out, _ground_shadow(size, m))
         _over(out, body)

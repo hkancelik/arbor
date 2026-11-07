@@ -202,6 +202,35 @@ class FolderPreviewProvider(QQuickImageProvider):
         return glassfolder.render(side, design.current_theme(), glyph, _glass_color(color), content)
 
 
+class FolderLayerProvider(QQuickImageProvider):
+    """image://folderlayer/<yol>?<simge adı>&<katman>&<mtime>@<sürüm> → cam klasörün tek katmanı
+    (body, content, glass, mask). content katmanı klasör içeriğinden (ayar kapalıysa ya da içerik yoksa
+    1×1 boş); diğerleri içeriksiz ve önbellekli."""
+
+    def __init__(self):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+
+    def requestImage(self, id_, size, requested):
+        from PySide6.QtCore import QSettings
+        from .foldercontent import pick
+        enc, _, rest = id_.partition("?")
+        path = QUrl.fromPercentEncoding(enc.encode())
+        parts = rest.split("&")
+        icon = QUrl.fromPercentEncoding(parts[0].encode())
+        layer = parts[1] if len(parts) > 1 else "all"
+        glyph, color = parse_name(icon.split("|")[0]) if icon.startswith(PREFIX) else ("", "")
+        side = requested.width() if requested.width() > 0 else 256
+        theme, tint = design.current_theme(), _glass_color(color)
+        if layer != "content":
+            return glassfolder.cached_render(side, theme, glyph, tint, layer=layer)
+        if not QSettings("Arbor", "arbor").value("prefs/showFolderContents", True, bool):
+            return _none()
+        content = pick(path)
+        if content.kind == "empty":
+            return _none()
+        return glassfolder.render(side, theme, glyph, tint, content, "content")
+
+
 @functools.lru_cache(maxsize=32)
 def _audio_cover_object(cover, mtime, side, label, theme, revision):
     """Albüm nesnesi: aynı klasördeki her parça aynı kapağı çizer; (kapak, mtime, boy, etiket, tema, tasarım

@@ -37,7 +37,7 @@ from backend.trashkeeper import TrashKeeper  # noqa: E402
 from backend.terminal import Terminal  # noqa: E402
 from backend.tags import Tags  # noqa: E402
 from backend.wallpaper import Wallpaper  # noqa: E402
-from backend.providers import (FilePreviewProvider, FolderPreviewProvider, IconProvider, ThumbProvider,  # noqa: E402
+from backend.providers import (FilePreviewProvider, FolderLayerProvider, FolderPreviewProvider, IconProvider, ThumbProvider,  # noqa: E402
                                ViewProvider)
 
 
@@ -161,6 +161,7 @@ def build(argv):
     engine.addImageProvider("thumb", ThumbProvider())
     engine.addImageProvider("view", ViewProvider())
     engine.addImageProvider("folderprev", FolderPreviewProvider())
+    engine.addImageProvider("folderlayer", FolderLayerProvider())
     engine.addImageProvider("fileprev", FilePreviewProvider())
     engine.addImageProvider("page", PageProvider())
     engine.addImageProvider("strip", StripProvider())

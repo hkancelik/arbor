@@ -95,6 +95,39 @@ class GlassFolderTests(unittest.TestCase):
             real = glassfolder.render(200, "grafit", content=glassfolder.Content(kind, [pic]), layer="back")
             self.assertNotEqual(drawn, real, kind)
 
+    def _pic(self):
+        pic = glassfolder.QImage(40, 30, glassfolder.QImage.Format_ARGB32_Premultiplied)
+        pic.fill(QColor("#ff0000"))
+        return pic
+
+    def test_layers_compose_to_all(self):
+        # gövde + içerik + (bulanık içeriğin maskeyle kırpılmışı) + cam, "all" ile yaklaşık aynı olmalı
+        size = 200
+        content = glassfolder.Content("photo", [self._pic()])
+        full = glassfolder.render(size, "grafit", content=content, layer="all")
+        out = glassfolder.render(size, "grafit", content=content, layer="body")
+        stuff = glassfolder.render(size, "grafit", content=content, layer="content")
+        mask = glassfolder.render(size, "grafit", content=content, layer="mask")
+        glassfolder._over(out, stuff)
+        glassfolder._over(out, glassfolder.masked(glassfolder.blur(stuff, 5), mask))
+        glassfolder._over(out, glassfolder.render(size, "grafit", content=content, layer="glass"))
+        total = 0
+        for y in range(0, size, 4):
+            for x in range(0, size, 4):
+                a, b = full.pixelColor(x, y), out.pixelColor(x, y)
+                total += (abs(a.red() - b.red()) + abs(a.green() - b.green()) + abs(a.blue() - b.blue())) / 3
+        self.assertLess(total / (50 * 50), 6)
+
+    def test_mask_layer(self):
+        m = glassfolder.render(200, "grafit", layer="mask")
+        self.assertEqual(m.pixelColor(100, 30 + 8).alpha(), 0)
+        self.assertEqual(m.pixelColor(100, 140 + 8).alpha(), 255)
+
+    def test_glass_has_no_blurred_copy(self):
+        a = glassfolder.render(200, "grafit", content=glassfolder.Content("doc", [self._pic()]), layer="glass")
+        b = glassfolder.render(200, "grafit", layer="glass")
+        self.assertEqual(a, b)
+
     def test_cache_is_fast(self):
         t = time.perf_counter()
         for _ in range(200):

@@ -137,6 +137,21 @@ class ProviderTests(unittest.TestCase):
         ident = QUrl.toPercentEncoding(self.d).data().decode() + "?" + QUrl.toPercentEncoding(icon).data().decode() + "&1@0"
         return providers.FolderPreviewProvider().requestImage(ident, QSize(), QSize(256, 256))
 
+    def _layer(self, layer, icon="arbor-folder::"):
+        from PySide6.QtCore import QSize, QUrl
+        ident = (QUrl.toPercentEncoding(self.d).data().decode() + "?" + QUrl.toPercentEncoding(icon).data().decode()
+                 + "&" + layer + "&1@0")
+        return providers.FolderLayerProvider().requestImage(ident, QSize(), QSize(256, 256))
+
+    def test_folderlayer_provider_content(self):
+        self._pics()
+        self.assertGreater(self._layer("content").width(), 1)
+        self.assertEqual(self._layer("body").width(), 256)
+        self.assertEqual(self._layer("glass").width(), 256)
+        self.assertEqual(self._layer("mask").width(), 256)
+        _set("showFolderContents", False)
+        self.assertEqual(self._layer("content").width(), 1)
+
     def test_trash_icon_name(self):
         self.assertTrue(util.special_icon(util.TRASH_FILES).startswith("arbor-folder:trash:"))
 
