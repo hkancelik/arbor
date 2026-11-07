@@ -1,11 +1,15 @@
 """Dönüştürme kuyruğu. Kopyalama/taşıma kuyruğundan (ops.py) ayrıdır: uzun bir video dönüşümü sürerken
 dosya işlemleri beklemez. Dönüşümler kendi aralarında sırayla çalışır, böylece makineye binen yük sınırlı kalır."""
 import os
+import time
 
-from PySide6.QtCore import QObject, QThread, Property, Signal, Slot
+from PySide6.QtCore import QMimeDatabase, QObject, QThread, Property, Signal, Slot
 
 from . import convert
 from .i18n import tr, trn
+from .jobstats import Rate, fmt_eta
+from .model import file_icon
+from .util import special_icon
 
 
 class _ConvertJob(QThread):
@@ -60,6 +64,10 @@ class Converter(QObject):
         self._job = None
         self._alive = set()
         self._progress, self._label, self._unknown = 0.0, "", False
+        self._rate = Rate()
+        self._icons = []
+        self._last_current = ""
+        self._mdb = QMimeDatabase()
 
     # ---- durum (JobCard bu özellikleri FileOps'takilerle aynı adlarla okur) ----
     busy = Property(bool, lambda s: s._job is not None, notify=busyChanged)
@@ -80,6 +88,43 @@ class Converter(QObject):
         return t + (tr(" (+%1 sırada)", len(self._queue)) if self._queue else "")
 
     jobTitle = Property(str, _title, notify=progressChanged)
+
+    def _file_icon_for(self, path):
+        name = os.path.basename(path.rstrip("/"))
+        mt = self._mdb.mimeTypeForFile(name, QMimeDatabase.MatchMode.MatchExtension)
+        return file_icon(mt, name)
+
+    def _job_info(self):
+        j = self._job
+        if not j:
+            return {}
+        src_dir = os.path.dirname(j.paths[0].rstrip("/")) if j.paths else ""
+        src_icon = (self._ops.info(src_dir).get("icon") or special_icon(src_dir)) if src_dir else ""
+        dst_dir = j.dest or src_dir
+        dst_icon = (self._ops.info(dst_dir).get("icon") or special_icon(dst_dir)) if dst_dir else ""
+        icons = list(self._icons)
+        if not icons and j.paths:
+            idx = max(0, min(j.index, len(j.paths) - 1))
+            icons = [self._file_icon_for(j.paths[idx])]
+        ext = convert.F.out_ext(j.fmt or "pdf")
+        return {
+            "kind": "merge" if j.merge else "convert",
+            "srcDir": src_dir,
+            "srcIcon": src_icon,
+            "dstDir": dst_dir,
+            "dstIcon": dst_icon,
+            "files": len(j.paths),
+            "filesDone": j.index,
+            "bytes": 0,
+            "bytesDone": 0,
+            "sizeText": "",
+            "speedText": "",
+            "etaText": "" if self._unknown else fmt_eta(self._rate.eta),
+            "icons": icons,
+            "targetIcon": self._file_icon_for(f"x.{ext}"),
+        }
+
+    jobInfo = Property("QVariantMap", _job_info, notify=progressChanged)
 
     # ---- QML ----
     @Slot("QVariantList", result="QVariantMap")
@@ -117,9 +162,13 @@ class Converter(QObject):
         if not self._queue:
             self._job = None
             self.busyChanged.emit()
+            self.progressChanged.emit()
             return
         job = self._job = self._queue.pop(0)
         self._progress, self._label, self._unknown = 0.0, "", False
+        self._rate = Rate()
+        self._icons = []
+        self._last_current = ""
         job.progress.connect(self._on_progress)
         job.result.connect(self._on_result)
         self._alive.add(job)
@@ -130,6 +179,16 @@ class Converter(QObject):
 
     def _on_progress(self, frac, label, unknown):
         self._progress, self._label, self._unknown = frac, label, unknown
+        j = self._job
+        if j and j.paths:
+            if not unknown:
+                self._rate.update(frac * len(j.paths), len(j.paths), time.monotonic())
+            idx = max(0, min(j.index, len(j.paths) - 1))
+            cur = j.paths[idx]
+            if cur and cur != self._last_current:
+                self._last_current = cur
+                ic = self._file_icon_for(cur)
+                self._icons = [ic] + [x for x in self._icons if x != ic][:2]
         self.progressChanged.emit()
 
     def _on_result(self, out):

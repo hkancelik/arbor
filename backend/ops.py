@@ -20,6 +20,7 @@ from .util import (HOME, LINK_ICON, is_regular, is_sensitive, open_regular, TRAS
                    remote_root, special_icon, unique_path)
 from . import i18n
 from .i18n import tr, tr_dyn, tr_noop, trn
+from .jobstats import Rate, fmt_eta, fmt_speed
 from . import undolog
 from .undohist import UndoHistory
 
@@ -45,7 +46,7 @@ def _inside(child, parent):
 
 
 class _Job(QThread):
-    progress = Signal(float, str)
+    progress = Signal(float, str, object)
     result = Signal(object)
 
     VERBS = {"copy": tr_noop("Kopyalanıyor"), "move": tr_noop("Taşınıyor"), "delete": tr_noop("Siliniyor"),
@@ -59,6 +60,11 @@ class _Job(QThread):
         self.cancelled = False
         self._done = 0
         self._total = 1
+        self._files_total = 0
+        self._files_done = 0
+        self._bytes_total = 0
+        self._bytes_done = 0
+        self._current = ""
         self._last = 0.0
         self._label = ""
 
@@ -80,35 +86,43 @@ class _Job(QThread):
         now = time.monotonic()
         if force or now - self._last > 0.06:
             self._last = now
-            self.progress.emit(min(1.0, self._done / max(1, self._total)), self._label)
+            self.progress.emit(min(1.0, self._done / max(1, self._total)), self._label, {
+                "files": self._files_total, "filesDone": self._files_done,
+                "bytes": self._bytes_total, "bytesDone": self._bytes_done,
+                "current": self._current,
+            })
 
-    @staticmethod
-    def _measure(paths):
-        total = 0
+    def _measure(self, paths):
+        total = files = 0
         for p in paths:
             if os.path.isdir(p) and not os.path.islink(p):
-                for root, _dirs, files in os.walk(p):
-                    for f in files:
+                for root, _dirs, fs in os.walk(p):
+                    for f in fs:
+                        files += 1
                         try:
                             total += os.lstat(os.path.join(root, f)).st_size
                         except OSError:
                             pass
-                    total += 1
             else:
+                files += 1
                 try:
                     total += os.lstat(p).st_size
                 except OSError:
                     pass
-        return max(1, total)
+        self._files_total = files
+        return total
 
     def _copy_file(self, s, d):
+        self._current = s
         if os.path.islink(s):
             os.symlink(os.readlink(s), d)
+            self._files_done += 1
             return
         mode = os.lstat(s).st_mode
         if stat.S_ISFIFO(mode):
             # boru açılırsa yazan biri gelene dek beklenir; içeriği değil kendisi yeniden oluşturulur
             os.mkfifo(d, stat.S_IMODE(mode))
+            self._files_done += 1
             return
         if not stat.S_ISREG(mode):
             raise OSError(tr("“%1” özel bir dosya (aygıt ya da soket), kopyalanmadı", os.path.basename(s)))
@@ -132,7 +146,9 @@ class _Job(QThread):
                     if n == 0:
                         break
                     self._done += n
+                    self._bytes_done += n
             shutil.copystat(s, d, follow_symlinks=False)
+            self._files_done += 1
         except BaseException:
             try:
                 os.remove(d)
@@ -185,6 +201,7 @@ class _Job(QThread):
                 self._copy_any(de.path, cd, child_merge)
             shutil.copystat(s, d)
         else:
+            self._current = s
             self._copy_file(s, d)
 
     def _merge_move(self, s, d):
@@ -199,8 +216,10 @@ class _Job(QThread):
                     continue
                 self._trash(cd)
             if same:
+                self._current = de.path
                 os.rename(de.path, cd)
                 self._done += 1
+                self._files_done += 1
             else:
                 self._copy_any(de.path, cd)
                 if _is_dir(de.path):
@@ -211,7 +230,8 @@ class _Job(QThread):
         os.rmdir(s)
 
     def _do_copy(self, out):
-        self._total = self._measure(self.sources)
+        self._bytes_total = self._measure(self.sources)
+        self._total = max(1, self._bytes_total)
         for s in self.sources:
             if os.path.isdir(s) and _inside(self.dest, s):
                 out["errors"].append(tr("“%1” kendi içine kopyalanamaz.", os.path.basename(s)))
@@ -231,7 +251,8 @@ class _Job(QThread):
     def _do_duplicate(self, out):
         """Aynı klasörde kopya: her öğe kendi klasöründe benzersiz ada ("ad (2).ext") kopyalanır, çakışma sorulmaz.
         Kopyalama _copy_any ile yapılır: bağlantılar izlenmez, FIFO yeniden oluşturulur, aygıt/soket kopyalanmaz."""
-        self._total = self._measure(self.sources)
+        self._bytes_total = self._measure(self.sources)
+        self._total = max(1, self._bytes_total)
         for s in self.sources:
             s = s.rstrip("/")
             d = unique_path(os.path.dirname(s), os.path.basename(s))
@@ -260,8 +281,10 @@ class _Job(QThread):
             if merge:
                 self._merge_move(s, d)
             elif _same_device(s, os.path.dirname(d)):
+                self._current = s
                 os.rename(s, d)
                 self._done += 1
+                self._files_done += 1
             else:
                 self._copy_any(s, d)
                 if os.path.isdir(s) and not os.path.islink(s):
@@ -276,7 +299,9 @@ class _Job(QThread):
 
     def _do_move(self, out):
         cross = [s for s in self.sources if not _same_device(s, self.dest)]
-        self._total = self._measure(cross) + len(self.sources)
+        self._bytes_total = self._measure(cross)
+        self._files_total += len(self.sources) - len(cross)
+        self._total = self._bytes_total + len(self.sources)
         for s in self.sources:
             if os.path.dirname(s.rstrip("/")) == self.dest.rstrip("/"):
                 continue
@@ -296,16 +321,20 @@ class _Job(QThread):
 
     def _do_movepairs(self, out):
         self._total = len(self.pairs)
+        self._files_total = len(self.pairs)
         for cur, orig in self.pairs:
             target = orig if not os.path.lexists(orig) else unique_path(
                 os.path.dirname(orig), os.path.basename(orig))
             self._move_one(cur, target, out)
             self._tick()
+        self._tick(True)
 
     def _do_delete(self, out):
         self._total = max(1, len(self.sources))
+        self._files_total = len(self.sources)
         for s in self.sources:
             self._label = os.path.basename(s)
+            self._current = s
             try:
                 if os.path.isdir(s) and not os.path.islink(s):
                     shutil.rmtree(s)
@@ -315,13 +344,16 @@ class _Job(QThread):
             except OSError as ex:
                 out["errors"].append(f"{os.path.basename(s)}: {ex.strerror or ex}")
             self._done += 1
+            self._files_done += 1
             self._tick()
+        self._tick(True)
 
 
     # ---- arşivler ----
     def _do_compress(self, out):
         fmt, target = self.decisions["format"], self.decisions["target"]
-        self._total = self._measure(self.sources)
+        self._bytes_total = self._measure(self.sources)
+        self._total = max(1, self._bytes_total)
         base = os.path.dirname(self.sources[0])
         files = []
         for s in self.sources:
@@ -341,6 +373,8 @@ class _Job(QThread):
                         arc = os.path.relpath(f, base)
                         if not os.path.islink(f) and not _is_dir(f) and not is_regular(f):
                             continue      # FIFO, aygıt, soket: ZIP'e konamaz, açmaya çalışmak bekletir
+                        if not _is_dir(f):
+                            self._current = f
                         if os.path.islink(f):
                             # bağlantının hedefini değil kendisini sakla: "notlar.txt → ~/.ssh/id_ed25519"
                             # gibi bir bağlantı paylaşılan arşive gizli dosyanın içeriğini sızdırmasın
@@ -348,20 +382,36 @@ class _Job(QThread):
                             zi.create_system = 3
                             zi.external_attr = (stat.S_IFLNK | 0o777) << 16
                             z.writestr(zi, os.readlink(f))
+                            self._files_done += 1
                             continue
                         z.write(f, arc)
-                        self._done += 1 if _is_dir(f) else os.lstat(f).st_size
+                        if _is_dir(f):
+                            self._done += 1
+                        else:
+                            sz = os.lstat(f).st_size
+                            self._done += sz
+                            self._bytes_done += sz
+                            self._files_done += 1
                         self._tick()
             else:
                 mode = {"tar.gz": "w:gz", "tar.xz": "w:xz", "tar.zst": "w:zst"}[fmt]
                 with tarfile.open(tmp, mode) as t:
                     for f in files:
                         self._label = os.path.basename(f)
+                        if not _is_dir(f):
+                            self._current = f
                         t.add(f, os.path.relpath(f, base), recursive=False)
-                        self._done += 1 if _is_dir(f) else os.lstat(f).st_size
+                        if _is_dir(f):
+                            self._done += 1
+                        else:
+                            sz = os.lstat(f).st_size
+                            self._done += sz
+                            self._bytes_done += sz
+                            self._files_done += 1
                         self._tick()
             os.replace(tmp, target)
             out["pairs"].append((self.sources[0], target))
+            self._tick(True)
         except BaseException:
             try:
                 os.remove(tmp)
@@ -395,7 +445,9 @@ class _Job(QThread):
             if zipfile.is_zipfile(archive):
                 with zipfile.ZipFile(archive) as z:
                     infos = z.infolist()
-                    self._total = max(1, sum(i.file_size for i in infos))
+                    self._files_total = sum(1 for i in infos if not i.is_dir())
+                    self._bytes_total = sum(i.file_size for i in infos)
+                    self._total = max(1, self._bytes_total)
                     self._check_space(dest)
                     for i in infos:
                         name = self._zip_name(i)
@@ -406,6 +458,7 @@ class _Job(QThread):
                         if i.is_dir():
                             os.makedirs(target, exist_ok=True)
                             continue
+                        self._current = target
                         os.makedirs(os.path.dirname(target), exist_ok=True)
                         with z.open(i) as src, open(target, "wb") as dst:
                             while True:
@@ -415,28 +468,44 @@ class _Job(QThread):
                                     break
                                 dst.write(buf)
                                 self._done += len(buf)
+                                self._bytes_done += len(buf)
+                        self._files_done += 1
             elif tarfile.is_tarfile(archive):
                 with tarfile.open(archive) as t:
                     members = t.getmembers()
-                    self._total = max(1, sum(m.size for m in members))
+                    self._files_total = sum(1 for m in members if not m.isdir())
+                    self._bytes_total = sum(m.size for m in members)
+                    self._total = max(1, self._bytes_total)
                     self._check_space(dest)
                     for m in members:
                         self._label = os.path.basename(m.name)
+                        if not m.isdir():
+                            self._current = os.path.join(tmp, m.name)
                         self._tick()
                         t.extract(m, tmp, filter="data")
                         self._done += m.size
+                        self._bytes_done += m.size
+                        if not m.isdir():
+                            self._files_done += 1
             else:
                 # rar, 7z, iso ve diğerleri: libarchive (bsdtar) güvenli varsayılanlarla açar
                 self._label = os.path.basename(archive)
+                self._current = archive
+                self._files_total = 1
                 self._tick(True)
                 tool = shutil.which("bsdtar")
                 if not tool:
                     raise OSError(tr("Bu arşiv türünü açmak için bsdtar gerekli"))
-                self._total = max(1, _bsdtar_total(tool, archive))
+                self._bytes_total = _bsdtar_total(tool, archive)
+                self._total = max(1, self._bytes_total)
                 self._check_space(dest)
                 r = subprocess.run([tool, "-xf", archive, "-C", tmp], capture_output=True, text=True)
                 if r.returncode != 0:
                     raise OSError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else tr("Arşiv açılamadı"))
+                self._done = self._total
+                self._bytes_done = self._bytes_total
+                self._files_done = 1
+            self._tick(True)
             if mount:
                 for root, dirs, fs in os.walk(tmp):
                     for f in fs:
@@ -573,6 +642,10 @@ class FileOps(QObject):
         self._job = None
         self._progress = 0.0
         self._label = ""
+        self._rate = Rate()
+        self._stats = {"files": 0, "filesDone": 0, "bytes": 0, "bytesDone": 0}
+        self._icons = []
+        self._last_current = ""
         self._undo = []
         self._hist = UndoHistory(self)      # imza, doğrulama, kalıcılık ve geçmiş penceresi (undohist.py)
         self._exifDone.connect(self._exif_finished)
@@ -597,6 +670,49 @@ class FileOps(QObject):
         return tr("%1: %2", tr_dyn(_Job.VERBS.get(self._job.kind, "")), _plural_items(n))
 
     jobTitle = Property(str, _job_title, notify=busyChanged)
+
+    def _file_icon_for(self, path):
+        from .model import file_icon
+        name = os.path.basename(path.rstrip("/"))
+        mt = self._mdb.mimeTypeForFile(name, QMimeDatabase.MatchMode.MatchExtension)
+        return file_icon(mt, name)
+
+    def _job_info(self):
+        job = self._job
+        if not job:
+            return {}
+        first_src = job.sources[0] if job.sources else (job.pairs[0][0] if job.pairs else "")
+        src_dir = os.path.dirname(first_src.rstrip("/")) if first_src else ""
+        src_icon = (self.info(src_dir).get("icon") or special_icon(src_dir)) if src_dir else ""
+        if job.kind == "delete":
+            dst_dir, dst_icon = "", ""
+        elif job.kind == "movepairs":
+            dst_dir = os.path.dirname(job.pairs[0][1].rstrip("/")) if job.pairs else ""
+            dst_icon = (self.info(dst_dir).get("icon") or special_icon(dst_dir)) if dst_dir else ""
+        else:
+            dst_dir = job.dest or src_dir
+            dst_icon = (self.info(dst_dir).get("icon") or special_icon(dst_dir)) if dst_dir else ""
+        files = int(self._stats.get("files", 0))
+        files_done = int(self._stats.get("filesDone", 0))
+        bytes_total = int(self._stats.get("bytes", 0))
+        bytes_done = int(self._stats.get("bytesDone", 0))
+        return {
+            "kind": job.kind,
+            "srcDir": src_dir,
+            "srcIcon": src_icon,
+            "dstDir": dst_dir,
+            "dstIcon": dst_icon,
+            "files": files,
+            "filesDone": files_done,
+            "bytes": bytes_total,
+            "bytesDone": bytes_done,
+            "sizeText": f"{fmt_size(bytes_done)} / {fmt_size(bytes_total)}" if bytes_total > 0 else "",
+            "speedText": fmt_speed(self._rate.speed) if bytes_total > 0 else "",
+            "etaText": fmt_eta(self._rate.eta),
+            "icons": list(self._icons),
+        }
+
+    jobInfo = Property("QVariantMap", _job_info, notify=progressChanged)
     canUndo = Property(bool, lambda s: bool(s._undo), notify=undoChanged)
     undoText = Property(str, lambda s: s._undo[-1]["text"] if s._undo else "", notify=undoChanged)
 
@@ -610,9 +726,14 @@ class FileOps(QObject):
         if not self._queue:
             self._job = None
             self.busyChanged.emit()
+            self.progressChanged.emit()
             return
         self._job = self._queue.pop(0)
         self._progress, self._label = 0.0, ""
+        self._rate = Rate()
+        self._stats = {"files": 0, "filesDone": 0, "bytes": 0, "bytesDone": 0}
+        self._icons = []
+        self._last_current = ""
         self._job.progress.connect(self._on_progress)
         self._job.result.connect(self._on_result)
         job = self._job
@@ -622,8 +743,23 @@ class FileOps(QObject):
         self.progressChanged.emit()
         self._job.start()
 
-    def _on_progress(self, frac, label):
+    def _on_progress(self, frac, label, stats=None):
         self._progress, self._label = frac, label
+        if stats is not None:
+            files = int(stats.get("files", 0))
+            files_done = int(stats.get("filesDone", 0))
+            bytes_total = int(stats.get("bytes", 0))
+            bytes_done = int(stats.get("bytesDone", 0))
+            self._stats = {"files": files, "filesDone": files_done, "bytes": bytes_total, "bytesDone": bytes_done}
+            if bytes_total > 0:
+                self._rate.update(bytes_done, bytes_total, time.monotonic())
+            else:
+                self._rate.update(files_done, files, time.monotonic())
+            cur = stats.get("current") or ""
+            if cur and cur != self._last_current:
+                self._last_current = cur
+                ic = self._file_icon_for(cur)
+                self._icons = [ic] + [x for x in self._icons if x != ic][:2]
         self.progressChanged.emit()
 
     def _on_result(self, out):
