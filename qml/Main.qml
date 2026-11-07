@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Shapes
 import QtCore
 import Arbor
 
@@ -396,7 +397,50 @@ ApplicationWindow {
         onClicked: (m) => m.button === Qt.BackButton ? cv.back() : cv.forward()
     }
 
+    // ---- zemin ----
+    // zemin rengi ve üstten radyal ışıltı; yüzen cam levhaların (kenar çubuğu, önizleme) backdrop'u da bu katman:
+    // levhaların atası değil arkalarındaki kardeş (R4), neredeyse hiç değişmediği için canlı yakalaması ucuz
+    Item {
+        id: windowBg
+        anchors.fill: parent
+        Rectangle { anchors.fill: parent; color: Theme.canvas }
+        Item {
+            id: windowGlow
+            objectName: "windowGlow"
+            anchors.fill: parent
+            visible: Theme.glowOn
+            clip: true
+            // taslaktaki radial-gradient(1000px 420px at X% -12%, renk, saydam %60): 600 × 252 px'lik elips;
+            // Süt'te ışık sol üstte ve biraz daha yukarıda, Renkli cam'da sağa kayık
+            readonly property real cx: width * (Theme.themeName === "sut" ? 0.30 : Theme.themeName === "renk" ? 0.70 : 0.60)
+            readonly property real cy: height * (Theme.themeName === "sut" ? -0.20 : -0.12)
+            Shape {
+                x: windowGlow.cx - 600
+                y: windowGlow.cy - 600
+                width: 1200
+                height: 1200
+                // daire çizilip dikeyde basılır: RadialGradient yalnızca dairesel
+                transform: Scale { origin.x: 600; origin.y: 600; yScale: 0.42 }
+                ShapePath {
+                    strokeWidth: -1
+                    fillGradient: RadialGradient {
+                        centerX: 600; centerY: 600; centerRadius: 600
+                        focalX: 600; focalY: 600
+                        GradientStop { position: 0; color: Theme.glowColor }
+                        GradientStop { position: 1; color: Theme.tint(Theme.glowColor, 0) }
+                    }
+                    startX: 0; startY: 0
+                    PathLine { x: 1200; y: 0 }
+                    PathLine { x: 1200; y: 1200 }
+                    PathLine { x: 0; y: 1200 }
+                    PathLine { x: 0; y: 0 }
+                }
+            }
+        }
+    }
+
     // ---- yerleşim ----
+    // kenar çubuğu ve önizleme pencere kenarından 10 px içeride yüzen cam levhalar
     RowLayout {
         anchors.fill: parent
         spacing: 0
@@ -404,6 +448,10 @@ ApplicationWindow {
         Sidebar {
             Layout.preferredWidth: prefs.sidebarWidth
             Layout.fillHeight: true
+            Layout.leftMargin: 10
+            Layout.topMargin: 10
+            Layout.bottomMargin: 10
+            backdrop: windowBg
             currentPath: cv ? cv.path : ""
             onNavigate: (p) => cv.go(p)
             onShowUsage: (p) => usageDialog.start(p)
@@ -439,6 +487,7 @@ ApplicationWindow {
             HeaderBar {
                 id: header
                 Layout.fillWidth: true
+                backdrop: windowBg
                 view: win.cv
                 viewMode: win.curMode
                 previewVisible: prefs.previewVisible
@@ -578,6 +627,10 @@ ApplicationWindow {
             visible: prefs.previewVisible
             Layout.preferredWidth: prefs.previewWidth
             Layout.fillHeight: true
+            Layout.rightMargin: 10
+            Layout.topMargin: 10
+            Layout.bottomMargin: 10
+            backdrop: windowBg
             view: win.cv
             onOpenWith: (paths, anchor) => { openWithMenu.load(paths); openWithMenu.popup(anchor, 0, anchor.height + 4) }
         }
@@ -587,8 +640,8 @@ ApplicationWindow {
         id: sp
         signal dragged(real dx)
         Layout.fillHeight: true
+        // çizgi yok: levhalar arasındaki boşluk ayırır; sürükleme alanı aynı
         implicitWidth: 1
-        Rectangle { anchors.fill: parent; color: Theme.line }
         MouseArea {
             anchors.fill: parent
             anchors.leftMargin: -4

@@ -131,12 +131,16 @@ def sen_controls(later, done):
     done()
 
 
+# GlassPanel ya da ondan türeyen bir tür mü (Sidebar, kapsül…): toString yalnızca en alttaki türün adını verir
+_IS_GLASS = "(function (p) { return !!p && p._blurOn !== undefined && %s(p, 'glassBlur') !== null })" % _FIND
+
+
 # panel için R4 denetimi: backdrop dolu, panelin atası değil, bulanıklık gerçekten açık
 def _panel_info(panel):
     return evj("(function (p) { if (!p) return null; var anc = false;"
                " for (var q = p.parent; q; q = q.parent) if (q === p.backdrop) anc = true;"
-               " return {glass: p.toString().indexOf('GlassPanel') >= 0, backdrop: p.backdrop !== null,"
-               " ancestor: anc, blurOn: p._blurOn, blurVisible: %s(p, 'glassBlur').visible} })(%s)" % (_FIND, panel))
+               " return {glass: %s(p), backdrop: p.backdrop !== null,"
+               " ancestor: anc, blurOn: p._blurOn, blurVisible: %s(p, 'glassBlur').visible} })(%s)" % (_IS_GLASS, _FIND, panel))
 
 
 def sen_sheets(later, done):
@@ -179,7 +183,34 @@ def sen_sheets(later, done):
     later(300, read_menu)
 
 
+def sen_shell(later, done):
+    # pencere iskeleti: yüzen cam kenar çubuğu ve önizleme, dört kapsül, zemin ışıltısı
+    ev("Config.setWindowGlow(true)")
+    ev("prefs.previewVisible = true")
+
+    def geom(name):
+        return evj("(function (p) { if (!p) return null; var m = p.mapToItem(null, 0, 0);"
+                   " return {x: m.x, y: m.y, width: p.width, height: p.height, radius: p.radius,"
+                   " rightGap: win.width - (m.x + p.width), bottomGap: win.height - (m.y + p.height)} })"
+                   "(%s(contentItem, '%s'))" % (_FIND, name))
+
+    def read():
+        out["sidebar"] = geom("sidebarPanel")
+        out["preview"] = geom("previewPanel")
+        out["sidebarGlass"] = _panel_info("%s(contentItem, 'sidebarPanel')" % _FIND)
+        out["previewGlass"] = _panel_info("%s(contentItem, 'previewPanel')" % _FIND)
+        out["capsules"] = [n for n in ("capNav", "capSearch", "capView", "capTools")
+                           if ev("%s(%s(contentItem, '%s'))" % (_IS_GLASS, _FIND, n))]
+        out["glowVisible"] = ev("%s(contentItem, 'windowGlow').visible" % _FIND)
+        ev("Config.setWindowGlow(false)")
+        out["glowVisibleWhenOff"] = ev("%s(contentItem, 'windowGlow').visible" % _FIND)
+        ev("Config.setWindowGlow(true)")
+        done()
+    later(300, read)
+
+
 SCENARIOS = {
+    "shell": sen_shell,
     "sheets": sen_sheets,
     "tokens": sen_tokens,
     "controls": sen_controls,

@@ -4,6 +4,8 @@ import QtQuick.Controls.Basic
 TextField {
     id: f
     property string iconName
+    // düz: dolgu ve kenar yok (cam kapsülün içinde; kapsül zaten zemin)
+    property bool flat: false
     implicitHeight: 32
     leftPadding: iconName ? 32 : 10
     rightPadding: 10
@@ -16,8 +18,8 @@ TextField {
 
     background: Rectangle {
         radius: Theme.rControl
-        color: Theme.field
-        border.width: 1
+        color: f.flat ? "transparent" : Theme.field
+        border.width: f.flat ? 0 : 1
         border.color: Theme.glassEdge
         // odakta kenar değil, 3 px dışa yayılan yumuşak ışık
         Rectangle {

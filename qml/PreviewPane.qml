@@ -5,8 +5,10 @@ import QtQuick.Layouts
 import Arbor
 
 // Sağ panel: seçili öğenin önizlemesi ve ayrıntıları; seçim yoksa bulunulan klasör.
-Rectangle {
+// Pencerenin içinde yüzen ikinci cam levha (backdrop'u Main.qml verir: zemin katmanı).
+GlassPanel {
     id: pp
+    objectName: "previewPanel"
     property var view
     readonly property var fm: view ? view.model : null
     signal openWith(var paths, Item anchor)
@@ -31,7 +33,7 @@ Rectangle {
     property string pdfPath: ""
     readonly property bool pagedPdf: pages > 0 && sel.length === 1 && info.regular === true && info.mime === "application/pdf"
 
-    color: Theme.canvas
+    radius: 16
 
     function refresh() {
         if (!fm) return
@@ -94,11 +96,8 @@ Rectangle {
         }
     }
 
-    Rectangle { width: 1; height: parent.height; color: Theme.line }
-
     Flickable {
         anchors.fill: parent
-        anchors.leftMargin: 1
         contentHeight: body.implicitHeight + 40
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -202,79 +201,91 @@ Rectangle {
                 color: Theme.dim
             }
 
-            Rectangle { Layout.fillWidth: true; Layout.topMargin: 16; Layout.bottomMargin: 10; height: 1; color: Theme.line }
-
-            // ---- ayrıntılar ----
-            GridLayout {
+            // ---- ayrıntılar: tek kartta, satırlar arasında ince cam çizgisi ----
+            Rectangle {
                 Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 12
-                rowSpacing: 7
+                Layout.topMargin: 16
+                visible: infoRows.count > 0
+                implicitHeight: infoCol.implicitHeight
+                radius: 12
+                color: Theme.field
+                border.width: 1
+                border.color: Theme.glassEdge
 
-                Repeater {
-                    model: {
-                        var i = pp.info, rows = []
-                        if (pp.sel.length > 1) {
-                            var s = pp.fm ? pp.fm.selectionInfo : {}
-                            rows.push([qsTr("İçerik"), qsTr("%n dosya", "", s.files || 0) + (s.dirs ? ", " + qsTr("%n klasör", "", s.dirs) : "")])
-                            rows.push([qsTr("Toplam"), pp.computing ? qsTr("hesaplanıyor…") : (pp.totalText || s.sizeText || "")])
+                Column {
+                    id: infoCol
+                    width: parent.width
+
+                    Repeater {
+                        id: infoRows
+                        model: {
+                            var i = pp.info, rows = []
+                            if (pp.sel.length > 1) {
+                                var s = pp.fm ? pp.fm.selectionInfo : {}
+                                rows.push([qsTr("İçerik"), qsTr("%n dosya", "", s.files || 0) + (s.dirs ? ", " + qsTr("%n klasör", "", s.dirs) : "")])
+                                rows.push([qsTr("Toplam"), pp.computing ? qsTr("hesaplanıyor…") : (pp.totalText || s.sizeText || "")])
+                                return rows
+                            }
+                            if (i.path === undefined) return rows
+                            if (i.isDir) {
+                                if (i.children >= 0) rows.push([qsTr("İçerik"), qsTr("%n öğe", "", i.children) + (i.hiddenChildren ? qsTr(" (+%1 gizli)").arg(i.hiddenChildren) : "")])
+                                if (pp.sel.length === 1) rows.push([qsTr("Boyut"), pp.computing ? qsTr("hesaplanıyor…") : pp.totalText])
+                            } else {
+                                rows.push([qsTr("Boyut"), i.size])
+                                if (i.dimensions) rows.push([qsTr("Ölçüler"), i.dimensions])
+                                if (i.taken) rows.push([qsTr("Çekim tarihi"), i.taken])
+                                if (i.camera) rows.push([qsTr("Kamera"), i.camera])
+                                if (i.gps) rows.push([qsTr("Çekilen yer"), i.gps, i.gpsUrl])
+                                if (pp.media.rows) rows = rows.concat(pp.media.rows)
+                                if (pp.pagedPdf) rows.push([qsTr("Sayfa"), String(pp.pages)])
+                            }
+                            rows.push([qsTr("Değiştirilme"), i.modified])
+                            var tg = Tags.tagsOf(i.path)
+                            if (tg.length) rows.push([qsTr("Etiketler"), tg.join(", ")])
+                            var gs = pp.sel.length === 1 && pp.fm ? pp.fm.get(pp.fm.firstSelectedRow()).git : ""
+                            if (gs) rows.push(["Git", Theme.gitLabel(gs)])
+                            if (i.link) rows.push([qsTr("Hedef"), i.link])
+                            rows.push([qsTr("Konum"), String(i.parent).replace(FileOps.homePath(), "~"), i.parent])
+                            rows.push([qsTr("İzinler"), i.permissions])
+                            rows.push([qsTr("Sahibi"), i.owner])
                             return rows
                         }
-                        if (i.path === undefined) return rows
-                        if (i.isDir) {
-                            if (i.children >= 0) rows.push([qsTr("İçerik"), qsTr("%n öğe", "", i.children) + (i.hiddenChildren ? qsTr(" (+%1 gizli)").arg(i.hiddenChildren) : "")])
-                            if (pp.sel.length === 1) rows.push([qsTr("Boyut"), pp.computing ? qsTr("hesaplanıyor…") : pp.totalText])
-                        } else {
-                            rows.push([qsTr("Boyut"), i.size])
-                            if (i.dimensions) rows.push([qsTr("Ölçüler"), i.dimensions])
-                            if (i.taken) rows.push([qsTr("Çekim tarihi"), i.taken])
-                            if (i.camera) rows.push([qsTr("Kamera"), i.camera])
-                            if (i.gps) rows.push([qsTr("Çekilen yer"), i.gps, i.gpsUrl])
-                            if (pp.media.rows) rows = rows.concat(pp.media.rows)
-                            if (pp.pagedPdf) rows.push([qsTr("Sayfa"), String(pp.pages)])
-                        }
-                        rows.push([qsTr("Değiştirilme"), i.modified])
-                        var tg = Tags.tagsOf(i.path)
-                        if (tg.length) rows.push([qsTr("Etiketler"), tg.join(", ")])
-                        var gs = pp.sel.length === 1 && pp.fm ? pp.fm.get(pp.fm.firstSelectedRow()).git : ""
-                        if (gs) rows.push(["Git", Theme.gitLabel(gs)])
-                        if (i.link) rows.push([qsTr("Hedef"), i.link])
-                        rows.push([qsTr("Konum"), String(i.parent).replace(FileOps.homePath(), "~"), i.parent])
-                        rows.push([qsTr("İzinler"), i.permissions])
-                        rows.push([qsTr("Sahibi"), i.owner])
-                        return rows
-                    }
-                    delegate: Item {
-                        required property var modelData
-                        required property int index
-                        Layout.columnSpan: 2
-                        Layout.fillWidth: true
-                        implicitHeight: Math.max(k.implicitHeight, v.implicitHeight)
-                        Text {
-                            textFormat: Text.PlainText
-                            id: k
-                            width: 86
-                            text: modelData[0]
-                            font.pixelSize: Theme.fsSmall
-                            color: Theme.faint
-                        }
-                        Text {
-                            textFormat: Text.PlainText
-                            id: v
-                            x: 92
-                            width: parent.width - 92
-                            text: modelData[1] || "—"
-                            wrapMode: Text.WrapAnywhere
-                            font.pixelSize: Theme.fsSmall
-                            font.family: modelData[0] === qsTr("İzinler") ? "monospace" : Qt.application.font.family
-                            color: (modelData[0] === qsTr("Konum") || modelData[0] === qsTr("Çekilen yer")) && locMa.containsMouse ? Theme.accent : Theme.text
-                            MouseArea {
-                                id: locMa
-                                anchors.fill: parent
-                                enabled: modelData[0] === qsTr("Konum") || modelData[0] === qsTr("Çekilen yer")
-                                hoverEnabled: true
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: modelData[0] === "Konum" ? pp.view.go(modelData[2]) : FileOps.openUrl(modelData[2])
+                        delegate: Item {
+                            required property var modelData
+                            required property int index
+                            width: infoCol.width
+                            implicitHeight: Math.max(k.implicitHeight, v.implicitHeight) + 16
+                            Rectangle { visible: index > 0; x: 1; width: parent.width - 2; height: 1; color: Theme.glassEdge }
+                            Text {
+                                textFormat: Text.PlainText
+                                id: k
+                                x: 12
+                                y: 8
+                                width: 86
+                                text: modelData[0]
+                                font.pixelSize: Theme.fsSmall
+                                color: Theme.faint
+                            }
+                            Text {
+                                textFormat: Text.PlainText
+                                id: v
+                                x: 98
+                                y: 8
+                                width: parent.width - 110
+                                text: modelData[1] || "—"
+                                horizontalAlignment: Text.AlignRight
+                                wrapMode: Text.WrapAnywhere
+                                font.pixelSize: Theme.fsSmall
+                                font.family: modelData[0] === qsTr("İzinler") ? "monospace" : Qt.application.font.family
+                                color: (modelData[0] === qsTr("Konum") || modelData[0] === qsTr("Çekilen yer")) && locMa.containsMouse ? Theme.accent : Theme.text
+                                MouseArea {
+                                    id: locMa
+                                    anchors.fill: parent
+                                    enabled: modelData[0] === qsTr("Konum") || modelData[0] === qsTr("Çekilen yer")
+                                    hoverEnabled: true
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: modelData[0] === "Konum" ? pp.view.go(modelData[2]) : FileOps.openUrl(modelData[2])
+                                }
                             }
                         }
                     }
@@ -372,14 +383,17 @@ Rectangle {
             // ---- eylemler ----
             RowLayout {
                 visible: pp.sel.length === 1
-                Layout.topMargin: 18
-                spacing: 8
+                Layout.fillWidth: true
+                Layout.topMargin: 14
+                spacing: 6
                 PButton {
+                    Layout.fillWidth: true
                     primary: true
                     text: pp.info.isDir ? qsTr("Aç") : qsTr("Aç")
                     onClicked: pp.info.isDir ? pp.view.go(pp.info.path) : FileOps.openFile(pp.info.path)
                 }
                 PButton {
+                    Layout.fillWidth: true
                     visible: !pp.info.isDir
                     text: qsTr("Birlikte aç…")
                     onClicked: pp.openWith(pp.sel, this)

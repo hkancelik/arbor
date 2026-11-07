@@ -3,10 +3,13 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Arbor
 
-// Üst çubuk: gezinme düğmeleri, ekmek kırıntısı + büyük klasör adı, arama, görünüm denetimleri.
-Rectangle {
+// Üst çubuk: gezinme düğmeleri, büyük klasör adı + altında ekmek kırıntısı, arama, görünüm denetimleri.
+// Çizgisiz ve saydam: zemin ışıltısı arkadan görünür. Düğmeler dört cam kapsülde toplanır.
+Item {
     id: hb
     property var view
+    // kapsüllerin bulanıklaştırdığı katman: arkalarındaki zemin (atası olmamalı, bkz. GlassPanel)
+    property Item backdrop: null
     property string viewMode
     property bool previewVisible
     property bool splitActive
@@ -21,8 +24,7 @@ Rectangle {
     readonly property var fm: view ? view.model : null
     readonly property string path: fm ? fm.path : ""
 
-    implicitHeight: 70
-    color: Theme.canvas
+    implicitHeight: 64
 
     function editPath() {
         pathEdit.text = path === FileOps.homePath() ? "~" : path
@@ -57,32 +59,112 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        spacing: 2
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        anchors.topMargin: 8
+        spacing: 10
 
-        IconButton { iconName: "go-previous"; tip: qsTr("Geri"); keys: "Alt+Sol"; enabled: hb.view && hb.view.canBack; onClicked: hb.view.back() }
-        IconButton { iconName: "go-next"; tip: qsTr("İleri"); keys: "Alt+Sağ"; enabled: hb.view && hb.view.canForward; onClicked: hb.view.forward() }
-        IconButton { iconName: "go-up"; tip: qsTr("Üst klasör"); keys: "Alt+Yukarı"; enabled: hb.view && hb.view.canUp; onClicked: hb.view.up() }
+        // ---- gezinme ----
+        Capsule {
+            objectName: "capNav"
+            CapButton { iconName: "go-previous"; tip: qsTr("Geri"); keys: "Alt+Sol"; enabled: hb.view && hb.view.canBack; onClicked: hb.view.back() }
+            CapButton { iconName: "go-next"; tip: qsTr("İleri"); keys: "Alt+Sağ"; enabled: hb.view && hb.view.canForward; onClicked: hb.view.forward() }
+            CapButton { iconName: "go-up"; tip: qsTr("Üst klasör"); keys: "Alt+Yukarı"; enabled: hb.view && hb.view.canUp; onClicked: hb.view.up() }
+        }
 
         // ---- konum ----
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: 10
-            Layout.rightMargin: 12
+            Layout.leftMargin: 4
+            Layout.rightMargin: 2
 
             Column {
                 id: crumbsCol
                 visible: !hb.editing
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                spacing: 1
+                spacing: 2
 
+                Item {
+                    width: parent.width
+                    height: titleText.implicitHeight
+                    Text {
+                        textFormat: Text.PlainText
+                        id: titleText
+                        width: Math.min(implicitWidth, parent.width)
+                        text: !hb.fm || !hb.fm.searching ? (hb.view ? hb.view.title : "")
+                            : hb.fm.searchKind === "tag" ? qsTr("Etiket: %1").arg(hb.fm.searchQuery)
+                            : hb.fm.searchKind === "content" ? qsTr("İçinde “%1” geçenler").arg(hb.fm.searchQuery)
+                            : qsTr("“%1” araması").arg(hb.fm.searchQuery)
+                        elide: Text.ElideMiddle
+                        font.pixelSize: 22
+                        font.weight: Font.Bold
+                        font.letterSpacing: -0.3
+                        color: Theme.text
+                    }
+                    Rectangle {
+                        id: branchChip
+                        visible: hb.fm && hb.fm.gitBranch !== "" && !hb.fm.searching
+                        anchors.left: titleText.right
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: titleText.verticalCenter
+                        width: branchRow.implicitWidth + 16
+                        height: 22
+                        radius: 11
+                        color: Theme.field
+                        Row {
+                            id: branchRow
+                            anchors.centerIn: parent
+                            spacing: 5
+                            Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: Theme.icon("vcs-branch|git"); anchors.verticalCenter: parent.verticalCenter }
+                            Text { textFormat: Text.PlainText; text: hb.fm ? hb.fm.gitBranch : ""; font.pixelSize: Theme.fsSmall; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
+                    Segmented {
+                        id: modeSeg
+                        visible: hb.fm && hb.fm.searching && hb.fm.searchKind !== "tag"
+                        anchors.left: searchInfo.right
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: titleText.verticalCenter
+                        implicitHeight: 24
+                        options: [{ value: "name", label: qsTr("Adlarda") }, { value: "content", label: qsTr("İçeriklerde") }]
+                        value: hb.fm ? hb.fm.searchKind : "name"
+                        onPicked: (v) => v === "content" ? hb.fm.searchContent(hb.fm.searchQuery) : hb.fm.searchRecursive(hb.fm.searchQuery)
+                    }
+                    PButton {
+                        visible: hb.fm && hb.fm.searching && hb.fm.searchKind !== "tag"
+                        anchors.left: modeSeg.right
+                        anchors.leftMargin: 8
+                        anchors.verticalCenter: titleText.verticalCenter
+                        implicitHeight: 24
+                        text: qsTr("Aramayı kaydet")
+                        onClicked: hb.saveSearch()
+                    }
+                    Text {
+                        textFormat: Text.PlainText
+                        id: searchInfo
+                        anchors.left: titleText.right
+                        anchors.leftMargin: 10
+                        anchors.baseline: titleText.baseline
+                        visible: hb.fm && hb.fm.searching
+                        text: hb.fm ? (hb.fm.searchBusy ? qsTr("aranıyor…") : qsTr("%n sonuç", "", hb.fm.count) + (hb.fm.searchTruncated ? qsTr(" (ilk 3000)") : "")) : ""
+                        font.pixelSize: Theme.fsSmall
+                        color: Theme.dim
+                    }
+                    MouseArea {
+                        anchors.fill: titleText
+                        cursorShape: Qt.IBeamCursor
+                        enabled: hb.fm && !hb.fm.searching
+                        onClicked: hb.editPath()
+                    }
+                }
                 Flickable {
                     id: crumbFlick
+                    // kökte (ya da aramada) kırıntı yok: boş satır başlığı yukarı itmesin
+                    visible: crumbRow.width > 0
                     width: parent.width
-                    height: 18
+                    height: 16
                     contentWidth: crumbRow.width
                     interactive: contentWidth > width
                     clip: true
@@ -148,80 +230,6 @@ Rectangle {
                         }
                     }
                 }
-
-                Item {
-                    width: parent.width
-                    height: titleText.implicitHeight
-                    Text {
-                        textFormat: Text.PlainText
-                        id: titleText
-                        width: Math.min(implicitWidth, parent.width)
-                        text: !hb.fm || !hb.fm.searching ? (hb.view ? hb.view.title : "")
-                            : hb.fm.searchKind === "tag" ? qsTr("Etiket: %1").arg(hb.fm.searchQuery)
-                            : hb.fm.searchKind === "content" ? qsTr("İçinde “%1” geçenler").arg(hb.fm.searchQuery)
-                            : qsTr("“%1” araması").arg(hb.fm.searchQuery)
-                        elide: Text.ElideMiddle
-                        font.pixelSize: Theme.fsTitle
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: -0.3
-                        color: Theme.text
-                    }
-                    Rectangle {
-                        id: branchChip
-                        visible: hb.fm && hb.fm.gitBranch !== "" && !hb.fm.searching
-                        anchors.left: titleText.right
-                        anchors.leftMargin: 10
-                        anchors.verticalCenter: titleText.verticalCenter
-                        width: branchRow.implicitWidth + 16
-                        height: 22
-                        radius: 11
-                        color: Theme.field
-                        Row {
-                            id: branchRow
-                            anchors.centerIn: parent
-                            spacing: 5
-                            Image { width: 12; height: 12; sourceSize: Qt.size(24, 24); source: Theme.icon("vcs-branch|git"); anchors.verticalCenter: parent.verticalCenter }
-                            Text { textFormat: Text.PlainText; text: hb.fm ? hb.fm.gitBranch : ""; font.pixelSize: Theme.fsSmall; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
-                        }
-                    }
-                    Segmented {
-                        id: modeSeg
-                        visible: hb.fm && hb.fm.searching && hb.fm.searchKind !== "tag"
-                        anchors.left: searchInfo.right
-                        anchors.leftMargin: 12
-                        anchors.verticalCenter: titleText.verticalCenter
-                        implicitHeight: 24
-                        options: [{ value: "name", label: qsTr("Adlarda") }, { value: "content", label: qsTr("İçeriklerde") }]
-                        value: hb.fm ? hb.fm.searchKind : "name"
-                        onPicked: (v) => v === "content" ? hb.fm.searchContent(hb.fm.searchQuery) : hb.fm.searchRecursive(hb.fm.searchQuery)
-                    }
-                    PButton {
-                        visible: hb.fm && hb.fm.searching && hb.fm.searchKind !== "tag"
-                        anchors.left: modeSeg.right
-                        anchors.leftMargin: 8
-                        anchors.verticalCenter: titleText.verticalCenter
-                        implicitHeight: 24
-                        text: qsTr("Aramayı kaydet")
-                        onClicked: hb.saveSearch()
-                    }
-                    Text {
-                        textFormat: Text.PlainText
-                        id: searchInfo
-                        anchors.left: titleText.right
-                        anchors.leftMargin: 10
-                        anchors.baseline: titleText.baseline
-                        visible: hb.fm && hb.fm.searching
-                        text: hb.fm ? (hb.fm.searchBusy ? qsTr("aranıyor…") : qsTr("%n sonuç", "", hb.fm.count) + (hb.fm.searchTruncated ? qsTr(" (ilk 3000)") : "")) : ""
-                        font.pixelSize: Theme.fsSmall
-                        color: Theme.dim
-                    }
-                    MouseArea {
-                        anchors.fill: titleText
-                        cursorShape: Qt.IBeamCursor
-                        enabled: hb.fm && !hb.fm.searching
-                        onClicked: hb.editPath()
-                    }
-                }
             }
 
             // boş alana tıklayınca yol düzenlenebilir
@@ -248,77 +256,95 @@ Rectangle {
         }
 
         // ---- arama ----
-        IconButton {
-            id: filterBtn
-            iconName: "view-filter|search"
-            tip: qsTr("Arama süzgeçleri (tür, boyut, tarih)")
-            onClicked: filterMenu.popup(filterBtn, 0, filterBtn.height + 4)
-        }
-        PTextField {
-            id: search
-            Layout.preferredWidth: activeFocus || text ? 280 : 210
-            Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-            iconName: "edit-find|system-search"
-            placeholderText: qsTr("Bu klasörde süz")
-            onTextChanged: if (hb.fm && !hb.fm.searching) hb.fm.filterText = text
-            Keys.onReturnPressed: (e) => hb.runSearch(text, e.modifiers & Qt.ShiftModifier)
-            Keys.onEnterPressed: (e) => hb.runSearch(text, e.modifiers & Qt.ShiftModifier)
-            Keys.onTabPressed: (e) => { e.accepted = searchAssist.acceptFirst() }
-            Keys.onEscapePressed: {
-                if (hb.fm.searching) hb.fm.cancelSearch()
-                text = ""
-                hb.view.forceActiveFocus()
+        Capsule {
+            objectName: "capSearch"
+            PTextField {
+                id: search
+                flat: true
+                implicitHeight: 28
+                width: activeFocus || text ? 280 : 200
+                Behavior on width { NumberAnimation { duration: Theme.dur(Theme.normal); easing.type: Easing.OutCubic } }
+                iconName: "edit-find|system-search"
+                placeholderText: qsTr("Bu klasörde süz")
+                onTextChanged: if (hb.fm && !hb.fm.searching) hb.fm.filterText = text
+                Keys.onReturnPressed: (e) => hb.runSearch(text, e.modifiers & Qt.ShiftModifier)
+                Keys.onEnterPressed: (e) => hb.runSearch(text, e.modifiers & Qt.ShiftModifier)
+                Keys.onTabPressed: (e) => { e.accepted = searchAssist.acceptFirst() }
+                Keys.onEscapePressed: {
+                    if (hb.fm.searching) hb.fm.cancelSearch()
+                    text = ""
+                    hb.view.forceActiveFocus()
+                }
+                Keys.onDownPressed: hb.view.forceActiveFocus()
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: search.activeFocus && search.text.trim() !== "" && !(hb.fm && hb.fm.searching)
+                    text: qsTr("Enter: alt klasörler, Shift+Enter: içerik")
+                    font.pixelSize: 11
+                    color: Theme.faint
+                }
             }
-            Keys.onDownPressed: hb.view.forceActiveFocus()
-            Text {
-                textFormat: Text.PlainText
-                anchors.right: parent.right
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                visible: search.activeFocus && search.text.trim() !== "" && !(hb.fm && hb.fm.searching)
-                text: qsTr("Enter: alt klasörler, Shift+Enter: içerik")
-                font.pixelSize: 11
-                color: Theme.faint
+            CapButton {
+                id: filterBtn
+                iconName: "view-filter|search"
+                tip: qsTr("Arama süzgeçleri (tür, boyut, tarih)")
+                onClicked: filterMenu.popup(filterBtn, 0, filterBtn.height + 4)
             }
         }
 
-        Item { width: 8 }
-
-        // ---- görünüm ----
-        Rectangle {
-            implicitWidth: seg.implicitWidth + 4
-            implicitHeight: 32
-            radius: Theme.rControl
-            color: Theme.field
-            Row {
-                id: seg
-                anchors.centerIn: parent
-                spacing: 2
-                Repeater {
-                    model: [{ mode: "grid", icon: "view-list-icons", tip: qsTr("Izgara"), keys: "Ctrl+1" },
-                            { mode: "list", icon: "view-list-details", tip: qsTr("Liste"), keys: "Ctrl+2" },
-                            { mode: "columns", icon: "view-file-columns|view-list-tree", tip: qsTr("Sütunlar"), keys: "Ctrl+3" },
-                            { mode: "media", icon: "view-preview|image-x-generic", tip: qsTr("Medya"), keys: "Ctrl+4" }]
-                    delegate: IconButton {
-                        required property var modelData
-                        implicitWidth: 34
-                        implicitHeight: 28
-                        iconName: modelData.icon
-                        tip: modelData.tip
-                        keys: modelData.keys
-                        active: hb.viewMode === modelData.mode
-                        onClicked: hb.viewModeRequested(modelData.mode)
-                    }
+        // ---- görünüm kipi: seçili kip kabarık cam ----
+        Capsule {
+            objectName: "capView"
+            Repeater {
+                model: [{ mode: "grid", icon: "view-list-icons", tip: qsTr("Izgara"), keys: "Ctrl+1" },
+                        { mode: "list", icon: "view-list-details", tip: qsTr("Liste"), keys: "Ctrl+2" },
+                        { mode: "columns", icon: "view-file-columns|view-list-tree", tip: qsTr("Sütunlar"), keys: "Ctrl+3" },
+                        { mode: "media", icon: "view-preview|image-x-generic", tip: qsTr("Medya"), keys: "Ctrl+4" }]
+                delegate: CapButton {
+                    required property var modelData
+                    iconName: modelData.icon
+                    tip: modelData.tip
+                    keys: modelData.keys
+                    active: hb.viewMode === modelData.mode
+                    onClicked: hb.viewModeRequested(modelData.mode)
                 }
             }
         }
-        IconButton { iconName: "view-sort|view-sort-ascending"; tip: qsTr("Sıralama"); onClicked: hb.sortMenuRequested(this) }
-        IconButton { iconName: "view-split-left-right"; tip: qsTr("Bölünmüş görünüm"); keys: "F3"; active: hb.splitActive; onClicked: hb.toggleSplit() }
-        IconButton { iconName: "documentinfo|dialog-information"; tip: qsTr("Ayrıntı paneli"); keys: "F11"; active: hb.previewVisible; onClicked: hb.togglePreview() }
-        IconButton { iconName: "application-menu|open-menu-symbolic"; tip: qsTr("Menü"); onClicked: hb.mainMenuRequested(this) }
+
+        // ---- sıralama, bölme, ayrıntı paneli, menü ----
+        Capsule {
+            objectName: "capTools"
+            CapButton { iconName: "view-sort|view-sort-ascending"; tip: qsTr("Sıralama"); onClicked: hb.sortMenuRequested(this) }
+            CapButton { iconName: "view-split-left-right"; tip: qsTr("Bölünmüş görünüm"); keys: "F3"; active: hb.splitActive; onClicked: hb.toggleSplit() }
+            CapButton { iconName: "documentinfo|dialog-information"; tip: qsTr("Ayrıntı paneli"); keys: "F11"; active: hb.previewVisible; onClicked: hb.togglePreview() }
+            CapButton { iconName: "application-menu|open-menu-symbolic"; tip: qsTr("Menü"); onClicked: hb.mainMenuRequested(this) }
+        }
     }
 
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
+    // cam kapsül: içindeki düğmeler yan yana, 3 px iç boşluk; taslaktaki gibi yalnızca üst ışık, gölge yok
+    component Capsule: GlassPanel {
+        default property alias buttons: capRow.data
+        radius: 13
+        shadow: false
+        backdrop: hb.backdrop
+        implicitWidth: capRow.implicitWidth + 6
+        implicitHeight: 34
+        Layout.alignment: Qt.AlignVCenter
+        Row {
+            id: capRow
+            x: 3
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+        }
+    }
+    component CapButton: IconButton {
+        implicitWidth: 30
+        implicitHeight: 28
+    }
+
 
     SearchAssist { id: searchAssist; field: search }
     SearchFilterMenu {

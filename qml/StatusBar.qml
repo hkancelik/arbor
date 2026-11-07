@@ -3,7 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Arbor
 
-Rectangle {
+// Durum satırı: çizgisiz ve saydam, zemin üstünde durur
+Item {
     id: st
     property var view
     property int iconSize
@@ -12,8 +13,7 @@ Rectangle {
     readonly property var fm: view ? view.model : null
     property var vol: ({})
 
-    implicitHeight: 30
-    color: Theme.canvas
+    implicitHeight: 34
 
     Timer {
         interval: 5000; repeat: true; running: true; triggeredOnStart: true
@@ -21,12 +21,11 @@ Rectangle {
     }
     Connections { target: st.fm; function onPathChanged() { st.vol = FileOps.volume(st.fm.path) } }
 
-    Rectangle { width: parent.width; height: 1; color: Theme.line }
-
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 16
-        anchors.rightMargin: 14
+        anchors.leftMargin: 18
+        anchors.rightMargin: 18
+        anchors.bottomMargin: 4
         spacing: 14
 
         Text {
@@ -69,17 +68,25 @@ Rectangle {
                     y: zoom.topPadding + zoom.availableHeight / 2 - height / 2
                     width: zoom.availableWidth
                     height: 3
-                    radius: 2
+                    radius: 1.5
                     color: Theme.line
-                    Rectangle { width: zoom.visualPosition * parent.width; height: parent.height; radius: 2; color: Theme.accent }
+                    Rectangle { width: zoom.visualPosition * parent.width; height: parent.height; radius: 1.5; color: Theme.tint(Theme.text, 0.6) }
                 }
-                handle: Rectangle {
+                // cam topuz: Grafit'te kırık beyaz, Süt'te beyaz, Renkli cam'da vurgu; altta yumuşak gölge, üstte iç ışık
+                handle: Item {
                     x: zoom.leftPadding + zoom.visualPosition * (zoom.availableWidth - width)
                     y: zoom.topPadding + zoom.availableHeight / 2 - height / 2
-                    width: 12; height: 12; radius: 6
-                    color: zoom.pressed ? Theme.accent : Theme.raised
-                    border.color: Theme.accent
-                    border.width: 1.5
+                    width: 13; height: 13
+                    Rectangle { x: -2; y: -1; width: 17; height: 17; radius: 8.5; color: Theme.glassDrop; opacity: 0.45 }
+                    Rectangle { x: -1; y: 0; width: 15; height: 15; radius: 7.5; color: Theme.glassDrop }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 6.5
+                        color: Theme.themeName === "renk" ? Theme.accent : Theme.themeName === "sut" ? "#FFFFFF" : "#F2F2F2"
+                        Rectangle { x: 4; y: 1; width: 5; height: 1; radius: 0.5; color: Qt.rgba(1, 1, 1, 0.6) }
+                        // basılıyken hafifçe kararır: topuzun tutulduğu belli olsun
+                        Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.rgba(0, 0, 0, 0.12); visible: zoom.pressed }
+                    }
                 }
             }
             Image { width: 14; height: 14; sourceSize: Qt.size(28, 28); source: Theme.icon("zoom-in"); anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }

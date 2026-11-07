@@ -164,5 +164,36 @@ class SheetsTests(unittest.TestCase):
         self.assertTrue(out["plainImageVisible"])
 
 
+class ShellTests(unittest.TestCase):
+    def test_shell_layout(self):
+        out = run_probe("shell")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["sidebar"]["x"], 10); self.assertEqual(out["sidebar"]["radius"], 16)
+        self.assertEqual(out["preview"]["radius"], 16)
+        self.assertGreaterEqual(out["preview"]["rightGap"], 10)
+        self.assertEqual(sorted(out["capsules"]), ["capNav", "capSearch", "capTools", "capView"])
+        self.assertTrue(out["glowVisible"])
+        self.assertFalse(out["glowVisibleWhenOff"])
+
+    def test_shell_panels_float_and_blur(self):
+        # iki levha da pencere kenarından 10 px içeride yüzer; R4: backdrop dolu, ata değil, bulanıklık açık
+        out = run_probe("shell")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["qmlErrors"], [])
+        self.assertEqual(out["sidebar"]["y"], 10)
+        self.assertEqual(out["sidebar"]["bottomGap"], 10)
+        self.assertEqual(out["preview"]["y"], 10)
+        self.assertEqual(out["preview"]["rightGap"], 10)
+        self.assertEqual(out["preview"]["bottomGap"], 10)
+        for name in ("sidebarGlass", "previewGlass"):
+            p = out[name]
+            self.assertIsNotNone(p, name)
+            self.assertTrue(p["glass"], name)
+            self.assertTrue(p["backdrop"], name)
+            self.assertFalse(p["ancestor"], name)
+            self.assertTrue(p["blurOn"], name)
+            self.assertTrue(p["blurVisible"], name)
+
+
 if __name__ == "__main__":
     unittest.main()

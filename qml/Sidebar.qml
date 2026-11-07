@@ -3,8 +3,10 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Arbor
 
-Rectangle {
+// Kenar çubuğu: pencerenin içinde yüzen cam levha (backdrop'u Main.qml verir: zemin katmanı)
+GlassPanel {
     id: sb
+    objectName: "sidebarPanel"
     property string currentPath
     signal navigate(string path)
     signal openInTab(string path)
@@ -20,7 +22,7 @@ Rectangle {
     signal setCloudPassword()
     signal removeCloudPassword()
 
-    color: Theme.sidebar
+    radius: 16
 
     PMenu {
         id: placeMenu
@@ -202,8 +204,9 @@ Rectangle {
                     readonly property bool current: FileOps.remoteLabel(sb.currentPath) !== "" && netRow.modelData.url.indexOf(FileOps.remoteLabel(sb.currentPath)) === 0
                     Layout.fillWidth: true
                     implicitHeight: 32
-                    radius: Theme.rControl
-                    color: current ? Theme.selection : netMa.containsMouse ? Theme.hover : "transparent"
+                    radius: 10
+                    color: !current && netMa.containsMouse ? Theme.hover : "transparent"
+                    SelPill { visible: netRow.current }
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
@@ -233,7 +236,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 30
-                radius: Theme.rControl
+                radius: 10
                 color: addNetMa.containsMouse ? Theme.hover : "transparent"
                 RowLayout {
                     anchors.fill: parent
@@ -261,10 +264,11 @@ Rectangle {
                     }
                     Layout.fillWidth: true
                     implicitHeight: 32
-                    radius: Theme.rControl
+                    radius: 10
                     opacity: modelData.mounted || modelData.busy ? 1 : 0.75
                     color: cloudDrop.containsDrag ? Theme.tint(Theme.accent, 0.3)
-                         : current ? Theme.selection : cloudMa.containsMouse ? Theme.hover : "transparent"
+                         : !current && cloudMa.containsMouse ? Theme.hover : "transparent"
+                    SelPill { visible: cloudRow.current && !cloudDrop.containsDrag }
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
@@ -318,7 +322,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 30
-                radius: Theme.rControl
+                radius: 10
                 color: addCloudMa.containsMouse ? Theme.hover : "transparent"
                 RowLayout {
                     anchors.fill: parent
@@ -338,7 +342,7 @@ Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 30
-                    radius: Theme.rControl
+                    radius: 10
                     color: tagMa.containsMouse ? Theme.hover : "transparent"
                     RowLayout {
                         anchors.fill: parent
@@ -370,7 +374,7 @@ Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 30
-                    radius: Theme.rControl
+                    radius: 10
                     color: ssMa.containsMouse ? Theme.hover : "transparent"
                     RowLayout {
                         anchors.fill: parent
@@ -406,7 +410,7 @@ Rectangle {
                 Layout.topMargin: 14
                 implicitHeight: 28
                 visible: Places.hiddenEntries.length > 0
-                radius: Theme.rControl
+                radius: 10
                 color: hidMa.containsMouse ? Theme.hover : "transparent"
                 Text {
                     textFormat: Text.PlainText
@@ -426,9 +430,32 @@ Rectangle {
         textFormat: Text.PlainText
         Layout.leftMargin: 10
         Layout.bottomMargin: 4
-        font.pixelSize: Theme.fsSmall
+        font.pixelSize: 11
         font.weight: Font.DemiBold
-        color: Theme.faint
+        font.letterSpacing: 0.3
+        color: Theme.dim
+    }
+
+    // seçili satır: kabarık cam hap. Satır başına GlassPanel pahalı olurdu; düz dolgu, üstte 1 px iç ışık,
+    // altta 1 px gölge yeter. Gölge dolgunun altına serilmez: yarı saydam hap onu içinden gösterip karartırdı
+    component SelPill: Item {
+        anchors.fill: parent
+        Rectangle {
+            x: 5
+            y: parent.height
+            width: parent.width - 10
+            height: 1
+            radius: 0.5
+            color: Theme.glassDrop
+        }
+        Rectangle { anchors.fill: parent; radius: 10; color: Theme.rowSel }
+        Rectangle {
+            x: 6
+            y: 1
+            width: parent.width - 12
+            height: 1
+            color: Theme.glassHi
+        }
     }
 
     component PlaceRow: Rectangle {
@@ -449,10 +476,10 @@ Rectangle {
         implicitHeight: isDrive && entry.mounted !== false ? 46 : 32
         opacity: entry.missing ? 0.5 : (isDrive && entry.mounted === false ? 0.7 : 1)
         z: 2
-        radius: Theme.rControl
+        radius: 10
         color: drop.containsDrag ? Theme.tint(Theme.accent, 0.3)
-             : current ? Theme.selection
-             : ma.containsMouse ? Theme.hover : "transparent"
+             : !current && ma.containsMouse ? Theme.hover : "transparent"
+        SelPill { visible: pr.current && !drop.containsDrag }
 
         RowLayout {
             anchors.fill: parent
@@ -482,6 +509,7 @@ Rectangle {
                     visible: pr.isDrive && pr.entry.mounted !== false
                     Layout.fillWidth: true
                     implicitHeight: 4
+                    // şimdilik nötr çubuk (dolu kısmı metin rengi %70); dolmak üzereyse uyarı rengi kalır
                     Rectangle {
                         anchors.fill: parent
                         radius: 2
@@ -491,7 +519,7 @@ Rectangle {
                         width: parent.width * (pr.entry.used || 0)
                         height: parent.height
                         radius: 2
-                        color: (pr.entry.used || 0) > 0.9 ? Theme.danger : Theme.accent
+                        color: (pr.entry.used || 0) > 0.9 ? Theme.danger : Theme.tint(Theme.text, 0.7)
                     }
                 }
             }
