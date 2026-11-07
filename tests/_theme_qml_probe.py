@@ -84,8 +84,6 @@ def sen_tokens(later, done):
 _QML_URL = json.dumps("file://" + os.path.join(ROOT, "qml", "_probe.qml"))
 _FIND = "(function f(it, n) { if (it.objectName === n) return it; var c = it.children || [];" \
         " for (var i = 0; i < c.length; i++) { var r = f(c[i], n); if (r) return r } return null })"
-
-
 _BACKDROP = "(function () { var b = Qt.createQmlObject('import QtQuick; Rectangle { width: 300; height: 200;" \
             " color: \\'#5fae52\\' }', contentItem, %s); b.z = -1; return b })()" % _QML_URL
 
@@ -95,11 +93,24 @@ def _glass(backdrop, later, done):
        " x: 40; y: 60 }', contentItem, %s); p.objectName = 'probeGlass'; p.backdrop = %s; return true })()"
        % (_QML_URL, backdrop))
 
+    p = "%s(contentItem, 'probeGlass')" % _FIND
+    grab = "%s(%s, 'glassGrab')" % (_FIND, p)
+    rect = "(function (r) { return [r.x, r.y, r.width, r.height] })(%s.sourceRect)" % grab
+
     def read():
-        p = "%s(contentItem, 'probeGlass')" % _FIND
         out["radius"] = ev(p + ".radius")
         out["hasBlur"] = ev("%s(%s, 'glassBlur').visible" % (_FIND, p))
-        out["fill"] = ev("%s(%s.fill)" % (_HEX, p))
+        # yakalama gerçekten backdrop'a bağlı ve canlı mı (piksel denetlenemediği için en azından kablolama)
+        out["grabWired"] = ev("%s.sourceItem !== null && %s.sourceItem === %s.backdrop && %s.live" % (grab, grab, p, grab))
+        out["grabSourceNull"] = ev("%s.sourceItem === null" % grab)
+        out["rectBefore"] = evj(rect)
+        # animasyonsuz taşıma ve boyut değişimi: dikdörtgen kare beklemeden hemen güncel olmalı
+        ev("(function () { var q = %s; q.x = 70; q.y = 80; return true })()" % p)
+        out["rectMoved"] = evj(rect)
+        ev("%s.width = 150" % p)
+        out["rectAfter"] = evj(rect)
+        out["rectExpected"] = evj("(function (q) { var m = q.mapToItem(q.backdrop, 0, 0), d = Theme.blur * 32;"
+                                  " return [m.x - d, m.y - d, q.width + 2 * d, q.height + 2 * d] })(%s)" % p)
         done()
     later(400, read)  # birkaç kare çizilsin: yakalama uyarıları stderr'e düşsün
 

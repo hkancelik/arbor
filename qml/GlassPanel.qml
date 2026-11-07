@@ -18,14 +18,16 @@ Item {
     default property alias content: body.data
 
     readonly property int _blurMax: Math.round(32 * Theme.blur * blurAmount)
-    // her ata okunduğu için bağlama yeniden ebeveynlenmeyi de izler
-    readonly property bool _insideBackdrop: {
+    // her ata okunduğu için bağlama yeniden ebeveynlenmeyi de izler; ayrı özellik yerine burada: backdrop
+    // atandığı anda eski (false) değer okunup yakalama bir an ataya bağlanmasın
+    readonly property bool _blurOn: {
+        if (backdrop === null || _blurMax <= 0 || width <= 0 || height <= 0)
+            return false
         for (var p = g.parent; p; p = p.parent)
             if (p === backdrop)
-                return true
-        return false
+                return false
+        return true
     }
-    readonly property bool _blurOn: backdrop !== null && !_insideBackdrop && _blurMax > 0 && width > 0 && height > 0
     // yakalama kenardan bu kadar taşar: bulanıklık kenarda boşluğu (saydamı) içeri çekip levhayı karartmasın
     readonly property int _pad: _blurMax
     readonly property int _dropPad: 48
@@ -40,6 +42,9 @@ Item {
             grab.sourceRect = Qt.rect(x, y, w, h)
     }
     on_BlurOnChanged: _sync()
+    // kendi konumu hemen izlenir; ataların kayması afterAnimating ile bir sonraki karede yakalanır
+    onXChanged: _sync()
+    onYChanged: _sync()
     onWidthChanged: _sync()
     onHeightChanged: _sync()
     on_PadChanged: _sync()
@@ -97,6 +102,7 @@ Item {
     // arka plan yakalaması ve bulanıklığı; yuvarlak dikdörtgenin dışına taşmaz (maske)
     ShaderEffectSource {
         id: grab
+        objectName: "glassGrab"
         sourceItem: g._blurOn ? g.backdrop : null
         width: g.width + 2 * g._pad
         height: g.height + 2 * g._pad
@@ -142,7 +148,7 @@ Item {
     Rectangle {
         visible: g.highlight
         x: Math.max(1, g.radius * 0.6)
-        width: g.width - 2 * x
+        width: Math.max(0, g.width - 2 * x)
         y: 1
         height: 1
         color: Theme.glassHi

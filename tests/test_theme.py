@@ -86,8 +86,9 @@ class ThemeTests(unittest.TestCase):
                 self.assertFalse(b - max(r, g) > 40, "%s.%s mavi: %s" % (name, key, c))
 
 
-
 class GlassPanelTests(unittest.TestCase):
+    # Bulanıklığın yuvarlak dikdörtgene kırpıldığı elle QT_QUICK_BACKEND=rhi ile ekran görüntüsünde doğrulandı:
+    # testlerin ekransız arka ucunda MultiEffect hiçbir şey çizmiyor (uyarısız), piksel denetimi burada yapılamaz.
     def assertNoGlassWarnings(self, out):
         self.assertEqual(out["qmlErrors"], [])
         bad = [ln for ln in out["stderr"].splitlines() if re.search(r"GlassPanel|ShaderEffectSource|MultiEffect|recursive", ln)]
@@ -99,18 +100,30 @@ class GlassPanelTests(unittest.TestCase):
         self.assertTrue(out["hasBlur"])
         self.assertEqual(out["radius"], 16)
         self.assertNoGlassWarnings(out)
+        self.assertTrue(out["grabWired"])
+
+    def test_glass_capture_follows_panel(self):
+        # yakalama dikdörtgeni = panelin backdrop'taki yeri, her yandan blurMax (32 × Theme.blur) payla
+        out = run_probe("glass")
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["rectBefore"], [8, 28, 264, 164])
+        self.assertEqual(out["rectMoved"], [38, 48, 264, 164])
+        self.assertEqual(out["rectAfter"], [38, 48, 214, 164])
+        self.assertEqual(out["rectAfter"], out["rectExpected"])
 
     def test_glass_panel_inside_backdrop_falls_back(self):
         # backdrop panelin atasıysa yakalama kendini içerir: bulanıklık kapanmalı (GPU'da kapanışta çöküyordu)
         out = run_probe("glass_ancestor")
         self.assertEqual(out["errors"], [])
         self.assertFalse(out["hasBlur"])
+        self.assertTrue(out["grabSourceNull"])
         self.assertNoGlassWarnings(out)
 
     def test_glass_panel_without_backdrop(self):
         out = run_probe("glass_no_backdrop")
         self.assertEqual(out["errors"], [])
         self.assertFalse(out["hasBlur"])
+        self.assertTrue(out["grabSourceNull"])
         self.assertNoGlassWarnings(out)
 
 
