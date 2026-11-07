@@ -12,6 +12,8 @@ Rectangle {
     implicitHeight: 30
     radius: Theme.rControl
     color: Theme.field
+    border.width: 1
+    border.color: Theme.glassEdge
 
     Row {
         id: row
@@ -28,10 +30,30 @@ Rectangle {
                 hoverEnabled: true
                 focusPolicy: Qt.NoFocus
                 onClicked: { seg.value = modelData.value; seg.picked(modelData.value) }
-                background: Rectangle {
-                    radius: Theme.rControl - 1
-                    color: b.on ? Theme.raised : b.hovered ? Theme.hover : "transparent"
-                    border.color: b.on ? Theme.line : "transparent"
+                background: Item {
+                    // seçili parça: hafif gölge altta, dolgu üstte, 1 px iç ışık
+                    Rectangle {
+                        visible: b.on
+                        anchors.fill: parent
+                        anchors.topMargin: 1
+                        radius: Theme.rControl - 1
+                        color: Theme.glassDrop
+                        opacity: 0.5
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.rControl - 1
+                        color: b.on ? Theme.rowSel : b.hovered ? Theme.hover : "transparent"
+                        Behavior on color { ColorAnimation { duration: Theme.dur(Theme.fast) } }
+                    }
+                    Rectangle {
+                        visible: b.on
+                        x: Math.max(1, (Theme.rControl - 1) * 0.6)
+                        y: 1
+                        width: Math.max(0, parent.width - 2 * x)
+                        height: 1
+                        color: Theme.glassHi
+                    }
                 }
                 contentItem: Text {
                     textFormat: Text.PlainText

@@ -115,8 +115,25 @@ def _glass(backdrop, later, done):
     later(400, read)  # birkaç kare çizilsin: yakalama uyarıları stderr'e düşsün
 
 
+def sen_controls(later, done):
+    # her temada düğme ve onay kutusu oluşturulur; "bg" adlı dolgu Theme.primary'yi izlemeli
+    ev("(function () { var b = Qt.createQmlObject('import QtQuick; PButton { primary: true; text: \\'x\\' }',"
+       " contentItem, %s); b.objectName = 'probeBtn';"
+       " var c = Qt.createQmlObject('import QtQuick; PCheckBox { checked: true; text: \\'y\\' }',"
+       " contentItem, %s); c.objectName = 'probeChk'; return true })()" % (_QML_URL, _QML_URL))
+    ev("Config.setReduceMotion(true)")  # renk geçişi beklenmesin: okuma tema değişince hemen doğru olsun
+    for name in THEMES:
+        ev("Config.setTheme(%r)" % name)
+        def bg(obj):
+            return "%s(%s(%s(contentItem, '%s'), 'bg').color)" % (_HEX, _FIND, _FIND, obj)
+        out[name] = evj("({primaryBg: %s, checkedFill: %s, themePrimary: %s(Theme.primary)})"
+                        % (bg("probeBtn"), bg("probeChk"), _HEX))
+    done()
+
+
 SCENARIOS = {
     "tokens": sen_tokens,
+    "controls": sen_controls,
     # backdrop panelin arkasındaki kardeş katman (gerçek kullanım: zemin ya da ana içerik); ata olursa bulanıklık kapanır
     "glass": lambda later, done: _glass(_BACKDROP, later, done),
     "glass_ancestor": lambda later, done: _glass("contentItem", later, done),

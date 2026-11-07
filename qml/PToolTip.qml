@@ -14,9 +14,11 @@ ToolTip {
         color: Theme.text
         font.pixelSize: Theme.fsSmall
     }
-    background: Rectangle {
-        color: Theme.raised
-        radius: Theme.rControl
-        border.color: Theme.line
+    // ipucu yer paylaşımında yaşar (contentItem'in atası değil); arkası ana içerik olduğundan bulanıklık açılabilir
+    background: GlassPanel {
+        radius: 10
+        fill: Theme.menuFill
+        shadow: false
+        backdrop: ApplicationWindow.window ? ApplicationWindow.window.contentItem : null
     }
 }

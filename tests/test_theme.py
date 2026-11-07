@@ -126,6 +126,15 @@ class GlassPanelTests(unittest.TestCase):
         self.assertTrue(out["grabSourceNull"])
         self.assertNoGlassWarnings(out)
 
+    def test_controls_follow_theme(self):
+        out = run_probe("controls")
+        self.assertEqual(out["errors"], [])
+        for th in ("grafit", "sut", "renk"):
+            c = out[th]
+            self.assertEqual(c["primaryBg"], c["themePrimary"])
+            self.assertEqual(c["checkedFill"], c["themePrimary"])
+            self.assertNotEqual(c["primaryBg"], "#3daee9")
+
 
 if __name__ == "__main__":
     unittest.main()

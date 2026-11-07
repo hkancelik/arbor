@@ -10,15 +10,26 @@ TextField {
     font.pixelSize: Theme.fs
     color: Theme.text
     placeholderTextColor: Theme.faint
-    selectionColor: Theme.tint(Theme.accent, 0.45)
+    selectionColor: Theme.tint(Theme.accent, 0.35)
     selectedTextColor: Theme.text
     selectByMouse: true
 
     background: Rectangle {
         radius: Theme.rControl
-        color: f.activeFocus ? (Theme.dark ? "#1E2127" : "#FFFFFF") : Theme.field
-        border.color: f.activeFocus ? Theme.accent : "transparent"
-        border.width: 1.5
+        color: Theme.field
+        border.width: 1
+        border.color: Theme.glassEdge
+        // odakta kenar değil, 3 px dışa yayılan yumuşak ışık
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: parent.radius + 3
+            color: "transparent"
+            border.width: 3
+            border.color: Theme.focus
+            opacity: f.activeFocus ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.fast) } }
+        }
         Image {
             visible: f.iconName !== ""
             x: 10

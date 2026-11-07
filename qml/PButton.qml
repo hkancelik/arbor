@@ -18,15 +18,37 @@ Button {
         font: b.font
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        color: b.primary || b.danger ? (b.danger ? "white" : Theme.onAccent) : Theme.text
+        color: b.danger ? "white" : b.primary ? Theme.onPrimary : Theme.text
         opacity: b.enabled ? 1 : 0.4
     }
     background: Rectangle {
+        objectName: "bg"
         radius: Theme.rControl
         color: b.danger ? (b.down ? Qt.darker(Theme.danger, 1.15) : Theme.danger)
-             : b.primary ? (b.down ? Qt.darker(Theme.accent, 1.15) : b.hovered ? Qt.lighter(Theme.accent, 1.08) : Theme.accent)
+             : b.primary ? (b.down ? Qt.darker(Theme.primary, 1.15) : b.hovered ? Qt.lighter(Theme.primary, 1.08) : Theme.primary)
              : b.down ? Theme.press : b.hovered ? Theme.hover : Theme.field
-        border.color: b.visualFocus ? Theme.accent : "transparent"
-        border.width: 2
+        border.width: b.primary || b.danger ? 0 : 1
+        border.color: Theme.glassEdge
+        Behavior on color { ColorAnimation { duration: Theme.dur(Theme.fast) } }
+
+        // odak halkası: kenarı boyamaz, 3 px dışa yayılan yumuşak ışık
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: parent.radius + 3
+            color: "transparent"
+            border.width: 3
+            border.color: Theme.focus
+            opacity: b.visualFocus ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.dur(Theme.fast) } }
+        }
+        // iç ışık: üstte 1 px; birincilde beyaz %25, normalde cam ışığı
+        Rectangle {
+            x: Math.max(1, parent.radius * 0.6)
+            y: 1
+            width: Math.max(0, parent.width - 2 * x)
+            height: 1
+            color: b.primary || b.danger ? Qt.rgba(1, 1, 1, 0.25) : Theme.glassHi
+        }
     }
 }

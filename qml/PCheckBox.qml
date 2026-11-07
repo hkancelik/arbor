@@ -6,12 +6,14 @@ CheckBox {
     font.pixelSize: Theme.fs
     padding: 0
     indicator: Rectangle {
+        objectName: "bg"
         x: 0
         anchors.verticalCenter: parent.verticalCenter
         width: 16; height: 16; radius: 4
-        color: cb.checked ? Theme.accent : "transparent"
-        border.color: cb.checked ? Theme.accent : Theme.faint
-        Text { textFormat: Text.PlainText; anchors.centerIn: parent; visible: cb.checked; text: "✓"; color: Theme.onAccent; font.pixelSize: 11; font.bold: true }
+        color: cb.checked ? Theme.primary : "transparent"
+        border.color: cb.checked ? Theme.primary : Theme.faint
+        Behavior on color { ColorAnimation { duration: Theme.dur(Theme.fast) } }
+        Text { textFormat: Text.PlainText; anchors.centerIn: parent; visible: cb.checked; text: "✓"; color: Theme.onPrimary; font.pixelSize: 11; font.bold: true }
     }
     contentItem: Text {
         textFormat: Text.PlainText

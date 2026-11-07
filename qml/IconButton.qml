@@ -17,9 +17,18 @@ AbstractButton {
     background: Rectangle {
         radius: Theme.rControl
         color: b.down ? Theme.press
-             : b.active ? Theme.tint(Theme.accent, Theme.dark ? 0.22 : 0.14)
+             : b.active ? Theme.rowSel
              : b.hovered ? Theme.hover : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        Behavior on color { ColorAnimation { duration: Theme.dur(Theme.fast) } }
+        // etkin düğmede üst ışık çizgisi (seçili cam parça gibi)
+        Rectangle {
+            visible: b.active
+            x: Math.max(1, parent.radius * 0.6)
+            y: 1
+            width: Math.max(0, parent.width - 2 * x)
+            height: 1
+            color: Theme.glassHi
+        }
     }
     contentItem: Item {
         Image {
