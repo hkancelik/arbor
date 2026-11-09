@@ -87,16 +87,18 @@ Item {
         width: g.width
         height: g.height
         radius: g.radius
+        color: Theme.glassDrop
         visible: false
         layer.enabled: g.shadow
     }
-    Item {
+    Rectangle {
         id: dropMask
         width: drop.width
         height: drop.height
+        color: "transparent"
         visible: false
         layer.enabled: g.shadow
-        Rectangle { x: g._dropPad; y: g._dropPad; width: g.width; height: g.height; radius: g.radius }
+        Rectangle { x: g._dropPad; y: g._dropPad; width: g.width; height: g.height; radius: g.radius; color: "#ffffff" }
     }
 
     // arka plan yakalaması ve bulanıklığı; yuvarlak dikdörtgenin dışına taşmaz (maske)
@@ -110,13 +112,14 @@ Item {
         recursive: false
         visible: false
     }
-    Item {
+    Rectangle {
         id: blurMask
         width: grab.width
         height: grab.height
+        color: "transparent"
         visible: false
         layer.enabled: g._blurOn
-        Rectangle { x: g._pad; y: g._pad; width: g.width; height: g.height; radius: g.radius }
+        Rectangle { x: g._pad; y: g._pad; width: g.width; height: g.height; radius: g.radius; color: "#ffffff" }
     }
     MultiEffect {
         objectName: "glassBlur"
