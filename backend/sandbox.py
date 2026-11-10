@@ -86,6 +86,11 @@ class Decoder:
                 self._proc.wait(timeout=2)
             except (OSError, subprocess.TimeoutExpired):
                 pass
+            for pipe in (self._proc.stdin, self._proc.stdout):   # öldürülen sürecin boruları açık kalmasın
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
             self._proc = None
 
     def _write(self, data):
