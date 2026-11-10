@@ -771,220 +771,117 @@
         <translation>This is not a folder.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="52"/>
-        <source>Kopyalanıyor</source>
-        <translation>Copying</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="52"/>
-        <source>Taşınıyor</source>
-        <translation>Moving</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="52"/>
-        <source>Siliniyor</source>
-        <translation>Deleting</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="53"/>
-        <source>Geri alınıyor</source>
-        <translation>Undoing</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="53"/>
-        <source>Sıkıştırılıyor</source>
-        <translation>Compressing</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="53"/>
-        <source>Açılıyor</source>
-        <translation>Extracting</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="54"/>
-        <source>Çoğaltılıyor</source>
-        <translation>Duplicating</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="128"/>
-        <source>“%1” özel bir dosya (aygıt ya da soket), kopyalanmadı</source>
-        <translation>“%1” is a special file (device or socket) and was not copied</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="162"/>
-        <source>“%1” değiştirilemedi: çöpe taşınamadı</source>
-        <translation>“%1” could not be replaced: it could not be moved to the trash</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="237"/>
-        <source>“%1” kendi içine kopyalanamaz.</source>
-        <translation>“%1” cannot be copied into itself.</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="309"/>
-        <source>“%1” kendi içine taşınamaz.</source>
-        <translation>“%1” cannot be moved into itself.</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="436"/>
-        <source>Arşiv açıldığında %1 yer kaplıyor, diskte %2 boş</source>
-        <translation>The archive takes up %1 when extracted, but only %2 is free on the disk</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="498"/>
-        <source>Bu arşiv türünü açmak için bsdtar gerekli</source>
-        <translation>bsdtar is required to extract this archive type</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="504"/>
-        <source>Arşiv açılamadı</source>
-        <translation>The archive could not be extracted</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="542"/>
-        <source>Arşiv okunamadı</source>
-        <translation>The archive could not be read</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="568"/>
-        <source>KIO-FUSE hizmetine ulaşılamadı (kio-fuse paketi kurulu mu?)</source>
-        <translation>Could not reach the KIO-FUSE service (is the kio-fuse package installed?)</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="574"/>
-        <source>Bağlanılamadı</source>
-        <translation>Could not connect</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="backend/ops.py" line="609"/>
-        <source>%n öğe</source>
-        <translation>
-            <numerusform>%n item</numerusform>
-            <numerusform>%n items</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="670"/>
-        <source>%1: %2</source>
-        <translation>%1: %2</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="769"/>
+        <location filename="backend/ops.py" line="96"/>
         <source>kopyalandı</source>
         <translation>copied</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="769"/>
+        <location filename="backend/ops.py" line="96"/>
         <source>taşındı</source>
         <translation>moved</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="770"/>
+        <location filename="backend/ops.py" line="97"/>
         <source>%1 %2, eşleşen eski öğeler çöpe taşındı</source>
         <translation>%1 %2, matching older items were moved to the trash</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="773"/>
+        <location filename="backend/ops.py" line="100"/>
         <source>%1 kopyalamayı</source>
         <translation>copying %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="774"/>
+        <location filename="backend/ops.py" line="101"/>
         <source>%1 kopyalandı</source>
         <translation>%1 copied</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="777"/>
+        <location filename="backend/ops.py" line="104"/>
         <source>%1 taşımayı</source>
         <translation>moving %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="778"/>
+        <location filename="backend/ops.py" line="105"/>
         <source>%1 taşındı</source>
         <translation>%1 moved</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="780"/>
+        <location filename="backend/ops.py" line="107"/>
         <source>%1 kalıcı olarak silindi</source>
         <translation>%1 permanently deleted</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="783"/>
+        <location filename="backend/ops.py" line="110"/>
         <source>sıkıştırmayı</source>
         <translation>compressing</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="790"/>
+        <location filename="backend/ops.py" line="117"/>
         <source>arşivi açmayı</source>
         <translation>extracting the archive</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="792"/>
+        <location filename="backend/ops.py" line="119"/>
         <source>“%1” olarak açıldı</source>
         <translation>Extracted as “%1”</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="795"/>
+        <location filename="backend/ops.py" line="122"/>
         <source>%1 çoğaltmayı</source>
         <translation>duplicating %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="797"/>
+        <location filename="backend/ops.py" line="124"/>
         <source>%1 çoğaltıldı</source>
         <translation>%1 duplicated</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="799"/>
+        <location filename="backend/ops.py" line="126"/>
         <source>Geri alındı</source>
         <translation>Undone</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="801"/>
+        <location filename="backend/ops.py" line="128"/>
         <source>%1 atlandı, hiçbir şey değişmedi</source>
         <translation>%1 skipped, nothing changed</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="803"/>
+        <location filename="backend/ops.py" line="130"/>
         <source>İşlem durduruldu</source>
         <translation>Operation stopped</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="887"/>
+        <location filename="backend/ops.py" line="212"/>
         <source>İşlem iptal edildi</source>
         <translation>Operation cancelled</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="906"/>
+        <location filename="backend/ops.py" line="231"/>
         <source>Çöpteki öğelere bağlantı oluşturulamaz.</source>
         <translation>Can't create links to items in the Trash.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="907"/>
+        <location filename="backend/ops.py" line="232"/>
         <source>Çöpteki öğeler çoğaltılamaz; önce geri yükleyin.</source>
         <translation>Items in the Trash can't be duplicated; restore them first.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="909"/>
+        <location filename="backend/ops.py" line="234"/>
         <source>Bulut ve ağ konumlarında bağlantı oluşturulamaz.</source>
         <translation>Links can't be created in cloud or network locations.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="911"/>
+        <location filename="backend/ops.py" line="236"/>
         <source>“%1” klasörüne yazma izniniz yok.</source>
         <translation>You don't have permission to write to “%1”.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="936"/>
-        <source>bağlantı</source>
-        <translation>link</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="949"/>
+        <location filename="backend/ops.py" line="257"/>
         <source>bağlantı oluşturmayı</source>
         <translation>creating link</translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/ops.py" line="952"/>
+        <location filename="backend/ops.py" line="260"/>
         <source>%n bağlantı oluşturuldu</source>
         <translation>
             <numerusform>%n link created</numerusform>
@@ -992,117 +889,92 @@
         </translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="985"/>
+        <location filename="backend/ops.py" line="287"/>
         <source>%1 çöpe taşımayı</source>
         <translation>moving %1 to the trash</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="986"/>
+        <location filename="backend/ops.py" line="288"/>
         <source>%1 çöpe taşındı</source>
         <translation>%1 moved to the trash</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="988"/>
+        <location filename="backend/ops.py" line="290"/>
         <source>“%1” çöpe taşınamadı. Kalıcı silmek için Shift+Delete kullanın.</source>
         <translation>“%1” could not be moved to the trash. Use Shift+Delete to delete it permanently.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1026"/>
+        <location filename="backend/ops.py" line="311"/>
         <source>%1 geri yüklendi</source>
         <translation>%1 restored</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1042"/>
-        <source>Geçersiz desen: %1</source>
-        <translation>Invalid pattern: %1</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1071"/>
-        <source>Geçersiz ad</source>
-        <translation>Invalid name</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1073"/>
-        <source>Aynı ad iki kez çıkıyor</source>
-        <translation>The same name appears twice</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1079"/>
-        <source>Bu adda bir öğe zaten var</source>
-        <translation>An item with this name already exists</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1091"/>
+        <location filename="backend/ops.py" line="325"/>
         <source>Önce işaretli sorunları düzeltin.</source>
         <translation>Fix the marked problems first.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1111"/>
+        <location filename="backend/ops.py" line="334"/>
         <source>%1 yeniden adlandırmayı</source>
         <translation>renaming %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1112"/>
+        <location filename="backend/ops.py" line="335"/>
         <source>%1 yeniden adlandırıldı</source>
         <translation>%1 renamed</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1134"/>
+        <location filename="backend/ops.py" line="357"/>
         <source>%1 açılamadı: %2</source>
         <translation>%1 could not be opened: %2</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1134"/>
+        <location filename="backend/ops.py" line="357"/>
         <source>klasör bulunamadı</source>
         <translation>folder not found</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1171"/>
+        <location filename="backend/ops.py" line="394"/>
         <source>%1: renk kaydedilemedi (%2)</source>
         <translation>%1: could not save the colour (%2)</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1189"/>
-        <source>Arşiv</source>
-        <translation>Archive</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1260"/>
+        <location filename="backend/ops.py" line="456"/>
         <source>Ad “/” içeremez.</source>
         <translation>The name cannot contain “/”.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1263"/>
+        <location filename="backend/ops.py" line="459"/>
         <source>“%1” adında bir öğe zaten var.</source>
         <translation>An item named “%1” already exists.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1268"/>
+        <location filename="backend/ops.py" line="464"/>
         <source>yeniden adlandırmayı</source>
         <translation>renaming</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1273"/>
+        <location filename="backend/ops.py" line="469"/>
         <source>Yeni klasör</source>
         <translation>New folder</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1279"/>
+        <location filename="backend/ops.py" line="475"/>
         <source>klasör oluşturmayı</source>
         <translation>creating the folder</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1284"/>
+        <location filename="backend/ops.py" line="480"/>
         <source>Yeni metin dosyası.txt</source>
         <translation>New text file.txt</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1291"/>
+        <location filename="backend/ops.py" line="487"/>
         <source>dosya oluşturmayı</source>
         <translation>creating the file</translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/ops.py" line="1316"/>
+        <location filename="backend/ops.py" line="512"/>
         <source>%n öğe kesildi</source>
         <translation>
             <numerusform>%n item cut</numerusform>
@@ -1110,7 +982,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/ops.py" line="1316"/>
+        <location filename="backend/ops.py" line="512"/>
         <source>%n öğe panoya kopyalandı</source>
         <translation>
             <numerusform>%n item copied to the clipboard</numerusform>
@@ -1118,109 +990,237 @@
         </translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1369"/>
+        <location filename="backend/ops.py" line="565"/>
         <source>Panoya kopyalandı</source>
         <translation>Copied to the clipboard</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1425"/>
+        <location filename="backend/ops.py" line="621"/>
         <source>“%1” için açacak uygulama bulunamadı.</source>
         <translation>No application found to open “%1”.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1443"/>
-        <source> (çalıştırılabilir)</source>
-        <translation> (executable)</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1460"/>
+        <location filename="backend/ops.py" line="641"/>
         <source>“%1” onaydan sonra değişti, çalıştırılmadı.</source>
         <translation>“%1” changed after you confirmed and was not run.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1463"/>
+        <location filename="backend/ops.py" line="644"/>
         <source>“%1” başlatılamadı.</source>
         <translation>“%1” could not be started.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1485"/>
+        <location filename="backend/ops.py" line="666"/>
         <source>Terminal uygulaması bulunamadı.</source>
         <translation>No terminal application found.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1542"/>
-        <source>Ev</source>
-        <translation>Home</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1546"/>
-        <source>Sistem</source>
-        <translation>System</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1619"/>
-        <source>%1 bayt</source>
-        <translation>%1 bytes</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1633"/>
-        <source>Uygulama kısayolu: </source>
-        <translation>Application launcher: </translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1643"/>
-        <source>%1 × %2 piksel</source>
-        <translation>%1 × %2 pixels</translation>
-    </message>
-    <message>
-        <location filename="backend/ops.py" line="1712"/>
+        <location filename="backend/ops.py" line="779"/>
         <source>Konum eklendi: %1</source>
         <translation>Location added: %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1713"/>
+        <location filename="backend/ops.py" line="780"/>
         <source>konum eklemeyi</source>
         <translation>adding the location</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1718"/>
+        <location filename="backend/ops.py" line="785"/>
         <source>Konum kaldırıldı</source>
         <translation>Location removed</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1719"/>
+        <location filename="backend/ops.py" line="786"/>
         <source>konum kaldırmayı</source>
         <translation>removing the location</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1727"/>
+        <location filename="backend/ops.py" line="794"/>
         <source>Tarih anlaşılamadı. Örnek: 05.11.2026 14:30 ya da +2 saat, -1 gün</source>
         <translation>Could not understand the date. Example: 05.11.2026 14:30 or +2 hours, -1 day</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1729"/>
+        <location filename="backend/ops.py" line="796"/>
         <source>Çekim tarihi güncellendi</source>
         <translation>Date taken updated</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1730"/>
+        <location filename="backend/ops.py" line="797"/>
         <source>çekim tarihini değiştirmeyi</source>
         <translation>changing the date taken</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1736"/>
+        <location filename="backend/ops.py" line="803"/>
         <source>Yazılıyor…</source>
         <translation>Writing…</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1736"/>
+        <location filename="backend/ops.py" line="803"/>
         <source>Yazılıyor</source>
         <translation>Writing</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1764"/>
+        <location filename="backend/ops.py" line="831"/>
         <source> (%1 fotoğraf)</source>
         <translation> (%1 photos)</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_archive.py" line="108"/>
+        <source>Arşiv açıldığında %1 yer kaplıyor, diskte %2 boş</source>
+        <translation>The archive takes up %1 when extracted, but only %2 is free on the disk</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_archive.py" line="170"/>
+        <source>Bu arşiv türünü açmak için bsdtar gerekli</source>
+        <translation>bsdtar is required to extract this archive type</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_archive.py" line="176"/>
+        <source>Arşiv açılamadı</source>
+        <translation>The archive could not be extracted</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_archive.py" line="214"/>
+        <source>Arşiv okunamadı</source>
+        <translation>The archive could not be read</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_archive.py" line="233"/>
+        <source>Arşiv</source>
+        <translation>Archive</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="55"/>
+        <source>“%1” özel bir dosya (aygıt ya da soket), kopyalanmadı</source>
+        <translation>“%1” is a special file (device or socket) and was not copied</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="89"/>
+        <source>“%1” değiştirilemedi: çöpe taşınamadı</source>
+        <translation>“%1” could not be replaced: it could not be moved to the trash</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="164"/>
+        <source>“%1” kendi içine kopyalanamaz.</source>
+        <translation>“%1” cannot be copied into itself.</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="236"/>
+        <source>“%1” kendi içine taşınamaz.</source>
+        <translation>“%1” cannot be moved into itself.</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="289"/>
+        <source>bağlantı</source>
+        <translation>link</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="371"/>
+        <source>Geçersiz desen: %1</source>
+        <translation>Invalid pattern: %1</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="400"/>
+        <source>Geçersiz ad</source>
+        <translation>Invalid name</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="402"/>
+        <source>Aynı ad iki kez çıkıyor</source>
+        <translation>The same name appears twice</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_file.py" line="408"/>
+        <source>Bu adda bir öğe zaten var</source>
+        <translation>An item with this name already exists</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="22"/>
+        <source>Kopyalanıyor</source>
+        <translation>Copying</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="22"/>
+        <source>Taşınıyor</source>
+        <translation>Moving</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="22"/>
+        <source>Siliniyor</source>
+        <translation>Deleting</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="23"/>
+        <source>Geri alınıyor</source>
+        <translation>Undoing</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="23"/>
+        <source>Sıkıştırılıyor</source>
+        <translation>Compressing</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="23"/>
+        <source>Açılıyor</source>
+        <translation>Extracting</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="24"/>
+        <source>Çoğaltılıyor</source>
+        <translation>Duplicating</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="100"/>
+        <source>KIO-FUSE hizmetine ulaşılamadı (kio-fuse paketi kurulu mu?)</source>
+        <translation>Could not reach the KIO-FUSE service (is the kio-fuse package installed?)</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="106"/>
+        <source>Bağlanılamadı</source>
+        <translation>Could not connect</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="backend/ops_jobs.py" line="141"/>
+        <source>%n öğe</source>
+        <translation>
+            <numerusform>%n item</numerusform>
+            <numerusform>%n items</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="backend/ops_jobs.py" line="166"/>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_paths.py" line="26"/>
+        <source>Ev</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_paths.py" line="30"/>
+        <source>Sistem</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_paths.py" line="103"/>
+        <source>%1 bayt</source>
+        <translation>%1 bytes</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_paths.py" line="117"/>
+        <source>Uygulama kısayolu: </source>
+        <translation>Application launcher: </translation>
+    </message>
+    <message>
+        <location filename="backend/ops_paths.py" line="127"/>
+        <source>%1 × %2 piksel</source>
+        <translation>%1 × %2 pixels</translation>
+    </message>
+    <message>
+        <location filename="backend/ops_paths.py" line="160"/>
+        <source> (çalıştırılabilir)</source>
+        <translation> (executable)</translation>
     </message>
     <message>
         <location filename="backend/photoexif.py" line="139"/>
@@ -1882,42 +1882,42 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>Could not reach the Plasma desktop</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="92"/>
+        <location filename="backend/wallpaper.py" line="93"/>
         <source>Dizüstü ekranı</source>
         <translation>Laptop screen</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="97"/>
+        <location filename="backend/wallpaper.py" line="98"/>
         <source>Ekran %1</source>
         <translation>Screen %1</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="155"/>
+        <location filename="backend/wallpaper.py" line="156"/>
         <source>Resim kopyalanamadı: %1</source>
         <translation>Could not copy the image: %1</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="170"/>
+        <location filename="backend/wallpaper.py" line="171"/>
         <source>Duvar kâğıdı ayarlanamadı: %1</source>
         <translation>Could not set the wallpaper: %1</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="188"/>
+        <location filename="backend/wallpaper.py" line="189"/>
         <source>tüm masaüstleri</source>
         <translation>all desktops</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="193"/>
+        <location filename="backend/wallpaper.py" line="194"/>
         <source>kilit ekranı</source>
         <translation>lock screen</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="194"/>
+        <location filename="backend/wallpaper.py" line="195"/>
         <source>Duvar kâğıdı ayarlandı: %1</source>
         <translation>Wallpaper set: %1</translation>
     </message>
     <message>
-        <location filename="backend/wallpaper.py" line="196"/>
+        <location filename="backend/wallpaper.py" line="197"/>
         <source>duvar kâğıdı değişikliğini</source>
         <translation>the wallpaper change</translation>
     </message>
@@ -2557,37 +2557,37 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="234"/>
+        <location filename="qml/DiskUsageDialog.qml" line="237"/>
         <source>%1 · %2 dolu</source>
         <translation>%1 · %2 used</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="287"/>
+        <location filename="qml/DiskUsageDialog.qml" line="290"/>
         <source>En büyük öğeler</source>
         <translation>Largest items</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="288"/>
+        <location filename="qml/DiskUsageDialog.qml" line="291"/>
         <source>Boyut</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="289"/>
+        <location filename="qml/DiskUsageDialog.qml" line="292"/>
         <source>Pay</source>
         <translation>Share</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="306"/>
+        <location filename="qml/DiskUsageDialog.qml" line="309"/>
         <source>Taranıyor…</source>
         <translation>Scanning…</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="306"/>
+        <location filename="qml/DiskUsageDialog.qml" line="309"/>
         <source>Bu klasör boş</source>
         <translation>This folder is empty</translation>
     </message>
     <message>
-        <location filename="qml/DiskUsageDialog.qml" line="371"/>
+        <location filename="qml/DiskUsageDialog.qml" line="374"/>
         <source>Geri al</source>
         <translation>Undo</translation>
     </message>
@@ -2633,7 +2633,7 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>Empty files, symbolic links and hard links to the same file are not counted as duplicates.</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/DuplicatesDialog.qml" line="206"/>
+        <location filename="qml/DuplicatesDialog.qml" line="209"/>
         <source>Kopya dosya bulunmadı (%n dosya tarandı).</source>
         <translation>
             <numerusform>No duplicate files found (%n file scanned).</numerusform>
@@ -2641,7 +2641,7 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/DuplicatesDialog.qml" line="207"/>
+        <location filename="qml/DuplicatesDialog.qml" line="210"/>
         <source>%n grupta kopyalar var; boşa giden alan %1.</source>
         <translation>
             <numerusform>Duplicates in %n group; wasted space %1.</numerusform>
@@ -2649,32 +2649,32 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="216"/>
+        <location filename="qml/DuplicatesDialog.qml" line="219"/>
         <source>Her grupta sakla:</source>
         <translation>Keep in each group:</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="217"/>
+        <location filename="qml/DuplicatesDialog.qml" line="220"/>
         <source>En yeniyi</source>
         <translation>Newest</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="218"/>
+        <location filename="qml/DuplicatesDialog.qml" line="221"/>
         <source>En eskiyi</source>
         <translation>Oldest</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="219"/>
+        <location filename="qml/DuplicatesDialog.qml" line="222"/>
         <source>En kısa yolu</source>
         <translation>Shortest path</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="221"/>
+        <location filename="qml/DuplicatesDialog.qml" line="224"/>
         <source>Seçimi temizle</source>
         <translation>Clear selection</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/DuplicatesDialog.qml" line="257"/>
+        <location filename="qml/DuplicatesDialog.qml" line="260"/>
         <source>%n kopya, her biri %1</source>
         <translation>
             <numerusform>%n copy, %1 each</numerusform>
@@ -2682,32 +2682,32 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="264"/>
+        <location filename="qml/DuplicatesDialog.qml" line="267"/>
         <source>%1 boşa gidiyor</source>
         <translation>%1 wasted</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="325"/>
+        <location filename="qml/DuplicatesDialog.qml" line="328"/>
         <source>saklanacak</source>
         <translation>keep</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="325"/>
+        <location filename="qml/DuplicatesDialog.qml" line="328"/>
         <source>çöpe gidecek</source>
         <translation>will be trashed</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="332"/>
+        <location filename="qml/DuplicatesDialog.qml" line="335"/>
         <source>Arbor'da göster</source>
         <translation>Show in Arbor</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="337"/>
+        <location filename="qml/DuplicatesDialog.qml" line="340"/>
         <source>Aç</source>
         <translation>Open</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/DuplicatesDialog.qml" line="358"/>
+        <location filename="qml/DuplicatesDialog.qml" line="361"/>
         <source>%n dosya çöpe taşınacak (%1)</source>
         <translation>
             <numerusform>%n file will be moved to trash (%1)</numerusform>
@@ -2715,37 +2715,37 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="359"/>
+        <location filename="qml/DuplicatesDialog.qml" line="362"/>
         <source>Her grupta saklanacak dosyayı seçin; gruptaki en az bir kopya kalır.</source>
         <translation>Choose the file to keep in each group; at least one copy always remains.</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="364"/>
+        <location filename="qml/DuplicatesDialog.qml" line="367"/>
         <source>Yeniden tara</source>
         <translation>Scan again</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="365"/>
+        <location filename="qml/DuplicatesDialog.qml" line="368"/>
         <source>Taramayı durdur</source>
         <translation>Stop scan</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="365"/>
+        <location filename="qml/DuplicatesDialog.qml" line="368"/>
         <source>Kapat</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="366"/>
+        <location filename="qml/DuplicatesDialog.qml" line="369"/>
         <source>Taramayı başlat</source>
         <translation>Start scan</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="371"/>
+        <location filename="qml/DuplicatesDialog.qml" line="374"/>
         <source>Seçilenleri çöpe at</source>
         <translation>Move selected to trash</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/DuplicatesDialog.qml" line="372"/>
+        <location filename="qml/DuplicatesDialog.qml" line="375"/>
         <source>%n kopya çöpe taşınsın mı?</source>
         <translation>
             <numerusform>Move %n copy to trash?</numerusform>
@@ -2753,12 +2753,12 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="373"/>
+        <location filename="qml/DuplicatesDialog.qml" line="376"/>
         <source>Her grupta saklanacak kopya yerinde kalır. Taşınanlar çöpten ya da Ctrl+Z ile geri alınabilir.</source>
         <translation>The copy you keep in each group stays in place. Moved files can be restored from the trash or with Ctrl+Z.</translation>
     </message>
     <message>
-        <location filename="qml/DuplicatesDialog.qml" line="374"/>
+        <location filename="qml/DuplicatesDialog.qml" line="377"/>
         <source>Çöpe taşı</source>
         <translation>Move to trash</translation>
     </message>
@@ -2811,57 +2811,57 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1224"/>
+        <location filename="qml/FolderView.qml" line="1230"/>
         <source>“%1” etiketli öğe bulunamadı</source>
         <translation>No items tagged “%1” found</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1225"/>
+        <location filename="qml/FolderView.qml" line="1231"/>
         <source>İçinde “%1” geçen dosya bulunamadı</source>
         <translation>No file containing “%1” found</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1226"/>
+        <location filename="qml/FolderView.qml" line="1232"/>
         <source>“%1” için bu klasörün altında bir şey bulunamadı</source>
         <translation>Nothing found for “%1” under this folder</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1227"/>
+        <location filename="qml/FolderView.qml" line="1233"/>
         <source>Bu klasörde “%1” ile eşleşen öğe yok</source>
         <translation>No items in this folder match “%1”</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1228"/>
+        <location filename="qml/FolderView.qml" line="1234"/>
         <source>Çöp boş</source>
         <translation>The trash is empty</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1229"/>
+        <location filename="qml/FolderView.qml" line="1235"/>
         <source>Bu klasörde resim ya da video yok</source>
         <translation>No images or videos in this folder</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1230"/>
+        <location filename="qml/FolderView.qml" line="1236"/>
         <source>Bu klasörde yalnızca gizli öğeler var</source>
         <translation>This folder only contains hidden items</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1230"/>
+        <location filename="qml/FolderView.qml" line="1236"/>
         <source>Bu klasör boş</source>
         <translation>This folder is empty</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1241"/>
+        <location filename="qml/FolderView.qml" line="1247"/>
         <source>Farklı bir sözcük deneyin.</source>
         <translation>Try a different word.</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1242"/>
+        <location filename="qml/FolderView.qml" line="1248"/>
         <source>Enter ile alt klasörlerde ada göre, Shift+Enter ile dosya içeriklerinde arayabilirsiniz.</source>
         <translation>Press Enter to search subfolders by name, Shift+Enter to search file contents.</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/FolderView.qml" line="1243"/>
+        <location filename="qml/FolderView.qml" line="1249"/>
         <source>%n öğe gizli. Hepsini görmek için Ctrl+1 ya da Ctrl+2.</source>
         <translation>
             <numerusform>%n item hidden. Press Ctrl+1 or Ctrl+2 to see everything.</numerusform>
@@ -2869,62 +2869,62 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1244"/>
+        <location filename="qml/FolderView.qml" line="1250"/>
         <source>Göstermek için Ctrl+H.</source>
         <translation>Press Ctrl+H to show them.</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1245"/>
+        <location filename="qml/FolderView.qml" line="1251"/>
         <source>Dosyaları buraya sürükleyin ya da yeni bir klasör oluşturun.</source>
         <translation>Drag files here or create a new folder.</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1253"/>
+        <location filename="qml/FolderView.qml" line="1259"/>
         <source>Geri dön</source>
         <translation>Go back</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1259"/>
+        <location filename="qml/FolderView.qml" line="1265"/>
         <source>Alt klasörlerde ara</source>
         <translation>Search subfolders</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1264"/>
+        <location filename="qml/FolderView.qml" line="1270"/>
         <source>İçerikte ara</source>
         <translation>Search contents</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1337"/>
+        <location filename="qml/FolderView.qml" line="1343"/>
         <source>İNİYOR…</source>
         <translation>DOWNLOADING…</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1337"/>
+        <location filename="qml/FolderView.qml" line="1343"/>
         <source>AZ ÖNCE İNDİ</source>
         <translation>JUST DOWNLOADED</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1337"/>
+        <location filename="qml/FolderView.qml" line="1343"/>
         <source>SON İNEN</source>
         <translation>LAST DOWNLOADED</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1356"/>
+        <location filename="qml/FolderView.qml" line="1362"/>
         <source>   ·   şu an iniyor: %1</source>
         <translation>   ·   downloading now: %1</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1365"/>
+        <location filename="qml/FolderView.qml" line="1371"/>
         <source>Aç</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1366"/>
+        <location filename="qml/FolderView.qml" line="1372"/>
         <source>Seç</source>
         <translation>Select</translation>
     </message>
     <message>
-        <location filename="qml/FolderView.qml" line="1367"/>
+        <location filename="qml/FolderView.qml" line="1373"/>
         <source>Çöpe at</source>
         <translation>Throw away</translation>
     </message>
@@ -5605,37 +5605,37 @@ Combine with text: holiday kind:image size:&gt;1M</translation>
         <translation>Ignored</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="156"/>
+        <location filename="qml/Theme.qml" line="173"/>
         <source>Resim</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="156"/>
+        <location filename="qml/Theme.qml" line="173"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="156"/>
+        <location filename="qml/Theme.qml" line="173"/>
         <source>Ses</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="157"/>
+        <location filename="qml/Theme.qml" line="174"/>
         <source>Belge</source>
         <translation>Document</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="157"/>
+        <location filename="qml/Theme.qml" line="174"/>
         <source>Arşiv</source>
         <translation>Archive</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="158"/>
+        <location filename="qml/Theme.qml" line="175"/>
         <source>Bu klasörün dışında</source>
         <translation>Outside this folder</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="158"/>
+        <location filename="qml/Theme.qml" line="175"/>
         <source>Diğer</source>
         <translation>Other</translation>
     </message>
