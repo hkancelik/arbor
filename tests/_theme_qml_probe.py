@@ -56,7 +56,7 @@ COLOR_TOKENS = ("accent", "onAccent", "canvas", "sidebar", "raised", "field", "l
                 "danger", "hover", "press", "selection", "selectionEdge", "shadow", "gitModified", "gitNew",
                 "gitStaged", "gitConflict", "glassFill", "glassEdge", "glassHi", "glassDrop", "menuFill", "rowSel",
                 "pillBg", "pillText", "pool", "ring", "ringText", "focus", "scrim", "primary", "onPrimary",
-                "glowColor")
+                "glowColor", "dangerText")
 # bileşenlerin içinden Theme'e taşınan sabit renkler (tests/test_theme.py: test_fixed_tokens_moved_to_theme)
 FIXED_TOKENS = ("switchKnob", "sliderKnob", "fieldSolid", "arborGreen", "wallpaperMonitorBg", "wallpaperCardBg",
                 "wallpaperSubtext", "wallpaperClock", "wallpaperClockShadow")
@@ -106,6 +106,14 @@ def sen_tokens(later, done):
                          % ", ".join("%s: %s(Theme.%s)" % (k, _HEX, k) for k in FIXED_TOKENS))
         themes[name] = v
     out["themes"] = themes
+    # Renkli cam: her cam renginde ana düğme ve üstündeki yazı (tests/test_contrast.py)
+    glass = {}
+    for g in evj("['arbor'].concat(FileOps.folderColors().map(function (c) { return c.name }))") or []:
+        ev("Config.setGlassColor(%r)" % g)
+        glass[g] = evj("({%s})" % ", ".join("%s: %s(Theme.%s)" % (k, _HEX, k)
+                                             for k in ("canvas", "primary", "onPrimary", "ring", "ringText", "text")))
+    ev("Config.setGlassColor('arbor')")
+    out["glass"] = glass
     out["iconAfter"] = ev('Theme.icon("go-up")')
     out["boundAfter"] = ev("String(%s(contentItem, 'probeIcon').source)" % _FIND)
     out["revAfter"] = ev("Theme.rev")

@@ -21,12 +21,16 @@ QtObject {
     function _w(a) { return Qt.rgba(1, 1, 1, a) }
     function _k(a) { return Qt.rgba(0, 0, 0, a) }
     function _glass(c) { return Qt.rgba(c.r, c.g, c.b, Math.min(1, c.a * alphaScale)) }
-    // vurgu üstündeki yazı: algısal açıklık (CIE L*) 0.55'ten büyükse koyu yazı; yeşil gibi orta tonlar koyu yazıyla okunur
+    // renkli zemin üstündeki yazı, WCAG karşıtlığına göre (≥ 4.5:1 her renkte sağlanır): beyaz yetiyorsa beyaz,
+    // yetmiyorsa koyu yazı (yeşil gibi orta tonlar); arada kalan dar bantta koyu da yetmez, tam siyah kullanılır.
+    // backend/design.py on_color ile aynı kural; tests/test_contrast.py ikisini de ölçer
     function _onColor(c) {
         function lin(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
-        var y = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
-        var l = y > 0.008856 ? (116 * Math.cbrt(y) - 16) / 100 : 9.033 * y
-        return l > 0.55 ? "#0B1A08" : "#FFFFFF"
+        function lum(r, g, b) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) }
+        var y = lum(c.r, c.g, c.b)
+        if (1.05 / (y + 0.05) >= 4.5) return "#FFFFFF"
+        var dark = lum(0x0B / 255, 0x1A / 255, 0x08 / 255)
+        return (y + 0.05) / (dark + 0.05) >= 4.5 ? "#0B1A08" : "#000000"
     }
 
     // tema tablosu: belirteçler _c (seçili tema) üzerinden okunur
@@ -49,7 +53,7 @@ QtObject {
             canvas: "#f2f2f4", glow: _w(1),
             glassFill: _w(0.62), glassEdge: _k(0.07), glassHi: _w(0.95), glassDrop: Qt.rgba(24 / 255, 24 / 255, 30 / 255, 0.10),
             menuFill: Qt.rgba(250 / 255, 250 / 255, 252 / 255, 0.78),
-            text: "#141416", dim: "#3b3b40", faint: "#8a8a91", danger: "#d23b3b",
+            text: "#141416", dim: "#3b3b40", faint: "#8a8a91", danger: "#c93131",
             primary: "#18181a", onPrimary: "#ffffff",
             pillBg: "#1c1c1f", pillText: "#ffffff", pool: Qt.rgba(20 / 255, 20 / 255, 30 / 255, 0.34), focus: _k(0.10),
             ring: "#18181a", ringText: "#ffffff", rowSel: _w(0.95),
@@ -107,6 +111,8 @@ QtObject {
     readonly property color dim: _c.dim
     readonly property color faint: _c.faint
     readonly property color danger: _c.danger
+    // tehlikeli eylem düğmesinin yazısı (zemin danger): açık kırmızıda koyu, koyu kırmızıda beyaz
+    readonly property color dangerText: _onColor(danger)
     readonly property color hover: _c.hover
     readonly property color press: _c.press
     readonly property color shadow: _c.shadow

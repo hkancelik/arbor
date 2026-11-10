@@ -27,7 +27,7 @@ Button {
         font: b.font
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        color: b.danger ? "white" : b.primary ? Theme.onPrimary : Theme.text
+        color: b.danger ? Theme.dangerText : b.primary ? Theme.onPrimary : Theme.text
         opacity: b.enabled ? 1 : 0.4
     }
     background: Rectangle {

@@ -55,7 +55,7 @@ Aşağıdaki değerler taslaklardan alınmıştır ve başlangıç noktasıdır.
 | Seçim hapı (ad etiketi) | beyaz %16, beyaz yazı | `#1c1c1f`, beyaz yazı | vurgu %45, açık yazı |
 | Seçim ışığı (klasör altı) | beyaz %34 | koyu gölge `rgba(20,20,30,.34)` | vurgu %55 |
 | Odak halkası | beyaz %14 | siyah %10 | vurgu %28 |
-| Tehlike rengi | `#ff7b7b` | `#d23b3b` | `#ff8a7a` |
+| Tehlike rengi | `#ff7b7b` | `#c93131` | `#ff8a7a` |
 
 **Klasör malzemesi:**
 

@@ -77,12 +77,14 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(a.color(QPalette.Shadow).name(), "#000000")
 
     def test_highlighted_text_matches_theme_rule(self):
-        # Renkli cam: vurgu üstü yazı Theme.qml _onColor ile aynı kural (L* > 0.55 koyu, değilse beyaz)
+        # Renkli cam: vurgu üstü yazı Theme.qml _onColor ile aynı kural (WCAG ≥ 4.5: beyaz, yetmezse koyu)
         cfg = Config(); cfg.reset(); cfg.setTheme("renk"); design.apply(app, cfg)
         self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), "#0B1A08")  # Arbor yeşili
         cfg.setGlassColor("violet")
         self.assertEqual(app.palette().color(QPalette.Highlight).name().upper(), "#9B6BDA")
-        self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), "#FFFFFF")
+        # mor üstünde beyaz 3.8:1'de kalıyordu (AA altı): koyu yazı 4.7:1 verir (tests/test_contrast.py)
+        self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), "#0B1A08")
+        self.assertEqual(design.on_color("#3B2A6E"), "#FFFFFF")     # koyu zeminde beyaz
         cfg.setGlassColor("yellow")
         self.assertEqual(app.palette().color(QPalette.HighlightedText).name().upper(), "#0B1A08")
 
