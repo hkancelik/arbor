@@ -7,6 +7,10 @@ Rectangle {
     property var options: []
     property string value
     signal picked(string value)
+    // ekran okuyucu için seçim grubunun adı ("Görünüm kipi"); seçenekler sekme olarak okunur
+    property string accessibleName: ""
+    Accessible.role: Accessible.PageTabList
+    Accessible.name: accessibleName
 
     implicitWidth: row.implicitWidth + 4
     implicitHeight: 30
@@ -25,6 +29,10 @@ Rectangle {
                 id: b
                 required property var modelData
                 readonly property bool on: seg.value === modelData.value
+                Accessible.role: Accessible.PageTab
+                Accessible.name: modelData.label
+                Accessible.selectable: true
+                Accessible.selected: b.on
                 implicitHeight: 26
                 implicitWidth: lbl.implicitWidth + 22
                 hoverEnabled: true

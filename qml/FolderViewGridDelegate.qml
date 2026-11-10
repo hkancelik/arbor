@@ -9,6 +9,12 @@ Item {
     // FolderView: seçim, sürükleme, adlandırma ve etkinleştirme oradadır; view: bu öğeyi çizen görünüm
     required property Item host
     required property GridView view
+    // ekran okuyucu: her dosya bir liste öğesidir; adı gösterilen ad, seçimi izlenir, "bas" eylemi açar
+    Accessible.role: Accessible.ListItem
+    Accessible.name: cell.label
+    Accessible.selectable: true
+    Accessible.selected: cell.selected
+    Accessible.onPressAction: cell.host.activate(cell.index, false)
     required property int index
     required property string name
     required property string label

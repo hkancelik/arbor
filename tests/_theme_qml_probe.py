@@ -350,7 +350,95 @@ def sen_icons(later, done):
     later(800, read)
 
 
+# Accessible ekli özelliklerini okuyan yardımcı: rol adı ve durumlar (Plan 9.1)
+_A11Y_HELPER = """import QtQuick
+Item {
+    visible: false
+    function role(r) {
+        var names = {"button": Accessible.Button, "checkbox": Accessible.CheckBox, "tablist": Accessible.PageTabList,
+                     "tab": Accessible.PageTab, "edit": Accessible.EditableText, "menuitem": Accessible.MenuItem,
+                     "listitem": Accessible.ListItem, "list": Accessible.List, "radio": Accessible.RadioButton}
+        for (var k in names) if (names[k] === r) return k
+        return String(r)
+    }
+    function read(o) {
+        if (!o) return null
+        return {role: role(o.Accessible.role), name: o.Accessible.name, description: o.Accessible.description,
+                checkable: o.Accessible.checkable, checked: o.Accessible.checked,
+                selected: o.Accessible.selected, selectable: o.Accessible.selectable,
+                focusable: o.Accessible.focusable, ignored: o.Accessible.ignored}
+    }
+}
+"""
+
+
+def sen_a11y(later, done):
+    ev("(function () { var h = Qt.createQmlObject(%s, contentItem, %s); h.objectName = 'a11y';"
+       " return true })()" % (json.dumps(_A11Y_HELPER), _QML_URL))
+    helper = "%s(contentItem, 'a11y')" % _FIND
+
+    def mk(name, qml):
+        ev("(function () { var o = Qt.createQmlObject(%s, contentItem, %s); o.objectName = %s; return true })()"
+           % (json.dumps("import QtQuick; import QtQuick.Controls.Basic; " + qml), _QML_URL, json.dumps(name)))
+        return "%s(contentItem, %s)" % (_FIND, json.dumps(name))
+
+    def read(expr):
+        return evj("%s.read(%s)" % (helper, expr))
+
+    c = {}
+    c["button"] = mk("aBtn", "PButton { text: 'Kaydet' }")
+    c["buttonNamed"] = mk("aBtn2", "PButton { text: 'Tamam'; accessibleName: 'Onayla'; accessibleDescription: 'Değişiklikleri uygular' }")
+    c["icon"] = mk("aIcon", "IconButton { iconName: 'go-up'; tip: 'Üst klasör'; keys: 'Alt+Yukarı' }")
+    c["iconNamed"] = mk("aIcon2", "IconButton { iconName: 'window-close'; accessibleName: 'Sekmeyi kapat' }")
+    c["switchOff"] = mk("aSw", "PSwitch { accessibleName: 'Hareketleri azalt' }")
+    c["switchOn"] = mk("aSw2", "PSwitch { accessibleName: 'Parlama'; checked: true }")
+    c["check"] = mk("aChk", "PCheckBox { text: 'Gizli dosyalar'; checked: true }")
+    c["field"] = mk("aFld", "PTextField { placeholderText: 'Klasör adı' }")
+    c["fieldNamed"] = mk("aFld2", "PTextField { placeholderText: 'ör. 10'; accessibleName: 'Başlangıç numarası' }")
+    c["segmented"] = mk("aSeg", "Segmented { accessibleName: 'Görünüm'; value: 'b';"
+                        " options: [{ value: 'a', label: 'Izgara' }, { value: 'b', label: 'Liste' }] }")
+    c["tabs"] = mk("aTabs", "TabStrip { width: 400; model: 2; current: 1; titles: ['Belgeler', 'İndirilenler'] }")
+    c["menuItem"] = mk("aMenu", "PMenuItem { text: 'Yeniden adlandır'; action: Action { text: 'Yeniden adlandır';"
+                       " property string keys: 'F2' } }")
+
+    def go():
+        res = {k: read(v) for k, v in c.items()}
+        seg = c["segmented"]
+        res["segments"] = evj("(function (s, h) { var out = []; (function f(it) { var ch = it.children || [];"
+                              " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                              " if (r && r.role === 'tab') out.push(r); f(ch[i]) } })(s); return out })(%s, %s)"
+                              % (seg, helper))
+        tabs = c["tabs"]
+        res["tabItems"] = evj("(function (s, h) { var out = []; (function f(it) { var ch = it.children || [];"
+                              " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                              " if (r && r.role === 'tab') out.push(r); f(ch[i]) } })(s); return out })(%s, %s)"
+                              % (tabs, helper))
+        res["tabButtons"] = evj("(function (s, h) { var out = []; (function f(it) { var ch = it.children || [];"
+                                " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                                " if (r && r.role === 'button') out.push(r.name); f(ch[i]) } })(s); return out })(%s, %s)"
+                                % (tabs, helper))
+        # gerçek klasör görünümü: ızgara hücreleri ve liste satırları liste öğesidir
+        fv = "%s(contentItem, 'folderView')" % _FIND
+        collect = ("(function (v, h) { var out = []; var ch = v.contentItem.children;"
+                   " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                   " if (r && r.role === 'listitem') out.push(r) } out.sort(function (a, b) {"
+                   " return a.name < b.name ? -1 : 1 }); return {view: h.read(v), items: out} })")
+        ev("setViewMode('grid')")
+        ev(fv + ".model.select(0, 0)")
+        res["grid"] = evj("%s(%s.activeView, %s)" % (collect, fv, helper))
+        ev("setViewMode('list')")
+
+        def listed():
+            res["list"] = evj("%s(%s.activeView, %s)" % (collect, fv, helper))
+            ev("setViewMode('grid')")
+            out["a11y"] = res
+            done()
+        later(300, listed)
+    later(400, go)
+
+
 SCENARIOS = {
+    "a11y": sen_a11y,
     "icons": sen_icons,
     "live_icons": sen_live_icons,
     "motion": sen_motion,

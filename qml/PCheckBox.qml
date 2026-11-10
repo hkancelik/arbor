@@ -3,6 +3,10 @@ import QtQuick.Controls.Basic
 
 CheckBox {
     id: cb
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: text
+    Accessible.checkable: true
+    Accessible.checked: cb.checked
     font.pixelSize: Theme.fs
     padding: 0
     indicator: Rectangle {

@@ -8,6 +8,11 @@ AbstractButton {
     property string keys
     property bool active: false
     property int iconSize: 16
+    // simge okunamaz: ad ipucundan (tip) gelir; ipucu yoksa accessibleName verilir. Kısayol açıklamadadır
+    property string accessibleName: ""
+    Accessible.role: Accessible.Button
+    Accessible.name: accessibleName !== "" ? accessibleName : tip
+    Accessible.description: keys
 
     implicitWidth: 32
     implicitHeight: 32

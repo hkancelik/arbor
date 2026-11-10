@@ -5,6 +5,12 @@ Button {
     id: b
     property bool primary: false
     property bool danger: false
+    // ekran okuyucu düğmeyi metniyle okur; metin tek başına anlaşılmıyorsa accessibleName verilir
+    property string accessibleName: ""
+    property string accessibleDescription: ""
+    Accessible.role: Accessible.Button
+    Accessible.name: accessibleName !== "" ? accessibleName : text
+    Accessible.description: accessibleDescription
     hoverEnabled: true
     padding: 0
     leftPadding: 14

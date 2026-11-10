@@ -661,6 +661,8 @@ FocusScope {
         GridView {
             id: grid
             anchors.fill: parent
+            Accessible.role: Accessible.List
+            Accessible.name: fv.title
             visible: fv.shownMode === "grid"
             interactive: false
             model: fv.shownMode === "grid" ? fm : null
@@ -684,6 +686,8 @@ FocusScope {
         ListView {
             id: list
             anchors.fill: parent
+            Accessible.role: Accessible.List
+            Accessible.name: fv.title
             visible: fv.shownMode === "list"
             interactive: false
             model: fv.shownMode === "list" ? fm : null

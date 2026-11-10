@@ -78,6 +78,7 @@ Popup {
                 }
             }
             Segmented {
+                accessibleName: qsTr("Doldurma biçimi")
                 options: [{ value: "crop", label: qsTr("Doldur") }, { value: "fit", label: qsTr("Sığdır") }, { value: "stretch", label: qsTr("Uzat") },
                           { value: "center", label: qsTr("Ortala") }, { value: "tile", label: qsTr("Döşe") }]
                 value: dlg.fill

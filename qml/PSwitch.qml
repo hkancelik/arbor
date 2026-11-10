@@ -6,6 +6,12 @@ import QtQuick.Controls.Basic
 AbstractButton {
     id: sw
     checkable: true
+    // metni olmadığından ekran okuyucu için ad kullanıldığı yerde verilir (satırın başlığı)
+    property string accessibleName: ""
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: accessibleName
+    Accessible.checkable: true
+    Accessible.checked: sw.checked
     implicitWidth: 38
     implicitHeight: 22
     hoverEnabled: true

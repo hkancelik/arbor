@@ -102,6 +102,7 @@ Popup {
 
         Label { text: qsTr("En uzun kenar (piksel)"); visible: dlg.opts.indexOf("size") >= 0 }
         Segmented {
+            accessibleName: qsTr("En uzun kenar (piksel)")
             id: size
             visible: dlg.opts.indexOf("size") >= 0
             options: [{ value: "0", label: qsTr("Özgün") }, { value: "3840", label: "3840" }, { value: "2560", label: "2560" },
@@ -110,6 +111,7 @@ Popup {
 
         Label { text: qsTr("Kalite"); visible: dlg.opts.indexOf("quality") >= 0 }
         Segmented {
+            accessibleName: qsTr("Kalite")
             id: quality
             visible: dlg.opts.indexOf("quality") >= 0
             options: [{ value: "low", label: qsTr("Küçük dosya") }, { value: "medium", label: qsTr("Dengeli") }, { value: "high", label: qsTr("Yüksek kalite") }]
