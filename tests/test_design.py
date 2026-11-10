@@ -2,7 +2,9 @@
 
     python3 -m unittest tests.test_design -v
 """
+import glob
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -113,6 +115,131 @@ class DesignTests(unittest.TestCase):
         cfg = Config(); cfg.reset(); design.apply(app, cfg)
         design.capture_system(app)
         self.assertEqual(design.system_accent(), "#E5534B")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Statik tasarım koruması (Plan 8.3): qml/ altında Theme.qml dışında doğrudan renk ya da süre yazılmaz.
+# Renkler Theme belirteçlerinden, süreler Theme.dur(...) içinden gelir ("Hareketleri azalt" hepsini sıfırlayabilsin).
+
+QML_DIR = os.path.join(ROOT, "qml")
+# belirteç kaynağı: sabit renkler yalnızca burada durur
+LINT_SKIP_FILES = {"Theme.qml"}
+# Belgelenmiş istisnalar: dosya → {renk (küçük harf): (en çok kaç kez, gerekçe)}. Yeni giriş gerekçesiz eklenmez.
+COLOR_ALLOW = {
+    "GlassPanel.qml": {
+        "#ffffff": (2, "maske mürekkebi: MultiEffect maskesinin alfa kaynağı, ekranda görünen bir renk değil"
+                       " (5305f9b beyaz sızıntı düzeltmesi opak beyaz ister)"),
+    },
+}
+# tırnak içinde #rgb, #rgba, #rrggbb ya da #aarrggbb
+_HEX_COLOR = re.compile(r"""["']\s*(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4}))\s*["']""")
+# `duration: <ifade>`: ifade satır sonuna, `;` ya da `}`'e dek
+_DURATION = re.compile(r"\bduration\s*:\s*([^;}\n]+)")
+
+
+def _strip_comment(line):
+    """Satırdaki `//` yorumunu atar (tırnak içindekine dokunmaz: "image://icon/…" adresleri yorum değildir)."""
+    quote = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote and line[i - 1] != "\\":
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+        elif ch == "/" and line[i:i + 2] == "//":
+            return line[:i]
+    return line
+
+
+def lint_colors(name, text):
+    """(dosya, satır no, renk) üçlüleri: yorum dışındaki her sabit renk."""
+    found, in_block = [], False
+    for no, raw in enumerate(text.split("\n"), 1):
+        line = raw
+        if in_block:
+            if "*/" not in line:
+                continue
+            line, in_block = line.split("*/", 1)[1], False
+        if "/*" in line and "*/" not in line.split("/*", 1)[1]:
+            line, in_block = line.split("/*", 1)[0], True
+        for m in _HEX_COLOR.finditer(_strip_comment(line)):
+            found.append((name, no, m.group(1).lower()))
+    return found
+
+
+def lint_durations(name, text):
+    """(dosya, satır no, ifade) üçlüleri: Theme.dur(...) içinden geçmeyen her animasyon süresi."""
+    found = []
+    for no, raw in enumerate(text.split("\n"), 1):
+        for m in _DURATION.finditer(_strip_comment(raw)):
+            expr = m.group(1).strip()
+            # 0 zaten "anında"; kalan her şey Theme.dur ile başlamalı (Theme.dur(a) + 20 gibi sızıntılar da yakalanır)
+            if expr == "0" or re.fullmatch(r"Theme\.dur\((?:[^()]|\([^()]*\))*\)", expr):
+                continue
+            found.append((name, no, expr))
+    return found
+
+
+def _qml_sources():
+    for path in sorted(glob.glob(os.path.join(QML_DIR, "*.qml"))):
+        name = os.path.basename(path)
+        if name in LINT_SKIP_FILES:
+            continue
+        with open(path, encoding="utf-8") as f:
+            yield name, f.read()
+
+
+class QmlLintTests(unittest.TestCase):
+    def test_no_hardcoded_colors_in_qml(self):
+        bad, used = [], {}
+        for name, text in _qml_sources():
+            for f, no, color in lint_colors(name, text):
+                if color in COLOR_ALLOW.get(f, {}):
+                    used[(f, color)] = used.get((f, color), 0) + 1
+                    continue
+                bad.append("qml/%s:%d: %s" % (f, no, color))
+        self.assertEqual(bad, [], "QML'de sabit renk: Theme.qml'e belirteç ekleyip onu kullanın")
+        for f, colors in COLOR_ALLOW.items():
+            for color, (limit, _why) in colors.items():
+                n = used.get((f, color), 0)
+                self.assertGreater(n, 0, "kullanılmayan istisna: %s %s (listeden çıkarın)" % (f, color))
+                self.assertLessEqual(n, limit, "istisna sınırı aşıldı: %s %s" % (f, color))
+
+    def test_no_hardcoded_durations_in_qml(self):
+        bad = ["qml/%s:%d: duration: %s" % hit for name, text in _qml_sources() for hit in lint_durations(name, text)]
+        self.assertEqual(bad, [], "QML'de sabit süre: duration: Theme.dur(<ms>) yazın")
+
+    def test_theme_is_the_only_skipped_file(self):
+        # izinli liste genişlerse bilerek genişlesin
+        self.assertEqual(LINT_SKIP_FILES, {"Theme.qml"})
+        self.assertEqual(sorted(COLOR_ALLOW), ["GlassPanel.qml"])
+
+    def test_linter_catches_violations(self):
+        # negatif test: denetimin kendisi kör olmasın
+        sample = "\n".join([
+            'Rectangle { color: "#E5534B" }',
+            "Text { color: '#fff'; styleColor: \"#55000000\" }",
+            '// color: "#123456" yorumda sayılmaz',
+            'Image { source: "image://icon/x|#notacolor" }   // "#abcdef" yorumda',
+            '/* blok yorum: "#00ff00"',
+            '   "#0000ff" */ Rectangle { color: "#ABCDEF" }',
+            'Rectangle { color: Theme.accent }',
+        ])
+        self.assertEqual(lint_colors("X.qml", sample),
+                         [("X.qml", 1, "#e5534b"), ("X.qml", 2, "#fff"), ("X.qml", 2, "#55000000"),
+                          ("X.qml", 6, "#abcdef")])
+        sample = "\n".join([
+            "NumberAnimation { duration: 900; easing.type: Easing.InOutQuad }",
+            "PauseAnimation { duration: Theme.dur(1600) }",
+            "NumberAnimation { duration: Theme.dur(paper.index * 900) }",
+            "NumberAnimation { duration: Theme.normal }",
+            "NumberAnimation { duration: Theme.dur(120) + 40 }",
+            "NumberAnimation { duration: 0 }",
+            "// duration: 300 yorumda sayılmaz",
+            "NumberAnimation { duration: Theme.dur(Math.max(a, b)) }",
+        ])
+        self.assertEqual(lint_durations("X.qml", sample),
+                         [("X.qml", 1, "900"), ("X.qml", 4, "Theme.normal"), ("X.qml", 5, "Theme.dur(120) + 40")])
 
 
 if __name__ == "__main__":
