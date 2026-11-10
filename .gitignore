@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
-docs/
+docs/*
+!docs/superpowers/
 .directory
 *.qm
 .superpowers/
