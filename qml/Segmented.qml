@@ -11,6 +11,28 @@ Rectangle {
     property string accessibleName: ""
     Accessible.role: Accessible.PageTabList
     Accessible.name: accessibleName
+    Accessible.focusable: true
+
+    // klavye: grup Tab ile odaklanır, sol/sağ ok seçimi değiştirir (uçlarda durur)
+    activeFocusOnTab: true
+    function step(d) {
+        var i = -1
+        for (var k = 0; k < options.length; k++) if (options[k].value === value) i = k
+        var n = Math.max(0, Math.min(options.length - 1, i + d))
+        if (n !== i && options.length > 0) { value = options[n].value; picked(options[n].value) }
+    }
+    Keys.onLeftPressed: step(-1)
+    Keys.onRightPressed: step(1)
+    Rectangle {
+        objectName: "focusRing"
+        visible: seg.activeFocus
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: parent.radius + 3
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.focus
+    }
 
     implicitWidth: row.implicitWidth + 4
     implicitHeight: 30

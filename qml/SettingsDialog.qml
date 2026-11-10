@@ -23,6 +23,9 @@ Popup {
     modal: true
     focus: true
     padding: 0
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    // açılışta odak birincil düğmede: Enter kapatır, Tab ayarlar arasında gezer
+    onOpened: closeBtn.forceActiveFocus()
     Overlay.modal: Rectangle { color: Theme.scrim }
     background: GlassPanel {
         radius: 22
@@ -353,7 +356,7 @@ Popup {
                 spacing: 8
                 Text { textFormat: Text.PlainText; text: dlg.categories[dlg.page]; font.pixelSize: Theme.fsTitle - 2; font.weight: Font.DemiBold; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
                 PButton { text: qsTr("Varsayılana dön"); onClicked: resetAll() }
-                PButton { text: qsTr("Kapat"); primary: true; onClicked: dlg.close() }
+                PButton { id: closeBtn; text: qsTr("Kapat"); primary: true; onClicked: dlg.close() }
             }
 
             StackLayout {

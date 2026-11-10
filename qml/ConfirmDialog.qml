@@ -31,6 +31,7 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 10
+        Keys.onEscapePressed: dlg.close()
         Text {
             textFormat: Text.PlainText
             Layout.fillWidth: true
@@ -53,14 +54,13 @@ Popup {
             Layout.topMargin: 10
             Layout.alignment: Qt.AlignRight
             spacing: 8
-            PButton { id: cancelBtn; text: qsTr("Vazgeç"); onClicked: dlg.close(); Keys.onReturnPressed: clicked() }
+            PButton { id: cancelBtn; text: qsTr("Vazgeç"); onClicked: dlg.close() }
             PButton {
                 id: okBtn
                 text: dlg.confirmText
                 danger: dlg.danger
                 primary: !dlg.danger
                 onClicked: { dlg.close(); if (dlg.onAccept) dlg.onAccept() }
-                Keys.onReturnPressed: clicked()
             }
         }
     }

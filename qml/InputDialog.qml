@@ -35,8 +35,13 @@ Popup {
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.35) }
     background: Rectangle { color: Theme.raised; radius: Theme.rWindow; border.color: Theme.line }
 
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
     contentItem: ColumnLayout {
         spacing: 14
+        Keys.onEscapePressed: dlg.close()
+        Keys.onReturnPressed: dlg.accept()
+        Keys.onEnterPressed: dlg.accept()
         Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: dlg.title; wrapMode: Text.Wrap; font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
         PTextField {
             id: field

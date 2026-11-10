@@ -53,6 +53,10 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 12
+        // odak hangi denetimde olursa olsun: Esc vazgeçer, Enter/Return birincil eylemi (yeniden adlandır) çalıştırır
+        Keys.onEscapePressed: dlg.close()
+        Keys.onReturnPressed: dlg.apply()
+        Keys.onEnterPressed: dlg.apply()
         RowLayout {
             Layout.fillWidth: true
             Text {
