@@ -32,8 +32,11 @@ def _base_args():
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
             "--clearenv", "--setenv", "PATH", "/usr/bin", "--setenv", "HOME", "/tmp",
             "--setenv", "LANG", "C.UTF-8", "--setenv", "QT_QPA_PLATFORM", "offscreen"]
-    # yazı tipleri (SVG ve PDF'deki metin için) salt okunur
-    for d in ("/etc/fonts", "/etc/ld.so.cache"):
+    # yazı tipleri (SVG ve PDF'deki metin için) salt okunur. /etc/alternatives: Debian/Ubuntu'da /usr altındaki
+    # kitaplık ve araçların bir kısmı (libblas, python3…) oradaki bağlantılar üzerinden çözülür; içinde yalnızca
+    # /usr'a giden bağlantılar vardır, yoksa ffmpeg ve çözücü yalıtımın içinde hiç başlayamaz. /etc/libreoffice:
+    # aynı dağıtımlarda LibreOffice'in /usr/lib/libreoffice altındaki ayar dosyaları oraya bağlantıdır
+    for d in ("/etc/fonts", "/etc/ld.so.cache", "/etc/alternatives", "/etc/libreoffice"):
         if os.path.exists(d):
             args += ["--ro-bind", d, d]
     return args
