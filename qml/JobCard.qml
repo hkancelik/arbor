@@ -99,7 +99,7 @@ GlassPanel {
 
     SequentialAnimation {
         id: doneAnim
-        PauseAnimation { duration: 1600 }
+        PauseAnimation { duration: Theme.dur(1600) }
         NumberAnimation {
             target: card
             property: "opacity"

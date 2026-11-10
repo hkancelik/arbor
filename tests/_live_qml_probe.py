@@ -693,7 +693,39 @@ def sen_quicklook_large(later, done):
     later(500, pick)
 
 
-SCENARIOS = {"liquid": sen_liquid, "jobcard": sen_jobcard, "jobcard_delete": sen_jobcard_delete, "jobcard_convert": sen_jobcard_convert, "quicklook": sen_quicklook, "quicklook_large": sen_quicklook_large, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+def sen_loadbar(later, done):
+    # klasör görünümünün "yükleniyor" çizgisi: sonsuz döngü, "Hareketleri azalt" açıkken hiç çalışmamalı
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    bar = "%s(%s, 'loadBar')" % (_FIND, fv)
+    delay = "%s(%s, 'loadDelay')" % (_FIND_DATA, fv)
+    ev("Config.setReduceMotion(false)")
+    out["hasBar"] = ev("!!(%s)" % bar)
+    ev("(%s).shown = true" % delay)
+
+    def normal():
+        out["visibleNormal"] = ev(bar + ".visible")
+        out["runningNormal"] = ev(bar + ".animating")
+        out["widthNormal"] = ev("%s.width / %s.parent.width" % (bar, bar))
+        ev("Config.setReduceMotion(true)")
+        later(150, reduced)
+
+    def reduced():
+        out["visibleReduced"] = ev(bar + ".visible")
+        out["runningReduced"] = ev(bar + ".animating")
+        out["xReduced"] = ev(bar + ".x")
+        out["widthReduced"] = ev("%s.width / %s.parent.width" % (bar, bar))
+        ev("Config.setReduceMotion(false)")
+        later(150, back)
+
+    def back():
+        out["runningBack"] = ev(bar + ".animating")
+        ev("(%s).shown = false" % delay)
+        done()
+
+    later(150, normal)
+
+
+SCENARIOS = {"loadbar": sen_loadbar, "liquid": sen_liquid, "jobcard": sen_jobcard, "jobcard_delete": sen_jobcard_delete, "jobcard_convert": sen_jobcard_convert, "quicklook": sen_quicklook, "quicklook_large": sen_quicklook_large, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
 

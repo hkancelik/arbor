@@ -1175,19 +1175,25 @@ FocusScope {
         // yükleniyor çizgisi
         Rectangle {
             id: loadBar
+            objectName: "loadBar"
+            readonly property bool animating: loadAnim.running
             visible: loadDelay.shown
-            width: parent.width * 0.25
+            // "Hareketleri azalt": çizgi koşmaz, yükleme sürdükçe tam genişlikte durur
+            width: Theme.reduceMotion ? parent.width : parent.width * 0.25
             height: 2
             radius: 1
             color: Theme.accent
             SequentialAnimation on x {
-                running: loadBar.visible
+                id: loadAnim
+                running: loadBar.visible && !Theme.reduceMotion
                 loops: Animation.Infinite
-                NumberAnimation { from: -loadBar.width; to: viewport.width; duration: 900; easing.type: Easing.InOutQuad }
+                onRunningChanged: if (!running) loadBar.x = 0
+                NumberAnimation { from: -loadBar.width; to: viewport.width; duration: Theme.dur(900); easing.type: Easing.InOutQuad }
             }
         }
         Timer {
             id: loadDelay
+            objectName: "loadDelay"
             property bool shown: false
             interval: 250
             running: fm.loading || fm.searchBusy
