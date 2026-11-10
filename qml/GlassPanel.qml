@@ -6,6 +6,8 @@ import QtQuick.Effects
 // backdrop panelin atası değil, arkasındaki kardeş katman olmalı (zemin, ana içerik): Qt kendini içeren bir ağacı
 // yakalayamaz (boş çıkar, GPU'da pencere kapanırken çöker); ata verilirse bulanıklık kapanır, düz dolgu kalır.
 // recursive açmak da çözüm değil: kendi görüntüsünü yakalar ve her kare yeniden çizer.
+// Yakalama yalnızca gerektiğinde canlıdır (bkz. _live): gizli ya da tam saydam panel, etkin olmayan pencere ve
+// durağan zemin üstünde hareketsiz duran panel her karede GPU'ya doku kopyalatmaz; son kare dokuda kalır.
 Item {
     id: g
     property real radius: Theme.rCard
@@ -15,6 +17,10 @@ Item {
     property bool shadow: true
     property Item backdrop: null
     property real blurAmount: 1.0
+    // zemin hiç kıpırdamıyorsa (pencere zemini gibi) true: bir kare yakalanır ve dondurulur, panel taşınınca,
+    // zemin boyut değiştirince ya da tema değişince tazelenir. Zemin bunu kendisi de ilan edebilir:
+    // backdrop'ta `property bool glassStatic: true` varsa üstündeki bütün paneller durağan sayılır.
+    property bool staticBackdrop: false
     default property alias content: body.data
 
     readonly property int _blurMax: Math.round(32 * Theme.blur * blurAmount)
@@ -28,6 +34,35 @@ Item {
                 return false
         return true
     }
+    readonly property bool _static: staticBackdrop || (backdrop !== null && backdrop.glassStatic === true)
+    readonly property bool _shown: visible && opacity > 0
+    readonly property bool _winActive: g.Window.window ? g.Window.window.active : true
+    // durağan zeminde: bir değişiklikten sonra kısa süre canlı kalır (zeminin renk geçişi de yakalansın), sonra donar
+    property bool _hot: false
+    readonly property bool _live: _blurOn && _shown && _winActive && (!_static || _hot)
+    function _touch() {
+        if (_static) {
+            _hot = true
+            settle.restart()
+        }
+    }
+    Timer { id: settle; interval: 400; onTriggered: g._hot = false }
+    on_StaticChanged: _touch()
+    on_ShownChanged: _touch()
+    on_WinActiveChanged: _touch()
+    Component.onCompleted: _touch()
+    Connections {
+        target: g._blurOn && g._static ? g.backdrop : null
+        function onWidthChanged() { g._touch() }
+        function onHeightChanged() { g._touch() }
+    }
+    Connections {
+        target: g._static ? Theme : null
+        function onThemeNameChanged() { g._touch() }
+        function onAccentChanged() { g._touch() }
+        function onGlowOnChanged() { g._touch() }
+        function onBlurChanged() { g._touch() }
+    }
     // yakalama kenardan bu kadar taşar: bulanıklık kenarda boşluğu (saydamı) içeri çekip levhayı karartmasın
     readonly property int _pad: _blurMax
     readonly property int _dropPad: 48
@@ -38,10 +73,16 @@ Item {
             return
         var p = g.mapToItem(backdrop, 0, 0)
         var s = grab.sourceRect, x = p.x - _pad, y = p.y - _pad, w = width + 2 * _pad, h = height + 2 * _pad
-        if (s.x !== x || s.y !== y || s.width !== w || s.height !== h)
+        if (s.x !== x || s.y !== y || s.width !== w || s.height !== h) {
             grab.sourceRect = Qt.rect(x, y, w, h)
+            // durağan kipte yeni yer için kare iste (canlı değilken doku kendiliğinden yenilenmez)
+            if (_static) {
+                _touch()
+                grab.scheduleUpdate()
+            }
+        }
     }
-    on_BlurOnChanged: _sync()
+    on_BlurOnChanged: { _touch(); _sync() }
     // kendi konumu hemen izlenir; ataların kayması afterAnimating ile bir sonraki karede yakalanır
     onXChanged: _sync()
     onYChanged: _sync()
@@ -108,7 +149,7 @@ Item {
         sourceItem: g._blurOn ? g.backdrop : null
         width: g.width + 2 * g._pad
         height: g.height + 2 * g._pad
-        live: true
+        live: g._live
         recursive: false
         visible: false
     }

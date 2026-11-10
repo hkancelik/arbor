@@ -167,6 +167,77 @@ def _glass(backdrop, later, done):
     later(400, read)  # birkaç kare çizilsin: yakalama uyarıları stderr'e düşsün
 
 
+def sen_glass_live(later, done):
+    """Plan 10.1: yakalama yalnızca gerektiğinde canlı. Değişken zeminde görünürken canlı, gizliyken değil;
+    durağan zeminde (staticBackdrop / backdrop.glassStatic) bir kare alınıp dondurulur, bir şey değişince tazelenir."""
+    ev("(function () { var b = Qt.createQmlObject('import QtQuick; Rectangle { width: 300; height: 200;"
+       " color: Theme.accent }', contentItem, %s); b.z = -1; b.objectName = 'bdDyn';"
+       " var s = Qt.createQmlObject('import QtQuick; Rectangle { property bool glassStatic: true; width: 300;"
+       " height: 200; color: Theme.canvas }', contentItem, %s); s.z = -1; s.objectName = 'bdStatic'; return true })()"
+       % (_QML_URL, _QML_URL))
+
+    def panel(name, backdrop, extra=""):
+        ev("(function () { var p = Qt.createQmlObject('import QtQuick; GlassPanel { width: 120; height: 60;"
+           " x: 40; y: 60; %s }', contentItem, %s); p.objectName = %r; p.backdrop = %s(contentItem, %r);"
+           " return true })()" % (extra, _QML_URL, name, _FIND, backdrop))
+        p = "%s(contentItem, %r)" % (_FIND, name)
+        return p, "%s(%s, 'glassGrab').live" % (_FIND, p)
+
+    dyn, dyn_live = panel("gDyn", "bdDyn")
+    st, st_live = panel("gStatic", "bdDyn", "staticBackdrop: true")
+    auto, auto_live = panel("gAuto", "bdStatic")
+    r = out["live"] = {"winActive": ev("active"), "panelSeesActive": ev(dyn + "._winActive")}
+
+    def created():
+        r["dynVisible"] = ev(dyn_live)
+        r["staticFresh"] = ev(st_live)                  # yeni panel: ilk kareler yakalanır
+        r["autoIsStatic"] = ev(auto + "._static")
+        r["dynIsStatic"] = ev(dyn + "._static")
+        ev(dyn + ".visible = false")
+        r["dynHidden"] = ev(dyn_live)
+        ev(dyn + ".visible = true")
+        ev(dyn + ".opacity = 0")
+        r["dynTransparent"] = ev(dyn_live)
+        ev(dyn + ".opacity = 1")
+        r["dynBack"] = ev(dyn_live)
+        later(900, settled)
+
+    def settled():
+        r["dynStillLive"] = ev(dyn_live)                # değişken zemin: durup dururken donmaz
+        r["staticFrozen"] = ev(st_live)
+        r["autoFrozen"] = ev(auto_live)
+        r["blurStillShown"] = ev("%s(%s, 'glassBlur').visible" % (_FIND, st))
+        r["grabKeepsSource"] = ev("%s(%s, 'glassGrab').sourceItem !== null" % (_FIND, st))
+        ev(st + ".x = 90")                              # taşındı: yeni yer yakalanır
+        r["staticAfterMove"] = ev(st_live)
+        r["rectAfterMove"] = ev("%s(%s, 'glassGrab').sourceRect.x" % (_FIND, st))
+        later(900, refrozen)
+
+    def refrozen():
+        r["staticRefrozen"] = ev(st_live)
+        ev("%s(contentItem, 'bdStatic').width = 320" % _FIND)       # zemin boyut değiştirdi (pencere büyüdü)
+        r["autoAfterBackdropResize"] = ev(auto_live)
+        later(900, theme)
+
+    def theme():
+        r["autoRefrozen"] = ev(auto_live)
+        ev("Config.setTheme(Config.theme === 'sut' ? 'grafit' : 'sut')")     # zemin rengi değişti
+        r["autoAfterTheme"] = ev(auto_live)
+        r["staticAfterTheme"] = ev(st_live)
+        # gerçek kabuk: kenar çubuğu pencere zemininin üstünde durur, o zemin durağandır
+        sb = "%s(contentItem, 'sidebarPanel')" % _FIND
+        r["sidebar"] = evj("(function (p) { if (!p) return null; return {isStatic: p._static, blurOn: p._blurOn,"
+                           " blurVisible: %s(p, 'glassBlur').visible} })(%s)" % (_FIND, sb))
+        later(900, final)
+
+    def final():
+        sb = "%s(contentItem, 'sidebarPanel')" % _FIND
+        r["sidebarFrozen"] = ev("!%s(%s, 'glassGrab').live" % (_FIND, sb))
+        done()
+
+    later(300, created)
+
+
 def sen_controls(later, done):
     # her temada düğme ve onay kutusu oluşturulur; "bg" adlı dolgu Theme.primary'yi izlemeli
     ev("(function () { var b = Qt.createQmlObject('import QtQuick; PButton { primary: true; text: \\'x\\' }',"
@@ -447,6 +518,7 @@ def sen_a11y(later, done):
 
 SCENARIOS = {
     "a11y": sen_a11y,
+    "glass_live": sen_glass_live,
     "icons": sen_icons,
     "live_icons": sen_live_icons,
     "motion": sen_motion,

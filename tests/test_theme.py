@@ -196,6 +196,44 @@ class GlassPanelTests(unittest.TestCase):
         self.assertEqual(out["rectAfter"], [38, 48, 214, 164])
         self.assertEqual(out["rectAfter"], out["rectExpected"])
 
+    def test_glass_capture_is_live_only_when_needed(self):
+        # Plan 10.1: hareketsiz panel her karede GPU'ya yakalama yaptırmaz
+        out = run_probe("glass_live")
+        self.assertEqual(out["errors"], [])
+        self.assertNoGlassWarnings(out)
+        r = out["live"]
+        self.assertEqual(r["panelSeesActive"], r["winActive"])
+        self.assertTrue(r["winActive"], "ekransız pencere etkin değil: canlılık sınanamaz")
+        # değişken zemin (içerik kayabilir): görünürken canlı, gizli ya da tam saydamken değil
+        self.assertFalse(r["dynIsStatic"])
+        self.assertTrue(r["dynVisible"])
+        self.assertFalse(r["dynHidden"])
+        self.assertFalse(r["dynTransparent"])
+        self.assertTrue(r["dynBack"])
+        self.assertTrue(r["dynStillLive"])
+        # durağan zemin: ilk kareler alınır, sonra donar; bulanıklık (son kareyle) görünmeye devam eder
+        self.assertTrue(r["staticFresh"])
+        self.assertFalse(r["staticFrozen"])
+        self.assertTrue(r["blurStillShown"])
+        self.assertTrue(r["grabKeepsSource"])
+        # taşınınca tazelenir ve yeniden donar
+        self.assertTrue(r["staticAfterMove"])
+        self.assertEqual(r["rectAfterMove"], 90 - 32)
+        self.assertFalse(r["staticRefrozen"])
+        # zemin kendini durağan ilan edebilir (pencere zemini): panel kendiliğinden donar,
+        # zemin boyut ya da tema değiştirince tazelenir
+        self.assertTrue(r["autoIsStatic"])
+        self.assertFalse(r["autoFrozen"])
+        self.assertTrue(r["autoAfterBackdropResize"])
+        self.assertFalse(r["autoRefrozen"])
+        self.assertTrue(r["autoAfterTheme"])
+        self.assertTrue(r["staticAfterTheme"])
+
+    def test_shell_panels_freeze_on_static_window_background(self):
+        r = run_probe("glass_live")["live"]
+        self.assertEqual(r["sidebar"], {"isStatic": True, "blurOn": True, "blurVisible": True})
+        self.assertTrue(r["sidebarFrozen"])
+
     def test_glass_panel_inside_backdrop_falls_back(self):
         # backdrop panelin atasıysa yakalama kendini içerir: bulanıklık kapanmalı (GPU'da kapanışta çöküyordu)
         out = run_probe("glass_ancestor")
