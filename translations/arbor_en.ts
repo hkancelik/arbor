@@ -2012,7 +2012,7 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
 <context>
     <name>BatchRenameDialog</name>
     <message numerus="yes">
-        <location filename="qml/BatchRenameDialog.qml" line="61"/>
+        <location filename="qml/BatchRenameDialog.qml" line="65"/>
         <source>%n öğeyi yeniden adlandır</source>
         <translation>
             <numerusform>Rename %n item</numerusform>
@@ -2020,82 +2020,82 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="67"/>
+        <location filename="qml/BatchRenameDialog.qml" line="71"/>
         <source>Adlandırma yöntemi</source>
         <translation>Renaming method</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="68"/>
+        <location filename="qml/BatchRenameDialog.qml" line="72"/>
         <source>Kalıp</source>
         <translation>Pattern</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="68"/>
+        <location filename="qml/BatchRenameDialog.qml" line="72"/>
         <source>Bul ve değiştir</source>
         <translation>Find and replace</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="85"/>
+        <location filename="qml/BatchRenameDialog.qml" line="89"/>
         <source>Örnek: Tatil {n}</source>
         <translation>Example: Holiday {n}</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="89"/>
+        <location filename="qml/BatchRenameDialog.qml" line="93"/>
         <source>Başlangıç</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="102"/>
+        <location filename="qml/BatchRenameDialog.qml" line="106"/>
         <source>{ad} eski ad, {n} sıra numarası, {tarih} değiştirilme tarihi</source>
         <translation>{ad} old name, {n} sequence number, {tarih} modified date</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="116"/>
+        <location filename="qml/BatchRenameDialog.qml" line="120"/>
         <source>Bul</source>
         <translation>Find</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="117"/>
+        <location filename="qml/BatchRenameDialog.qml" line="121"/>
         <source>Yerine yaz</source>
         <translation>Replace with</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="121"/>
+        <location filename="qml/BatchRenameDialog.qml" line="125"/>
         <source>Düzenli ifade</source>
         <translation>Regular expression</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="122"/>
+        <location filename="qml/BatchRenameDialog.qml" line="126"/>
         <source>Büyük/küçük harfe duyarlı</source>
         <translation>Case sensitive</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="129"/>
+        <location filename="qml/BatchRenameDialog.qml" line="133"/>
         <source>Uzantıyı koru</source>
         <translation>Keep extension</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="130"/>
+        <location filename="qml/BatchRenameDialog.qml" line="134"/>
         <source>Numaraları sıfırla doldur</source>
         <translation>Pad numbers with zeros</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="133"/>
+        <location filename="qml/BatchRenameDialog.qml" line="137"/>
         <source>Büyük/küçük harf</source>
         <translation>Letter case</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="134"/>
+        <location filename="qml/BatchRenameDialog.qml" line="138"/>
         <source>Baş Harf</source>
         <translation>Title Case</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="203"/>
+        <location filename="qml/BatchRenameDialog.qml" line="207"/>
         <source>Kırmızı işaretli adları düzeltin</source>
         <translation>Fix the names marked in red</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/BatchRenameDialog.qml" line="203"/>
+        <location filename="qml/BatchRenameDialog.qml" line="207"/>
         <source>%n öğenin adı değişecek</source>
         <translation>
             <numerusform>The name of %n item will change</numerusform>
@@ -2103,12 +2103,12 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="207"/>
+        <location filename="qml/BatchRenameDialog.qml" line="211"/>
         <source>Vazgeç</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="qml/BatchRenameDialog.qml" line="211"/>
+        <location filename="qml/BatchRenameDialog.qml" line="215"/>
         <source>Yeniden adlandır</source>
         <translation>Rename</translation>
     </message>
@@ -2304,7 +2304,7 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="qml/ConfirmDialog.qml" line="56"/>
+        <location filename="qml/ConfirmDialog.qml" line="57"/>
         <source>Vazgeç</source>
         <translation>Cancel</translation>
     </message>
@@ -2330,47 +2330,47 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>  (newer)</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="105"/>
+        <location filename="qml/ConflictDialog.qml" line="106"/>
         <source>“%1” adında bir klasör burada zaten var</source>
         <translation>A folder named “%1” already exists here</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="105"/>
+        <location filename="qml/ConflictDialog.qml" line="106"/>
         <source>“%1” adında bir öğe burada zaten var</source>
         <translation>An item named “%1” already exists here</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="115"/>
+        <location filename="qml/ConflictDialog.qml" line="116"/>
         <source>%1. çakışma, toplam %2</source>
         <translation>Conflict %1 of %2</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="120"/>
+        <location filename="qml/ConflictDialog.qml" line="121"/>
         <source>Taşınan</source>
         <translation>Moved</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="120"/>
+        <location filename="qml/ConflictDialog.qml" line="121"/>
         <source>Kopyalanan</source>
         <translation>Copied</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="125"/>
+        <location filename="qml/ConflictDialog.qml" line="126"/>
         <source>Buradaki</source>
         <translation>Existing</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="135"/>
+        <location filename="qml/ConflictDialog.qml" line="136"/>
         <source>Birleştirirseniz iki klasörün içeriği bir araya gelir; aynı adlı dosyaların eski hâli çöpe taşınır.</source>
         <translation>If you merge, the contents of both folders are combined; older versions of files with the same name are moved to the trash.</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="136"/>
+        <location filename="qml/ConflictDialog.qml" line="137"/>
         <source>Değiştirirseniz buradaki öğe çöpe taşınır, oradan geri alabilirsiniz.</source>
         <translation>If you replace, the existing item is moved to the trash and you can restore it from there.</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/ConflictDialog.qml" line="141"/>
+        <location filename="qml/ConflictDialog.qml" line="142"/>
         <source>Kalan %n çakışmaya da uygula</source>
         <translation>
             <numerusform>Apply to the remaining %n conflict too</numerusform>
@@ -2378,27 +2378,27 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="165"/>
+        <location filename="qml/ConflictDialog.qml" line="166"/>
         <source>İptal</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="167"/>
+        <location filename="qml/ConflictDialog.qml" line="168"/>
         <source>Atla</source>
         <translation>Skip</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="168"/>
+        <location filename="qml/ConflictDialog.qml" line="169"/>
         <source>İkisini de tut</source>
         <translation>Keep both</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="172"/>
+        <location filename="qml/ConflictDialog.qml" line="173"/>
         <source>Birleştir</source>
         <translation>Merge</translation>
     </message>
     <message>
-        <location filename="qml/ConflictDialog.qml" line="172"/>
+        <location filename="qml/ConflictDialog.qml" line="173"/>
         <source>Değiştir</source>
         <translation>Replace</translation>
     </message>
@@ -3216,7 +3216,7 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="qml/InputDialog.qml" line="50"/>
+        <location filename="qml/InputDialog.qml" line="55"/>
         <source>Vazgeç</source>
         <translation>Cancel</translation>
     </message>
@@ -4040,92 +4040,92 @@ Location: %3</translation>
         <translation>Turn on quick start (stay ready in the background)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="461"/>
+        <location filename="qml/Main.qml" line="464"/>
         <source>Bulut hesapları</source>
         <translation>Cloud accounts</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="463"/>
+        <location filename="qml/Main.qml" line="466"/>
         <source>Parola koruması kaldırılsın mı?</source>
         <translation>Remove password protection?</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="464"/>
+        <location filename="qml/Main.qml" line="467"/>
         <source>Bulut hesaplarının erişim anahtarları diskte yeniden şifresiz durur.</source>
         <translation>The access keys of your cloud accounts will be stored on disk unencrypted again.</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="465"/>
+        <location filename="qml/Main.qml" line="468"/>
         <source>Kaldır</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="466"/>
+        <location filename="qml/Main.qml" line="469"/>
         <source>“%1” hesabı kaldırılsın mı?</source>
         <translation>Remove the account “%1”?</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="467"/>
+        <location filename="qml/Main.qml" line="470"/>
         <source>Bağlantı kesilir ve hesap rclone ayarlarından silinir. Buluttaki dosyalarınıza dokunulmaz.</source>
         <translation>The connection is closed and the account is deleted from the rclone settings. Your files in the cloud are not touched.</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="469"/>
+        <location filename="qml/Main.qml" line="472"/>
         <source>Adı değiştir</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="469"/>
+        <location filename="qml/Main.qml" line="472"/>
         <source>Yeni ad</source>
         <translation>New name</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="469"/>
+        <location filename="qml/Main.qml" line="472"/>
         <source>Kaydet</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="475"/>
+        <location filename="qml/Main.qml" line="478"/>
         <source>Kayıtlı aramayı yeniden adlandır</source>
         <translation>Rename saved search</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="476"/>
+        <location filename="qml/Main.qml" line="479"/>
         <source>Bu adda başka bir kayıtlı arama var</source>
         <translation>Another saved search has this name</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="504"/>
+        <location filename="qml/Main.qml" line="507"/>
         <source>Aramayı kaydet</source>
         <translation>Save search</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="504"/>
+        <location filename="qml/Main.qml" line="507"/>
         <source>Kayıtlı aramanın adı</source>
         <translation>Name for the saved search</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="505"/>
+        <location filename="qml/Main.qml" line="508"/>
         <source>“%1” kenar çubuğuna kaydedildi</source>
         <translation>“%1” saved to the sidebar</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="605"/>
+        <location filename="qml/Main.qml" line="608"/>
         <source>“%1” zaten var. Üzerine yazılsın mı?</source>
         <translation>“%1” already exists. Replace it?</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="606"/>
+        <location filename="qml/Main.qml" line="609"/>
         <source>Mevcut dosyanın içeriği değiştirilecek.</source>
         <translation>The contents of the existing file will be changed.</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="606"/>
+        <location filename="qml/Main.qml" line="609"/>
         <source>Üzerine yaz</source>
         <translation>Replace</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/Main.qml" line="607"/>
+        <location filename="qml/Main.qml" line="610"/>
         <source>%n dosya zaten var. Üzerlerine yazılsın mı?</source>
         <translation>
             <numerusform>%n file already exists. Replace it?</numerusform>
@@ -4133,32 +4133,32 @@ Location: %3</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="720"/>
+        <location filename="qml/Main.qml" line="723"/>
         <source>Birlikte aç</source>
         <translation>Open with</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="732"/>
+        <location filename="qml/Main.qml" line="735"/>
         <source>  (varsayılan)</source>
         <translation>  (default)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="745"/>
+        <location filename="qml/Main.qml" line="748"/>
         <source>Bu klasöre yapıştır</source>
         <translation>Paste into this folder</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="757"/>
+        <location filename="qml/Main.qml" line="760"/>
         <source>Konum ekle…</source>
         <translation>Add location…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="763"/>
+        <location filename="qml/Main.qml" line="766"/>
         <source>Çekim tarihini düzelt…</source>
         <translation>Fix date taken…</translation>
     </message>
     <message numerus="yes">
-        <location filename="qml/Main.qml" line="767"/>
+        <location filename="qml/Main.qml" line="770"/>
         <source>%n fotoğrafın çekim tarihi</source>
         <translation>
             <numerusform>Date taken of %n photo</numerusform>
@@ -4166,167 +4166,167 @@ Location: %3</translation>
         </translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="767"/>
+        <location filename="qml/Main.qml" line="770"/>
         <source>Fotoğrafın çekim tarihi</source>
         <translation>Date taken of the photo</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="768"/>
+        <location filename="qml/Main.qml" line="771"/>
         <source>05.11.2026 14:30  ya da  +2 saat, -1 gün</source>
         <translation>05.11.2026 14:30  or  +2 hours, -1 day</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="768"/>
+        <location filename="qml/Main.qml" line="771"/>
         <source>Uygula</source>
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="773"/>
+        <location filename="qml/Main.qml" line="776"/>
         <source>Duvar kâğıdı yap</source>
         <translation>Set as wallpaper</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="775"/>
+        <location filename="qml/Main.qml" line="778"/>
         <source>Tüm masaüstleri</source>
         <translation>All desktops</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="780"/>
+        <location filename="qml/Main.qml" line="783"/>
         <source>Yalnızca %1</source>
         <translation>Only %1</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="780"/>
+        <location filename="qml/Main.qml" line="783"/>
         <source> (birincil)</source>
         <translation> (primary)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="788"/>
+        <location filename="qml/Main.qml" line="791"/>
         <source>Kilit ekranı</source>
         <translation>Lock screen</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="789"/>
+        <location filename="qml/Main.qml" line="792"/>
         <source>Masaüstü ve kilit ekranı</source>
         <translation>Desktop and lock screen</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="791"/>
+        <location filename="qml/Main.qml" line="794"/>
         <source>Ayrıntılı…</source>
         <translation>Details…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="795"/>
+        <location filename="qml/Main.qml" line="798"/>
         <source>Dönüştür</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="816"/>
+        <location filename="qml/Main.qml" line="819"/>
         <source>Ayarlarla dönüştür…</source>
         <translation>Convert with settings…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="823"/>
+        <location filename="qml/Main.qml" line="826"/>
         <source>Sıkıştır</source>
         <translation>Compress</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="825"/>
+        <location filename="qml/Main.qml" line="828"/>
         <source>ZIP (her yerde açılır)</source>
         <translation>ZIP (opens everywhere)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="827"/>
+        <location filename="qml/Main.qml" line="830"/>
         <source>tar.zst (hızlı, küçük)</source>
         <translation>tar.zst (fast, small)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="828"/>
+        <location filename="qml/Main.qml" line="831"/>
         <source>tar.xz (en küçük)</source>
         <translation>tar.xz (smallest)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="832"/>
+        <location filename="qml/Main.qml" line="835"/>
         <source>Etiketler</source>
         <translation>Tags</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="849"/>
+        <location filename="qml/Main.qml" line="852"/>
         <source>Yeni etiket…</source>
         <translation>New tag…</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="853"/>
+        <location filename="qml/Main.qml" line="856"/>
         <source>Yeni etiket</source>
         <translation>New tag</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="853"/>
+        <location filename="qml/Main.qml" line="856"/>
         <source>Örneğin: Önemli, Fatura, Okunacak</source>
         <translation>For example: Important, Invoice, To read</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="853"/>
+        <location filename="qml/Main.qml" line="856"/>
         <source>Etiketle</source>
         <translation>Tag</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="859"/>
+        <location filename="qml/Main.qml" line="862"/>
         <source>Klasör rengi</source>
         <translation>Folder colour</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="863"/>
+        <location filename="qml/Main.qml" line="866"/>
         <source>Varsayılan (çizgi)</source>
         <translation>Default (line)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="882"/>
+        <location filename="qml/Main.qml" line="885"/>
         <source>Terminalde aç</source>
         <translation>Open in terminal</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="886"/>
+        <location filename="qml/Main.qml" line="889"/>
         <source>Telefona gönder</source>
         <translation>Send to phone</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="892"/>
+        <location filename="qml/Main.qml" line="895"/>
         <source>  (erişilemiyor)</source>
         <translation>  (unreachable)</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="946"/>
+        <location filename="qml/Main.qml" line="949"/>
         <source>Konumsuz fotoğrafları seç</source>
         <translation>Select photos without a location</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="966"/>
+        <location filename="qml/Main.qml" line="969"/>
         <source>Ad</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="967"/>
+        <location filename="qml/Main.qml" line="970"/>
         <source>Değiştirilme tarihi</source>
         <translation>Date modified</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="968"/>
+        <location filename="qml/Main.qml" line="971"/>
         <source>Boyut</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="969"/>
+        <location filename="qml/Main.qml" line="972"/>
         <source>Tür</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="972"/>
+        <location filename="qml/Main.qml" line="975"/>
         <source>Artan sırada</source>
         <translation>Ascending</translation>
     </message>
     <message>
-        <location filename="qml/Main.qml" line="972"/>
+        <location filename="qml/Main.qml" line="975"/>
         <source>Azalan sırada</source>
         <translation>Descending</translation>
     </message>
@@ -4914,382 +4914,382 @@ Combine with text: holiday kind:image size:&gt;1M</translation>
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="293"/>
+        <location filename="qml/SettingsDialog.qml" line="296"/>
         <source>Ayarlar</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="355"/>
+        <location filename="qml/SettingsDialog.qml" line="358"/>
         <source>Varsayılana dön</source>
         <translation>Restore defaults</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="356"/>
+        <location filename="qml/SettingsDialog.qml" line="359"/>
         <source>Kapat</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="366"/>
+        <location filename="qml/SettingsDialog.qml" line="369"/>
         <source>Dil</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="370"/>
+        <location filename="qml/SettingsDialog.qml" line="373"/>
         <source>Sistem dili</source>
         <translation>System language</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="374"/>
+        <location filename="qml/SettingsDialog.qml" line="377"/>
         <source>Açılış</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="375"/>
+        <location filename="qml/SettingsDialog.qml" line="378"/>
         <source>Arbor açılınca hangi klasör gösterilsin</source>
         <translation>Which folder to show when Arbor starts</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="379"/>
+        <location filename="qml/SettingsDialog.qml" line="382"/>
         <source>Son kapatılan</source>
         <translation>Last closed</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="379"/>
+        <location filename="qml/SettingsDialog.qml" line="382"/>
         <source>Ev klasörü</source>
         <translation>Home folder</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="379"/>
+        <location filename="qml/SettingsDialog.qml" line="382"/>
         <source>Seçtiğim klasör</source>
         <translation>A folder I choose</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="389"/>
+        <location filename="qml/SettingsDialog.qml" line="392"/>
         <source>~/Belgeler</source>
         <translation>~/Documents</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="393"/>
+        <location filename="qml/SettingsDialog.qml" line="396"/>
         <source>Şu anki klasör</source>
         <translation>Current folder</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="397"/>
+        <location filename="qml/SettingsDialog.qml" line="400"/>
         <source>Bu klasör bulunamadı; açılışta son kapatılan klasör ya da ev klasörü kullanılır.</source>
         <translation>This folder was not found; the last closed folder or the home folder is used at startup.</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="401"/>
+        <location filename="qml/SettingsDialog.qml" line="404"/>
         <source>Hızlı başlatma (pencere kapanınca arka planda hazır bekle)</source>
         <translation>Quick start (stay ready in the background when the window is closed)</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="406"/>
+        <location filename="qml/SettingsDialog.qml" line="409"/>
         <source>Tarih biçimi</source>
         <translation>Date format</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="410"/>
+        <location filename="qml/SettingsDialog.qml" line="413"/>
         <source>Bugün 14:30</source>
         <translation>Today 14:30</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="410"/>
+        <location filename="qml/SettingsDialog.qml" line="413"/>
         <source>6 Kas 2026 14:30</source>
         <translation>6 Nov 2026 14:30</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="417"/>
+        <location filename="qml/SettingsDialog.qml" line="420"/>
         <source>Tema</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="418"/>
+        <location filename="qml/SettingsDialog.qml" line="421"/>
         <source>Plasma'nın açık/koyu ayarından bağımsızdır.</source>
         <translation>Independent of Plasma's light/dark setting.</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="426"/>
+        <location filename="qml/SettingsDialog.qml" line="429"/>
         <source>Grafit</source>
         <translation>Graphite</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="426"/>
+        <location filename="qml/SettingsDialog.qml" line="429"/>
         <source>Koyu</source>
         <translation>Dark</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="427"/>
+        <location filename="qml/SettingsDialog.qml" line="430"/>
         <source>Süt</source>
         <translation>Milk</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="427"/>
+        <location filename="qml/SettingsDialog.qml" line="430"/>
         <source>Açık</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="428"/>
+        <location filename="qml/SettingsDialog.qml" line="431"/>
         <source>Renkli cam</source>
         <translation>Coloured glass</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="428"/>
+        <location filename="qml/SettingsDialog.qml" line="431"/>
         <source>Koyu, renkli</source>
         <translation>Dark, coloured</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="438"/>
+        <location filename="qml/SettingsDialog.qml" line="441"/>
         <source>Arbor yeşili</source>
         <translation>Arbor green</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="442"/>
+        <location filename="qml/SettingsDialog.qml" line="445"/>
         <source>Cam rengi</source>
         <translation>Glass colour</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="443"/>
+        <location filename="qml/SettingsDialog.qml" line="446"/>
         <source>Yalnızca Renkli cam temasında kullanılır. Kendi rengi olan klasörler bundan etkilenmez.</source>
         <translation>Only used by the Coloured glass theme. Folders with their own colour are not affected.</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="503"/>
+        <location filename="qml/SettingsDialog.qml" line="506"/>
         <source>Plasma vurgu rengi</source>
         <translation>Plasma accent colour</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="519"/>
+        <location filename="qml/SettingsDialog.qml" line="522"/>
         <source>Cam</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="523"/>
+        <location filename="qml/SettingsDialog.qml" line="526"/>
         <source>Klasörün içini camın arkasında göster</source>
         <translation>Show folder contents behind the glass</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="524"/>
+        <location filename="qml/SettingsDialog.qml" line="527"/>
         <source>Belge, fotoğraf ve albüm kapakları klasör simgesinde görünür. Kapalıyken klasör boş cam olarak çizilir.</source>
         <translation>Documents, photos and album covers appear in the folder icon. When off, the folder is drawn as empty glass.</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="528"/>
+        <location filename="qml/SettingsDialog.qml" line="531"/>
         <source>Saydamlık</source>
         <translation>Transparency</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="529"/>
-        <source>“Az” seçilirse cam yüzeyler daha opak olur ve bulanıklık azalır; zayıf ekran kartlarında daha akıcıdır.</source>
-        <translation>With “Low”, glass surfaces are more opaque and less blurred; smoother on weak graphics cards.</translation>
+        <location filename="qml/SettingsDialog.qml" line="532"/>
+        <source>“Az” seçilirse cam yüzeyler daha opak olur ve bulanıklık azalır; “Kapalı” bulanıklığı ve gölgeleri tümüyle kapatır. Zayıf ekran kartlarında daha akıcıdır.</source>
+        <translation>“Low” makes glass surfaces more opaque and reduces blur; “Off” turns blur and shadows off entirely. Smoother on weak graphics cards.</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="533"/>
-        <source>Az</source>
-        <translation>Low</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="533"/>
-        <source>Normal</source>
-        <translation>Normal</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="533"/>
-        <source>Çok</source>
-        <translation>High</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="538"/>
-        <source>Pencere arka planı ışıltısı</source>
-        <translation>Window background glow</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="539"/>
-        <source>Pencerenin üstündeki hafif ışık.</source>
-        <translation>A soft light at the top of the window.</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="544"/>
-        <source>Hareket</source>
-        <translation>Motion</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="548"/>
-        <source>Hareketleri azalt</source>
-        <translation>Reduce motion</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="549"/>
-        <source>Seçilen klasörün kalkması, menülerin açılışı ve geçişler kısalır ya da kapanır.</source>
-        <translation>The lift of the selected folder, menu openings and transitions are shortened or turned off.</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="557"/>
-        <source>Görünüm kipi</source>
-        <translation>View mode</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="561"/>
-        <source>Izgara</source>
-        <translation>Grid</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="561"/>
-        <source>Liste</source>
-        <translation>List</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="562"/>
-        <source>Sütunlar</source>
-        <translation>Columns</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="562"/>
-        <source>Medya</source>
-        <translation>Media</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="565"/>
-        <source>Simge boyutu: %1</source>
-        <translation>Icon size: %1</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="572"/>
-        <source>Sıralama</source>
-        <translation>Sort</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="578"/>
-        <source>Ad</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="578"/>
-        <source>Tarih</source>
-        <translation>Date</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="578"/>
-        <source>Boyut</source>
-        <translation>Size</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="578"/>
-        <source>Tür</source>
-        <translation>Type</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="582"/>
-        <source>Sıralama yönü</source>
-        <translation>Sort direction</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="584"/>
-        <source>Artan</source>
-        <translation>Ascending</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="584"/>
-        <source>Azalan</source>
-        <translation>Descending</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="588"/>
-        <source>Gizli dosyaları göster</source>
-        <translation>Show hidden files</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="589"/>
-        <source>Ayrıntı panelini göster</source>
-        <translation>Show details pane</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="594"/>
-        <source>Kalıcı silmeden önce sor</source>
-        <translation>Ask before deleting permanently</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="595"/>
-        <source>Çöpü boşaltmadan önce sor</source>
-        <translation>Ask before emptying the trash</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="596"/>
-        <source>Program çalıştırma, başka uygulamadan yapıştırma, git deposu ve üzerine yazma uyarıları güvenlik için her zaman sorulur.</source>
-        <translation>Warnings about running programs, pasting from other applications, git repositories and overwriting are always asked for security.</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="601"/>
-        <source>Şu kadar günden eski öğeleri otomatik sil</source>
-        <translation>Automatically delete items older than</translation>
-    </message>
-    <message>
-        <location filename="qml/SettingsDialog.qml" line="605"/>
+        <location filename="qml/SettingsDialog.qml" line="536"/>
         <source>Kapalı</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="605"/>
+        <location filename="qml/SettingsDialog.qml" line="536"/>
+        <source>Az</source>
+        <translation>Low</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="536"/>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="536"/>
+        <source>Çok</source>
+        <translation>High</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="541"/>
+        <source>Pencere arka planı ışıltısı</source>
+        <translation>Window background glow</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="542"/>
+        <source>Pencerenin üstündeki hafif ışık.</source>
+        <translation>A soft light at the top of the window.</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="547"/>
+        <source>Hareket</source>
+        <translation>Motion</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="551"/>
+        <source>Hareketleri azalt</source>
+        <translation>Reduce motion</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="552"/>
+        <source>Seçilen klasörün kalkması, menülerin açılışı ve geçişler kısalır ya da kapanır.</source>
+        <translation>The lift of the selected folder, menu openings and transitions are shortened or turned off.</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="560"/>
+        <source>Görünüm kipi</source>
+        <translation>View mode</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="564"/>
+        <source>Izgara</source>
+        <translation>Grid</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="564"/>
+        <source>Liste</source>
+        <translation>List</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="565"/>
+        <source>Sütunlar</source>
+        <translation>Columns</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="565"/>
+        <source>Medya</source>
+        <translation>Media</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="568"/>
+        <source>Simge boyutu: %1</source>
+        <translation>Icon size: %1</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="575"/>
+        <source>Sıralama</source>
+        <translation>Sort</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="581"/>
+        <source>Ad</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="581"/>
+        <source>Tarih</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="581"/>
+        <source>Boyut</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="581"/>
+        <source>Tür</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="585"/>
+        <source>Sıralama yönü</source>
+        <translation>Sort direction</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="587"/>
+        <source>Artan</source>
+        <translation>Ascending</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="587"/>
+        <source>Azalan</source>
+        <translation>Descending</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="591"/>
+        <source>Gizli dosyaları göster</source>
+        <translation>Show hidden files</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="592"/>
+        <source>Ayrıntı panelini göster</source>
+        <translation>Show details pane</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="597"/>
+        <source>Kalıcı silmeden önce sor</source>
+        <translation>Ask before deleting permanently</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="598"/>
+        <source>Çöpü boşaltmadan önce sor</source>
+        <translation>Ask before emptying the trash</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="599"/>
+        <source>Program çalıştırma, başka uygulamadan yapıştırma, git deposu ve üzerine yazma uyarıları güvenlik için her zaman sorulur.</source>
+        <translation>Warnings about running programs, pasting from other applications, git repositories and overwriting are always asked for security.</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="604"/>
+        <source>Şu kadar günden eski öğeleri otomatik sil</source>
+        <translation>Automatically delete items older than</translation>
+    </message>
+    <message>
+        <location filename="qml/SettingsDialog.qml" line="608"/>
         <source>7 gün</source>
         <translation>7 days</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="605"/>
+        <location filename="qml/SettingsDialog.qml" line="608"/>
         <source>30 gün</source>
         <translation>30 days</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="605"/>
+        <location filename="qml/SettingsDialog.qml" line="608"/>
         <source>90 gün</source>
         <translation>90 days</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="608"/>
+        <location filename="qml/SettingsDialog.qml" line="611"/>
         <source>Çöp şu boyutu geçince</source>
         <translation>When the trash exceeds</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="612"/>
+        <location filename="qml/SettingsDialog.qml" line="615"/>
         <source>1 GB</source>
         <translation>1 GB</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="612"/>
+        <location filename="qml/SettingsDialog.qml" line="615"/>
         <source>5 GB</source>
         <translation>5 GB</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="612"/>
+        <location filename="qml/SettingsDialog.qml" line="615"/>
         <source>10 GB</source>
         <translation>10 GB</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="616"/>
+        <location filename="qml/SettingsDialog.qml" line="619"/>
         <source>Çöp dolunca yapılacak</source>
         <translation>When the trash is full</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="619"/>
+        <location filename="qml/SettingsDialog.qml" line="622"/>
         <source>Uyar</source>
         <translation>Warn</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="619"/>
+        <location filename="qml/SettingsDialog.qml" line="622"/>
         <source>En eskiyi sil</source>
         <translation>Delete the oldest</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="622"/>
+        <location filename="qml/SettingsDialog.qml" line="625"/>
         <source>Otomatik silinenler geri getirilemez. Denetim açılışta ve sonra altı saatte bir yapılır; yalnızca ev diskindeki çöp için geçerlidir.</source>
         <translation>Automatically deleted items cannot be restored. The check runs at startup and every six hours afterwards; it only applies to the trash on the home disk.</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="627"/>
+        <location filename="qml/SettingsDialog.qml" line="630"/>
         <source>Yazı boyutu: %1 px</source>
         <translation>Font size: %1 px</translation>
     </message>
     <message>
-        <location filename="qml/SettingsDialog.qml" line="634"/>
+        <location filename="qml/SettingsDialog.qml" line="637"/>
         <source>Terminal panelini açılışta göster</source>
         <translation>Show the terminal panel at startup</translation>
     </message>
@@ -5620,62 +5620,62 @@ Combine with text: holiday kind:image size:&gt;1M</translation>
 <context>
     <name>Theme</name>
     <message>
-        <location filename="qml/Theme.qml" line="146"/>
+        <location filename="qml/Theme.qml" line="155"/>
         <source>Değişti</source>
         <translation>Modified</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="146"/>
+        <location filename="qml/Theme.qml" line="155"/>
         <source>Yeni, izlenmiyor</source>
         <translation>New, untracked</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="146"/>
+        <location filename="qml/Theme.qml" line="155"/>
         <source>Hazırlandı</source>
         <translation>Staged</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="147"/>
+        <location filename="qml/Theme.qml" line="156"/>
         <source>Çakışma</source>
         <translation>Conflict</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="147"/>
+        <location filename="qml/Theme.qml" line="156"/>
         <source>Yok sayılıyor</source>
         <translation>Ignored</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="173"/>
+        <location filename="qml/Theme.qml" line="182"/>
         <source>Resim</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="173"/>
+        <location filename="qml/Theme.qml" line="182"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="173"/>
+        <location filename="qml/Theme.qml" line="182"/>
         <source>Ses</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="174"/>
+        <location filename="qml/Theme.qml" line="183"/>
         <source>Belge</source>
         <translation>Document</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="174"/>
+        <location filename="qml/Theme.qml" line="183"/>
         <source>Arşiv</source>
         <translation>Archive</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="175"/>
+        <location filename="qml/Theme.qml" line="184"/>
         <source>Bu klasörün dışında</source>
         <translation>Outside this folder</translation>
     </message>
     <message>
-        <location filename="qml/Theme.qml" line="175"/>
+        <location filename="qml/Theme.qml" line="184"/>
         <source>Diğer</source>
         <translation>Other</translation>
     </message>

@@ -26,8 +26,12 @@ Item {
     readonly property int _blurMax: Math.round(32 * Theme.blur * blurAmount)
     // her ata okunduğu için bağlama yeniden ebeveynlenmeyi de izler; ayrı özellik yerine burada: backdrop
     // atandığı anda eski (false) değer okunup yakalama bir an ataya bağlanmasın
+    // efektler (bulanıklık, gölge) açık mı: saydamlık "Kapalı" iken (Theme.blur 0) hiçbiri kurulmaz,
+    // yakalama dokusu ve efekt katmanı ayrılmaz; levha düz dolgu + kenar olarak çizilir
+    readonly property bool _fx: Theme.blur > 0
+    readonly property bool _shadowOn: shadow && _fx
     readonly property bool _blurOn: {
-        if (backdrop === null || _blurMax <= 0 || width <= 0 || height <= 0)
+        if (backdrop === null || !_fx || _blurMax <= 0 || width <= 0 || height <= 0)
             return false
         for (var p = g.parent; p; p = p.parent)
             if (p === backdrop)
@@ -97,10 +101,11 @@ Item {
     // gölge yalnızca levhanın dışına düşer (CSS box-shadow gibi): yarı saydam camın altından görünüp onu karartmasın
     Item {
         id: drop
-        visible: g.shadow
+        objectName: "glassDrop"
+        visible: g._shadowOn
         anchors.fill: parent
         anchors.margins: -g._dropPad
-        layer.enabled: g.shadow
+        layer.enabled: g._shadowOn
         layer.effect: MultiEffect {
             maskEnabled: true
             maskInverted: true
@@ -130,7 +135,7 @@ Item {
         radius: g.radius
         color: Theme.glassDrop
         visible: false
-        layer.enabled: g.shadow
+        layer.enabled: g._shadowOn
     }
     Rectangle {
         id: dropMask
@@ -138,7 +143,7 @@ Item {
         height: drop.height
         color: "transparent"
         visible: false
-        layer.enabled: g.shadow
+        layer.enabled: g._shadowOn
         Rectangle { x: g._dropPad; y: g._dropPad; width: g.width; height: g.height; radius: g.radius; color: "#ffffff" }
     }
 

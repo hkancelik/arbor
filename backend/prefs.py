@@ -17,7 +17,8 @@ TRASH_OVERFLOW = ("warn", "delete")
 FONT_MIN, FONT_MAX = 8, 32
 
 THEMES = ("grafit", "sut", "renk")
-TRANSPARENCY = ("low", "normal", "high")
+# "off": bulanıklık ve gölge efektleri tümüyle kapalı (zayıf ekran kartı / pil); Theme.qml ve GlassPanel okur
+TRANSPARENCY = ("off", "low", "normal", "high")
 ARBOR_GREEN = "#5FAE52"
 GLASS_COLORS = ("plasma", "arbor") + tuple(COLORS)
 # Grafit ve Süt'te vurgu nötr: sistemin mavisi sızmasın
@@ -160,6 +161,7 @@ class Config(QObject):
 
     @Slot(str)
     def setTransparency(self, name):
+        name = "off" if name == "none" else name
         if name in TRANSPARENCY:
             self._set("transparency", name)
 

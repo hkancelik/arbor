@@ -13,9 +13,12 @@ QtObject {
     // Grafit ve Süt'te nötr, Renkli cam'da cam rengi (Config çözer; sistemin mavisi buraya gelmez)
     readonly property color accent: Config.accentColor
 
-    // "Az" saydamlık daha opak cam ve daha az bulanıklık demek: zayıf ekran kartları için
-    readonly property real alphaScale: Config.transparency === "low" ? 1.6 : Config.transparency === "high" ? 0.75 : 1
-    readonly property real blur: Config.transparency === "low" ? 0.5 : Config.transparency === "high" ? 1.3 : 1.0
+    // "Az" saydamlık daha opak cam ve daha az bulanıklık demek: zayıf ekran kartları için.
+    // "Kapalı" bulanıklığı ve gölge efektlerini tümüyle kapatır (GlassPanel hiç doku yakalamaz), yüzeyler düz ve
+    // daha da opak çizilir: menü ve iletişim yaprakları tam opak olur, arkasındaki içerik karışmaz
+    readonly property bool glassOff: Config.transparency === "off" || Config.transparency === "none"
+    readonly property real alphaScale: glassOff ? 2.5 : Config.transparency === "low" ? 1.6 : Config.transparency === "high" ? 0.75 : 1
+    readonly property real blur: glassOff ? 0 : Config.transparency === "low" ? 0.5 : Config.transparency === "high" ? 1.3 : 1.0
 
     function tint(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function _w(a) { return Qt.rgba(1, 1, 1, a) }

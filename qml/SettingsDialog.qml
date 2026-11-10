@@ -529,11 +529,11 @@ Popup {
                         }
                         SettingRow {
                             title: qsTr("Saydamlık")
-                            desc: qsTr("“Az” seçilirse cam yüzeyler daha opak olur ve bulanıklık azalır; zayıf ekran kartlarında daha akıcıdır.")
+                            desc: qsTr("“Az” seçilirse cam yüzeyler daha opak olur ve bulanıklık azalır; “Kapalı” bulanıklığı ve gölgeleri tümüyle kapatır. Zayıf ekran kartlarında daha akıcıdır.")
                             Segmented {
                                 accessibleName: qsTr("Saydamlık")
                                 value: Config.transparency
-                                options: [{ value: "low", label: qsTr("Az") }, { value: "normal", label: qsTr("Normal") }, { value: "high", label: qsTr("Çok") }]
+                                options: [{ value: "off", label: qsTr("Kapalı") }, { value: "low", label: qsTr("Az") }, { value: "normal", label: qsTr("Normal") }, { value: "high", label: qsTr("Çok") }]
                                 onPicked: (v) => Config.setTransparency(v)
                             }
                         }

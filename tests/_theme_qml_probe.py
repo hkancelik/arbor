@@ -128,9 +128,10 @@ def sen_tokens(later, done):
 
     ev('Config.setTheme("sut")')
     tr = {}
-    for level in ("low", "normal", "high"):
+    for level in ("off", "low", "normal", "high"):
         ev("Config.setTransparency(%r)" % level)
-        tr[level] = evj("({alphaScale: Theme.alphaScale, blur: Theme.blur, glassFillA: Theme.glassFill.a, rev: Theme.rev})")
+        tr[level] = evj("({alphaScale: Theme.alphaScale, blur: Theme.blur, glassFillA: Theme.glassFill.a,"
+                        " menuFillA: Theme.menuFill.a, glassOff: Theme.glassOff, rev: Theme.rev})")
     out["transparency"] = tr
     ev('Config.setTransparency("normal")')
     done()
@@ -236,6 +237,45 @@ def sen_glass_live(later, done):
         done()
 
     later(300, created)
+
+
+def sen_glass_off(later, done):
+    """Plan 10.2: saydamlık "Kapalı" iken yakalama, bulanıklık ve gölge efektleri hiç çalışmaz; düz dolgu kalır."""
+    ev("(function () { var b = Qt.createQmlObject('import QtQuick; Rectangle { width: 300; height: 200;"
+       " color: Theme.accent }', contentItem, %s); b.z = -1; b.objectName = 'bd';"
+       " var p = Qt.createQmlObject('import QtQuick; GlassPanel { width: 120; height: 60; x: 40; y: 60 }',"
+       " contentItem, %s); p.objectName = 'gp'; p.backdrop = b;"
+       " var s = Qt.createQmlObject('import QtQuick; Item { width: 300; height: 200; BlurScrim { } }',"
+       " contentItem, %s); s.objectName = 'scrimHost'; s.children[0].backdrop = b; return true })()"
+       % (_QML_URL, _QML_URL, _QML_URL))
+    p = "%s(contentItem, 'gp')" % _FIND
+    read = ("(function (p, s) { return {blurOn: p._blurOn, live: %(f)s(p, 'glassGrab').live,"
+            " grabHasSource: %(f)s(p, 'glassGrab').sourceItem !== null, blurVisible: %(f)s(p, 'glassBlur').visible,"
+            " shadowVisible: %(f)s(p, 'glassDrop').visible, shadowLayer: %(f)s(p, 'glassDrop').layer.enabled,"
+            " fillA: p.fill.a, scrimBlur: %(f)s(s, 'scrimBlur').visible,"
+            " scrimHasSource: %(f)s(s, 'scrimGrab').sourceItem !== null,"
+            " scrimDim: %(f)s(s, 'scrimDim').visible} })(%(p)s, %(f)s(contentItem, 'scrimHost'))"
+            % {"f": _FIND, "p": p})
+    r = out["glassOff"] = {}
+
+    def normal():
+        r["normal"] = evj(read)
+        ev("Config.setTransparency('off')")
+        later(400, off)
+
+    def off():
+        r["off"] = evj(read)
+        # kabuk: kenar çubuğu da düz dolguya düşer
+        r["sidebar"] = evj("(function (p) { return {blurOn: p._blurOn, blurVisible: %s(p, 'glassBlur').visible} })"
+                           "(%s(contentItem, 'sidebarPanel'))" % (_FIND, _FIND))
+        ev("Config.setTransparency('normal')")
+        later(400, back)
+
+    def back():
+        r["back"] = evj(read)
+        done()
+
+    later(400, normal)
 
 
 def sen_controls(later, done):
@@ -519,6 +559,7 @@ def sen_a11y(later, done):
 SCENARIOS = {
     "a11y": sen_a11y,
     "glass_live": sen_glass_live,
+    "glass_off": sen_glass_off,
     "icons": sen_icons,
     "live_icons": sen_live_icons,
     "motion": sen_motion,

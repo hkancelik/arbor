@@ -98,6 +98,11 @@ class ThemeTests(unittest.TestCase):
         s = self.out["transparency"]
         self.assertEqual([s[k]["alphaScale"] for k in ("low", "normal", "high")], [1.6, 1, 0.75])
         self.assertEqual([s[k]["blur"] for k in ("low", "normal", "high")], [0.5, 1, 1.3])
+        # "Kapalı" (Plan 10.2): bulanıklık yok, yüzeyler daha da opak; menü yaprağı tam opak
+        self.assertEqual((s["off"]["blur"], s["off"]["glassOff"]), (0, True))
+        self.assertGreater(s["off"]["alphaScale"], s["low"]["alphaScale"])
+        self.assertEqual(s["off"]["menuFillA"], 1)
+        self.assertFalse(s["normal"]["glassOff"])
         # Süt'te cam dolgusu beyaz %62: az saydamlıkta en fazla 1'e kırpılır
         self.assertAlmostEqual(s["normal"]["glassFillA"], 0.62, places=2)
         self.assertAlmostEqual(s["low"]["glassFillA"], 0.992, places=2)
@@ -228,6 +233,23 @@ class GlassPanelTests(unittest.TestCase):
         self.assertFalse(r["autoRefrozen"])
         self.assertTrue(r["autoAfterTheme"])
         self.assertTrue(r["staticAfterTheme"])
+
+    def test_transparency_off_bypasses_all_effects(self):
+        # Plan 10.2: zayıf GPU yolu. Yakalama, bulanıklık ve gölge efektleri kapanır; hata/uyarı yok
+        out = run_probe("glass_off")
+        self.assertEqual(out["errors"], [])
+        self.assertNoGlassWarnings(out)
+        r = out["glassOff"]
+        n, off, back = r["normal"], r["off"], r["back"]
+        self.assertEqual((n["blurOn"], n["grabHasSource"], n["blurVisible"], n["shadowVisible"], n["scrimBlur"]),
+                         (True, True, True, True, True))
+        self.assertEqual((off["blurOn"], off["live"], off["grabHasSource"], off["blurVisible"]),
+                         (False, False, False, False))
+        self.assertEqual((off["shadowVisible"], off["shadowLayer"]), (False, False))
+        self.assertEqual((off["scrimBlur"], off["scrimHasSource"], off["scrimDim"]), (False, False, True))
+        self.assertGreater(off["fillA"], n["fillA"])            # düz dolgu daha opak
+        self.assertEqual(r["sidebar"], {"blurOn": False, "blurVisible": False})
+        self.assertEqual(back, n)                               # geri açılınca her şey eski hâline döner
 
     def test_shell_panels_freeze_on_static_window_background(self):
         r = run_probe("glass_live")["live"]
