@@ -57,6 +57,9 @@ COLOR_TOKENS = ("accent", "onAccent", "canvas", "sidebar", "raised", "field", "l
                 "gitStaged", "gitConflict", "glassFill", "glassEdge", "glassHi", "glassDrop", "menuFill", "rowSel",
                 "pillBg", "pillText", "pool", "ring", "ringText", "focus", "scrim", "primary", "onPrimary",
                 "glowColor")
+# bileşenlerin içinden Theme'e taşınan sabit renkler (tests/test_theme.py: test_fixed_tokens_moved_to_theme)
+FIXED_TOKENS = ("switchKnob", "sliderKnob", "fieldSolid", "arborGreen", "wallpaperMonitorBg", "wallpaperCardBg",
+                "wallpaperSubtext", "wallpaperClock", "wallpaperClockShadow")
 
 
 def ev(js):
@@ -98,6 +101,9 @@ def sen_tokens(later, done):
         v = evj("({canvas: Theme.canvas.toString(), accent: Theme.accent.toString(), dark: Theme.dark,"
                 " primary: Theme.primary.toString(), onPrimary: Theme.onPrimary.toString(), themeName: Theme.themeName})")
         v["all"] = evj("({%s})" % ", ".join("%s: %s(Theme.%s)" % (k, _HEX, k) for k in COLOR_TOKENS))
+        # Plan 8: bileşenlerden Theme'e taşınan sabit renkler (etiket paleti temadan bağımsızdır)
+        v["fixed"] = evj("({%s, tagColors: Theme.tagColors, reduceMotion: Theme.reduceMotion})"
+                         % ", ".join("%s: %s(Theme.%s)" % (k, _HEX, k) for k in FIXED_TOKENS))
         themes[name] = v
     out["themes"] = themes
     out["iconAfter"] = ev('Theme.icon("go-up")')
@@ -109,6 +115,7 @@ def sen_tokens(later, done):
     out["durNormal"] = ev("Theme.dur(180)")
     ev("Config.setReduceMotion(true)")
     out["durReduced"] = ev("Theme.dur(180)")
+    out["reduceMotionOn"] = ev("Theme.reduceMotion")
     ev("Config.setReduceMotion(false)")
 
     ev('Config.setTheme("sut")')

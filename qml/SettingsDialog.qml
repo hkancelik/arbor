@@ -432,7 +432,7 @@ Popup {
                         // Plasma hapı + Arbor yeşili + klasör renkleri (prob sayar)
                         readonly property int marbleCount: 1 + glassColors.length
                         // Arbor yeşili backend/prefs.py ARBOR_GREEN; ardından klasör renklerinin on tanesi
-                        readonly property var glassColors: [{ name: "arbor", hex: "#5FAE52", label: qsTr("Arbor yeşili") }].concat(FileOps.folderColors())
+                        readonly property var glassColors: [{ name: "arbor", hex: Theme.arborGreen.toString(), label: qsTr("Arbor yeşili") }].concat(FileOps.folderColors())
                         visible: Config.theme === "renk"
                         Layout.fillWidth: true
                         spacing: 10
@@ -486,13 +486,13 @@ Popup {
                                                 strokeWidth: -1
                                                 fillGradient: ConicalGradient {
                                                     centerX: 9; centerY: 9; angle: 90
-                                                    GradientStop { position: 0.0; color: "#E5534B" }
-                                                    GradientStop { position: 0.17; color: "#E8913A" }
-                                                    GradientStop { position: 0.33; color: "#D9B53B" }
-                                                    GradientStop { position: 0.5; color: "#4FB477" }
-                                                    GradientStop { position: 0.67; color: "#3FA7C9" }
-                                                    GradientStop { position: 0.83; color: "#5B7FE6" }
-                                                    GradientStop { position: 1.0; color: "#E5534B" }
+                                                    GradientStop { position: 0.0; color: Theme.tagColors[0] }
+                                                    GradientStop { position: 0.17; color: Theme.tagColors[1] }
+                                                    GradientStop { position: 0.33; color: Theme.tagColors[2] }
+                                                    GradientStop { position: 0.5; color: Theme.tagColors[3] }
+                                                    GradientStop { position: 0.67; color: Theme.tagColors[4] }
+                                                    GradientStop { position: 0.83; color: Theme.tagColors[5] }
+                                                    GradientStop { position: 1.0; color: Theme.tagColors[0] }
                                                 }
                                                 PathAngleArc { centerX: 9; centerY: 9; radiusX: 9; radiusY: 9; startAngle: 0; sweepAngle: 360 }
                                             }

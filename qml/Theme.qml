@@ -147,6 +147,23 @@ QtObject {
              : s === "conflict" ? qsTr("Çakışma") : s === "ignored" ? qsTr("Yok sayılıyor") : ""
     }
 
+    // bileşenlerin içinden buraya toplanan sabit renkler: QML'de Theme dışında "#rrggbb" yazılmaz
+    // (tests/test_design.py bunu denetler)
+    // etiket renkleri: kenar çubuğundaki "Renk" menüsü ve Ayarlar'daki renk çemberi; temadan bağımsız
+    readonly property var tagColors: ["#E5534B", "#E8913A", "#D9B53B", "#4FB477", "#3FA7C9", "#5B7FE6", "#9B6BDA", "#D466A6"]
+    // Arbor yeşili: backend/prefs.py ARBOR_GREEN ile aynı
+    readonly property color arborGreen: "#5FAE52"
+    readonly property color switchKnob: dark ? "#e9e9ec" : "#ffffff"
+    readonly property color sliderKnob: themeName === "renk" ? accent : themeName === "sut" ? "#ffffff" : "#f2f2f2"
+    // yerinde adlandırma kutusu: field yarı saydamdır, burada alttaki ad görünmesin diye opak karşılığı
+    readonly property color fieldSolid: dark ? "#14161A" : "#FFFFFF"
+    // duvar kâğıdı önizlemesi bir ekranı gösterir: tema açık olsa da monitör koyu kalır
+    readonly property color wallpaperMonitorBg: "#0B0C0F"
+    readonly property color wallpaperCardBg: "#181A20"
+    readonly property color wallpaperSubtext: "#6B717D"
+    readonly property color wallpaperClock: "#FFFFFF"
+    readonly property color wallpaperClockShadow: _k(1 / 3)
+
     // disk kullanımı grafiği: dosya türü renkleri (dataviz doğrulayıcısından geçen kategorik basamaklar; koyu için ayrı basamak)
     readonly property var usageColors: dark
         ? { image: "#3987e5", video: "#d95926", audio: "#199e70", doc: "#c98500", archive: "#d55181", other: "#898781" }
@@ -165,7 +182,9 @@ QtObject {
     function icon(name) { return "image://icon/" + name + "|@" + rev }
 
     // "Hareketleri azalt" açıkken bütün geçişler anında biter
-    function dur(ms) { return Config.reduceMotion ? 0 : ms }
+    // Sonsuz döngülü göstergeler süreyi sıfırlamakla durmaz: running koşullarına !Theme.reduceMotion eklenir
+    readonly property bool reduceMotion: Config.reduceMotion
+    function dur(ms) { return reduceMotion ? 0 : ms }
 
     readonly property int rWindow: 20
     readonly property int rCard: 16

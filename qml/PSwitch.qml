@@ -36,7 +36,7 @@ AbstractButton {
             width: 16; height: 16; radius: 8
             y: 3
             x: sw.checked ? sw.width - width - 3 : 3
-            color: sw.checked ? Theme.onPrimary : (Theme.dark ? "#e9e9ec" : "#ffffff")
+            color: sw.checked ? Theme.onPrimary : Theme.switchKnob
             border.width: Theme.dark ? 0 : 1
             border.color: Theme.line
             Behavior on x { NumberAnimation { duration: Theme.dur(Theme.normal); easing.type: Easing.OutCubic } }

@@ -72,6 +72,28 @@ class ThemeTests(unittest.TestCase):
         self.assertEqual(self.out["durNormal"], 180)
         self.assertEqual(self.out["durReduced"], 0)
 
+    def test_fixed_tokens_moved_to_theme(self):
+        # bileşenlerin içindeki sabit renkler Theme'den okunur; değerler taşınmadan öncekiyle aynıdır
+        t = self.out["themes"]
+        self.assertEqual([t[k]["fixed"]["switchKnob"] for k in ("grafit", "sut", "renk")],
+                         ["#e9e9ec", "#ffffff", "#e9e9ec"])
+        self.assertEqual([t[k]["fixed"]["sliderKnob"] for k in ("grafit", "sut", "renk")],
+                         ["#f2f2f2", "#ffffff", "#5fae52"])
+        self.assertEqual([t[k]["fixed"]["fieldSolid"] for k in ("grafit", "sut", "renk")],
+                         ["#14161a", "#ffffff", "#14161a"])
+        for name in ("grafit", "sut", "renk"):
+            f = t[name]["fixed"]
+            self.assertEqual(f["arborGreen"], "#5fae52")
+            self.assertEqual(f["wallpaperMonitorBg"], "#0b0c0f")
+            self.assertEqual(f["wallpaperCardBg"], "#181a20")
+            self.assertEqual(f["wallpaperSubtext"], "#6b717d")
+            self.assertEqual(f["wallpaperClock"], "#ffffff")
+            self.assertEqual(f["wallpaperClockShadow"], "#000000")
+            self.assertEqual(f["tagColors"], ["#E5534B", "#E8913A", "#D9B53B", "#4FB477", "#3FA7C9", "#5B7FE6",
+                                              "#9B6BDA", "#D466A6"])
+            self.assertIs(f["reduceMotion"], False)
+        self.assertIs(self.out["reduceMotionOn"], True)
+
     def test_transparency_scales_glass(self):
         s = self.out["transparency"]
         self.assertEqual([s[k]["alphaScale"] for k in ("low", "normal", "high")], [1.6, 1, 0.75])
