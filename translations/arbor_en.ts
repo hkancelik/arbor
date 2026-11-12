@@ -771,57 +771,57 @@
         <translation>This is not a folder.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="52"/>
+        <location filename="backend/ops.py" line="53"/>
         <source>Kopyalanıyor</source>
         <translation>Copying</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="52"/>
+        <location filename="backend/ops.py" line="53"/>
         <source>Taşınıyor</source>
         <translation>Moving</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="52"/>
+        <location filename="backend/ops.py" line="53"/>
         <source>Siliniyor</source>
         <translation>Deleting</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="53"/>
+        <location filename="backend/ops.py" line="54"/>
         <source>Geri alınıyor</source>
         <translation>Undoing</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="53"/>
+        <location filename="backend/ops.py" line="54"/>
         <source>Sıkıştırılıyor</source>
         <translation>Compressing</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="53"/>
+        <location filename="backend/ops.py" line="54"/>
         <source>Açılıyor</source>
         <translation>Extracting</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="54"/>
+        <location filename="backend/ops.py" line="55"/>
         <source>Çoğaltılıyor</source>
         <translation>Duplicating</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="128"/>
+        <location filename="backend/ops.py" line="129"/>
         <source>“%1” özel bir dosya (aygıt ya da soket), kopyalanmadı</source>
         <translation>“%1” is a special file (device or socket) and was not copied</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="162"/>
+        <location filename="backend/ops.py" line="163"/>
         <source>“%1” değiştirilemedi: çöpe taşınamadı</source>
         <translation>“%1” could not be replaced: it could not be moved to the trash</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="237"/>
+        <location filename="backend/ops.py" line="238"/>
         <source>“%1” kendi içine kopyalanamaz.</source>
         <translation>“%1” cannot be copied into itself.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="309"/>
+        <location filename="backend/ops.py" line="310"/>
         <source>“%1” kendi içine taşınamaz.</source>
         <translation>“%1” cannot be moved into itself.</translation>
     </message>
@@ -841,22 +841,32 @@
         <translation>The archive could not be extracted</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="542"/>
+        <location filename="backend/ops.py" line="552"/>
+        <source>tar.zst oluşturmak için zstd aracı (ya da Python 3.14) gerekli</source>
+        <translation>Creating tar.zst needs the zstd tool (or Python 3.14)</translation>
+    </message>
+    <message>
+        <location filename="backend/ops.py" line="572"/>
+        <source>Arşiv oluşturulamadı</source>
+        <translation>The archive could not be created</translation>
+    </message>
+    <message>
+        <location filename="backend/ops.py" line="583"/>
         <source>Arşiv okunamadı</source>
         <translation>The archive could not be read</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="568"/>
+        <location filename="backend/ops.py" line="609"/>
         <source>KIO-FUSE hizmetine ulaşılamadı (kio-fuse paketi kurulu mu?)</source>
         <translation>Could not reach the KIO-FUSE service (is the kio-fuse package installed?)</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="574"/>
+        <location filename="backend/ops.py" line="615"/>
         <source>Bağlanılamadı</source>
         <translation>Could not connect</translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/ops.py" line="609"/>
+        <location filename="backend/ops.py" line="650"/>
         <source>%n öğe</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -864,127 +874,127 @@
         </translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="670"/>
+        <location filename="backend/ops.py" line="711"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="769"/>
+        <location filename="backend/ops.py" line="810"/>
         <source>kopyalandı</source>
         <translation>copied</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="769"/>
+        <location filename="backend/ops.py" line="810"/>
         <source>taşındı</source>
         <translation>moved</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="770"/>
+        <location filename="backend/ops.py" line="811"/>
         <source>%1 %2, eşleşen eski öğeler çöpe taşındı</source>
         <translation>%1 %2, matching older items were moved to the trash</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="773"/>
+        <location filename="backend/ops.py" line="814"/>
         <source>%1 kopyalamayı</source>
         <translation>copying %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="774"/>
+        <location filename="backend/ops.py" line="815"/>
         <source>%1 kopyalandı</source>
         <translation>%1 copied</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="777"/>
+        <location filename="backend/ops.py" line="818"/>
         <source>%1 taşımayı</source>
         <translation>moving %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="778"/>
+        <location filename="backend/ops.py" line="819"/>
         <source>%1 taşındı</source>
         <translation>%1 moved</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="780"/>
+        <location filename="backend/ops.py" line="821"/>
         <source>%1 kalıcı olarak silindi</source>
         <translation>%1 permanently deleted</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="783"/>
+        <location filename="backend/ops.py" line="824"/>
         <source>sıkıştırmayı</source>
         <translation>compressing</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="790"/>
+        <location filename="backend/ops.py" line="831"/>
         <source>arşivi açmayı</source>
         <translation>extracting the archive</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="792"/>
+        <location filename="backend/ops.py" line="833"/>
         <source>“%1” olarak açıldı</source>
         <translation>Extracted as “%1”</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="795"/>
+        <location filename="backend/ops.py" line="836"/>
         <source>%1 çoğaltmayı</source>
         <translation>duplicating %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="797"/>
+        <location filename="backend/ops.py" line="838"/>
         <source>%1 çoğaltıldı</source>
         <translation>%1 duplicated</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="799"/>
+        <location filename="backend/ops.py" line="840"/>
         <source>Geri alındı</source>
         <translation>Undone</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="801"/>
+        <location filename="backend/ops.py" line="842"/>
         <source>%1 atlandı, hiçbir şey değişmedi</source>
         <translation>%1 skipped, nothing changed</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="803"/>
+        <location filename="backend/ops.py" line="844"/>
         <source>İşlem durduruldu</source>
         <translation>Operation stopped</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="887"/>
+        <location filename="backend/ops.py" line="928"/>
         <source>İşlem iptal edildi</source>
         <translation>Operation cancelled</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="906"/>
+        <location filename="backend/ops.py" line="947"/>
         <source>Çöpteki öğelere bağlantı oluşturulamaz.</source>
         <translation>Can't create links to items in the Trash.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="907"/>
+        <location filename="backend/ops.py" line="948"/>
         <source>Çöpteki öğeler çoğaltılamaz; önce geri yükleyin.</source>
         <translation>Items in the Trash can't be duplicated; restore them first.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="909"/>
+        <location filename="backend/ops.py" line="950"/>
         <source>Bulut ve ağ konumlarında bağlantı oluşturulamaz.</source>
         <translation>Links can't be created in cloud or network locations.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="911"/>
+        <location filename="backend/ops.py" line="952"/>
         <source>“%1” klasörüne yazma izniniz yok.</source>
         <translation>You don't have permission to write to “%1”.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="936"/>
+        <location filename="backend/ops.py" line="977"/>
         <source>bağlantı</source>
         <translation>link</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="949"/>
+        <location filename="backend/ops.py" line="990"/>
         <source>bağlantı oluşturmayı</source>
         <translation>creating link</translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/ops.py" line="952"/>
+        <location filename="backend/ops.py" line="993"/>
         <source>%n bağlantı oluşturuldu</source>
         <translation>
             <numerusform>%n link created</numerusform>
@@ -992,117 +1002,125 @@
         </translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="985"/>
+        <location filename="backend/ops.py" line="1026"/>
         <source>%1 çöpe taşımayı</source>
         <translation>moving %1 to the trash</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="986"/>
+        <location filename="backend/ops.py" line="1027"/>
         <source>%1 çöpe taşındı</source>
         <translation>%1 moved to the trash</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="988"/>
+        <location filename="backend/ops.py" line="1029"/>
         <source>“%1” çöpe taşınamadı. Kalıcı silmek için Shift+Delete kullanın.</source>
         <translation>“%1” could not be moved to the trash. Use Shift+Delete to delete it permanently.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1026"/>
+        <location filename="backend/ops.py" line="1067"/>
         <source>%1 geri yüklendi</source>
         <translation>%1 restored</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1042"/>
+        <location filename="backend/ops.py" line="1083"/>
         <source>Geçersiz desen: %1</source>
         <translation>Invalid pattern: %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1071"/>
+        <location filename="backend/ops.py" line="1116"/>
         <source>Geçersiz ad</source>
         <translation>Invalid name</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1073"/>
+        <location filename="backend/ops.py" line="1118"/>
         <source>Aynı ad iki kez çıkıyor</source>
         <translation>The same name appears twice</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1079"/>
+        <location filename="backend/ops.py" line="1124"/>
         <source>Bu adda bir öğe zaten var</source>
         <translation>An item with this name already exists</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1091"/>
+        <location filename="backend/ops.py" line="1136"/>
         <source>Önce işaretli sorunları düzeltin.</source>
         <translation>Fix the marked problems first.</translation>
     </message>
+    <message numerus="yes">
+        <location filename="backend/ops.py" line="1173"/>
+        <source> (%n öğe eski adına döndürülemedi)</source>
+        <translation>
+            <numerusform> (%n item could not be renamed back)</numerusform>
+            <numerusform> (%n items could not be renamed back)</numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="backend/ops.py" line="1111"/>
+        <location filename="backend/ops.py" line="1175"/>
         <source>%1 yeniden adlandırmayı</source>
         <translation>renaming %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1112"/>
+        <location filename="backend/ops.py" line="1176"/>
         <source>%1 yeniden adlandırıldı</source>
         <translation>%1 renamed</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1134"/>
+        <location filename="backend/ops.py" line="1198"/>
         <source>%1 açılamadı: %2</source>
         <translation>%1 could not be opened: %2</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1134"/>
+        <location filename="backend/ops.py" line="1198"/>
         <source>klasör bulunamadı</source>
         <translation>folder not found</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1171"/>
+        <location filename="backend/ops.py" line="1235"/>
         <source>%1: renk kaydedilemedi (%2)</source>
         <translation>%1: could not save the colour (%2)</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1189"/>
+        <location filename="backend/ops.py" line="1253"/>
         <source>Arşiv</source>
         <translation>Archive</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1260"/>
+        <location filename="backend/ops.py" line="1324"/>
         <source>Ad “/” içeremez.</source>
         <translation>The name cannot contain “/”.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1263"/>
+        <location filename="backend/ops.py" line="1327"/>
         <source>“%1” adında bir öğe zaten var.</source>
         <translation>An item named “%1” already exists.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1268"/>
+        <location filename="backend/ops.py" line="1332"/>
         <source>yeniden adlandırmayı</source>
         <translation>renaming</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1273"/>
+        <location filename="backend/ops.py" line="1337"/>
         <source>Yeni klasör</source>
         <translation>New folder</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1279"/>
+        <location filename="backend/ops.py" line="1343"/>
         <source>klasör oluşturmayı</source>
         <translation>creating the folder</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1284"/>
+        <location filename="backend/ops.py" line="1348"/>
         <source>Yeni metin dosyası.txt</source>
         <translation>New text file.txt</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1291"/>
+        <location filename="backend/ops.py" line="1355"/>
         <source>dosya oluşturmayı</source>
         <translation>creating the file</translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/ops.py" line="1316"/>
+        <location filename="backend/ops.py" line="1380"/>
         <source>%n öğe kesildi</source>
         <translation>
             <numerusform>%n item cut</numerusform>
@@ -1110,7 +1128,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="backend/ops.py" line="1316"/>
+        <location filename="backend/ops.py" line="1380"/>
         <source>%n öğe panoya kopyalandı</source>
         <translation>
             <numerusform>%n item copied to the clipboard</numerusform>
@@ -1118,107 +1136,107 @@
         </translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1369"/>
+        <location filename="backend/ops.py" line="1433"/>
         <source>Panoya kopyalandı</source>
         <translation>Copied to the clipboard</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1425"/>
+        <location filename="backend/ops.py" line="1489"/>
         <source>“%1” için açacak uygulama bulunamadı.</source>
         <translation>No application found to open “%1”.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1443"/>
+        <location filename="backend/ops.py" line="1507"/>
         <source> (çalıştırılabilir)</source>
         <translation> (executable)</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1460"/>
+        <location filename="backend/ops.py" line="1524"/>
         <source>“%1” onaydan sonra değişti, çalıştırılmadı.</source>
         <translation>“%1” changed after you confirmed and was not run.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1463"/>
+        <location filename="backend/ops.py" line="1527"/>
         <source>“%1” başlatılamadı.</source>
         <translation>“%1” could not be started.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1485"/>
+        <location filename="backend/ops.py" line="1549"/>
         <source>Terminal uygulaması bulunamadı.</source>
         <translation>No terminal application found.</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1542"/>
+        <location filename="backend/ops.py" line="1606"/>
         <source>Ev</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1546"/>
+        <location filename="backend/ops.py" line="1610"/>
         <source>Sistem</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1619"/>
+        <location filename="backend/ops.py" line="1683"/>
         <source>%1 bayt</source>
         <translation>%1 bytes</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1633"/>
+        <location filename="backend/ops.py" line="1697"/>
         <source>Uygulama kısayolu: </source>
         <translation>Application launcher: </translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1643"/>
+        <location filename="backend/ops.py" line="1707"/>
         <source>%1 × %2 piksel</source>
         <translation>%1 × %2 pixels</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1712"/>
+        <location filename="backend/ops.py" line="1776"/>
         <source>Konum eklendi: %1</source>
         <translation>Location added: %1</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1713"/>
+        <location filename="backend/ops.py" line="1777"/>
         <source>konum eklemeyi</source>
         <translation>adding the location</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1718"/>
+        <location filename="backend/ops.py" line="1782"/>
         <source>Konum kaldırıldı</source>
         <translation>Location removed</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1719"/>
+        <location filename="backend/ops.py" line="1783"/>
         <source>konum kaldırmayı</source>
         <translation>removing the location</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1727"/>
+        <location filename="backend/ops.py" line="1791"/>
         <source>Tarih anlaşılamadı. Örnek: 05.11.2026 14:30 ya da +2 saat, -1 gün</source>
         <translation>Could not understand the date. Example: 05.11.2026 14:30 or +2 hours, -1 day</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1729"/>
+        <location filename="backend/ops.py" line="1793"/>
         <source>Çekim tarihi güncellendi</source>
         <translation>Date taken updated</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1730"/>
+        <location filename="backend/ops.py" line="1794"/>
         <source>çekim tarihini değiştirmeyi</source>
         <translation>changing the date taken</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1736"/>
+        <location filename="backend/ops.py" line="1800"/>
         <source>Yazılıyor…</source>
         <translation>Writing…</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1736"/>
+        <location filename="backend/ops.py" line="1800"/>
         <source>Yazılıyor</source>
         <translation>Writing</translation>
     </message>
     <message>
-        <location filename="backend/ops.py" line="1764"/>
+        <location filename="backend/ops.py" line="1828"/>
         <source> (%1 fotoğraf)</source>
         <translation> (%1 photos)</translation>
     </message>
@@ -1506,27 +1524,32 @@ Hidden folders hold SSH keys, passwords and browser data.</translation>
         <translation>%1: could not write the tag (%2)</translation>
     </message>
     <message>
-        <location filename="backend/terminal.py" line="191"/>
+        <location filename="backend/terminal.py" line="194"/>
         <source>Bu klasör, komut çalıştırabilen ayarlara sahip bir git deposu; terminal ev klasöründe açıldı. Depoya güveniyorsanız “cd” ile kendiniz girin.</source>
         <translation>This folder is a git repository with settings that can run commands; the terminal was opened in your home folder. If you trust the repository, enter it yourself with “cd”.</translation>
     </message>
     <message>
-        <location filename="backend/terminal.py" line="206"/>
+        <location filename="backend/terminal.py" line="209"/>
         <source>Kabuk başlatılamadı: %1</source>
         <translation>Could not start the shell: %1</translation>
     </message>
     <message>
-        <location filename="backend/terminal.py" line="270"/>
+        <location filename="backend/terminal.py" line="274"/>
         <source>Kabuk kapandı — yeniden başlatmak için Enter'a basın</source>
         <translation>Shell exited — press Enter to restart</translation>
     </message>
     <message>
-        <location filename="backend/terminal.py" line="349"/>
+        <location filename="backend/terminal.py" line="306"/>
+        <source>Terminale gönderilen metin çok büyük, gönderilmedi</source>
+        <translation>The text sent to the terminal is too large; it was not sent</translation>
+    </message>
+    <message>
+        <location filename="backend/terminal.py" line="383"/>
         <source>Bu klasör, komut çalıştırabilen ayarlara sahip bir git deposu; terminal içine girmedi. Depoya güveniyorsanız terminalde “cd” ile kendiniz girin.</source>
         <translation>This folder is a git repository with settings that can run commands; the terminal did not enter it. If you trust the repository, enter it yourself with “cd” in the terminal.</translation>
     </message>
     <message>
-        <location filename="backend/terminal.py" line="441"/>
+        <location filename="backend/terminal.py" line="475"/>
         <source>↑ %1 satır</source>
         <translation>↑ %1 lines</translation>
     </message>
