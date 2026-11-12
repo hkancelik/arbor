@@ -72,10 +72,37 @@ class ThemeTests(unittest.TestCase):
         self.assertEqual(self.out["durNormal"], 180)
         self.assertEqual(self.out["durReduced"], 0)
 
+    def test_fixed_tokens_moved_to_theme(self):
+        # bileşenlerin içindeki sabit renkler Theme'den okunur; değerler taşınmadan öncekiyle aynıdır
+        t = self.out["themes"]
+        self.assertEqual([t[k]["fixed"]["switchKnob"] for k in ("grafit", "sut", "renk")],
+                         ["#e9e9ec", "#ffffff", "#e9e9ec"])
+        self.assertEqual([t[k]["fixed"]["sliderKnob"] for k in ("grafit", "sut", "renk")],
+                         ["#f2f2f2", "#ffffff", "#5fae52"])
+        self.assertEqual([t[k]["fixed"]["fieldSolid"] for k in ("grafit", "sut", "renk")],
+                         ["#14161a", "#ffffff", "#14161a"])
+        for name in ("grafit", "sut", "renk"):
+            f = t[name]["fixed"]
+            self.assertEqual(f["arborGreen"], "#5fae52")
+            self.assertEqual(f["wallpaperMonitorBg"], "#0b0c0f")
+            self.assertEqual(f["wallpaperCardBg"], "#181a20")
+            self.assertEqual(f["wallpaperSubtext"], "#6b717d")
+            self.assertEqual(f["wallpaperClock"], "#ffffff")
+            self.assertEqual(f["wallpaperClockShadow"], "#000000")
+            self.assertEqual(f["tagColors"], ["#E5534B", "#E8913A", "#D9B53B", "#4FB477", "#3FA7C9", "#5B7FE6",
+                                              "#9B6BDA", "#D466A6"])
+            self.assertIs(f["reduceMotion"], False)
+        self.assertIs(self.out["reduceMotionOn"], True)
+
     def test_transparency_scales_glass(self):
         s = self.out["transparency"]
         self.assertEqual([s[k]["alphaScale"] for k in ("low", "normal", "high")], [1.6, 1, 0.75])
         self.assertEqual([s[k]["blur"] for k in ("low", "normal", "high")], [0.5, 1, 1.3])
+        # "Kapalı" (Plan 10.2): bulanıklık yok, yüzeyler daha da opak; menü yaprağı tam opak
+        self.assertEqual((s["off"]["blur"], s["off"]["glassOff"]), (0, True))
+        self.assertGreater(s["off"]["alphaScale"], s["low"]["alphaScale"])
+        self.assertEqual(s["off"]["menuFillA"], 1)
+        self.assertFalse(s["normal"]["glassOff"])
         # Süt'te cam dolgusu beyaz %62: az saydamlıkta en fazla 1'e kırpılır
         self.assertAlmostEqual(s["normal"]["glassFillA"], 0.62, places=2)
         self.assertAlmostEqual(s["low"]["glassFillA"], 0.992, places=2)
@@ -173,6 +200,61 @@ class GlassPanelTests(unittest.TestCase):
         self.assertEqual(out["rectMoved"], [38, 48, 264, 164])
         self.assertEqual(out["rectAfter"], [38, 48, 214, 164])
         self.assertEqual(out["rectAfter"], out["rectExpected"])
+
+    def test_glass_capture_is_live_only_when_needed(self):
+        # Plan 10.1: hareketsiz panel her karede GPU'ya yakalama yaptırmaz
+        out = run_probe("glass_live")
+        self.assertEqual(out["errors"], [])
+        self.assertNoGlassWarnings(out)
+        r = out["live"]
+        self.assertEqual(r["panelSeesActive"], r["winActive"])
+        self.assertTrue(r["winActive"], "ekransız pencere etkin değil: canlılık sınanamaz")
+        # değişken zemin (içerik kayabilir): görünürken canlı, gizli ya da tam saydamken değil
+        self.assertFalse(r["dynIsStatic"])
+        self.assertTrue(r["dynVisible"])
+        self.assertFalse(r["dynHidden"])
+        self.assertFalse(r["dynTransparent"])
+        self.assertTrue(r["dynBack"])
+        self.assertTrue(r["dynStillLive"])
+        # durağan zemin: ilk kareler alınır, sonra donar; bulanıklık (son kareyle) görünmeye devam eder
+        self.assertTrue(r["staticFresh"])
+        self.assertFalse(r["staticFrozen"])
+        self.assertTrue(r["blurStillShown"])
+        self.assertTrue(r["grabKeepsSource"])
+        # taşınınca tazelenir ve yeniden donar
+        self.assertTrue(r["staticAfterMove"])
+        self.assertEqual(r["rectAfterMove"], 90 - 32)
+        self.assertFalse(r["staticRefrozen"])
+        # zemin kendini durağan ilan edebilir (pencere zemini): panel kendiliğinden donar,
+        # zemin boyut ya da tema değiştirince tazelenir
+        self.assertTrue(r["autoIsStatic"])
+        self.assertFalse(r["autoFrozen"])
+        self.assertTrue(r["autoAfterBackdropResize"])
+        self.assertFalse(r["autoRefrozen"])
+        self.assertTrue(r["autoAfterTheme"])
+        self.assertTrue(r["staticAfterTheme"])
+
+    def test_transparency_off_bypasses_all_effects(self):
+        # Plan 10.2: zayıf GPU yolu. Yakalama, bulanıklık ve gölge efektleri kapanır; hata/uyarı yok
+        out = run_probe("glass_off")
+        self.assertEqual(out["errors"], [])
+        self.assertNoGlassWarnings(out)
+        r = out["glassOff"]
+        n, off, back = r["normal"], r["off"], r["back"]
+        self.assertEqual((n["blurOn"], n["grabHasSource"], n["blurVisible"], n["shadowVisible"], n["scrimBlur"]),
+                         (True, True, True, True, True))
+        self.assertEqual((off["blurOn"], off["live"], off["grabHasSource"], off["blurVisible"]),
+                         (False, False, False, False))
+        self.assertEqual((off["shadowVisible"], off["shadowLayer"]), (False, False))
+        self.assertEqual((off["scrimBlur"], off["scrimHasSource"], off["scrimDim"]), (False, False, True))
+        self.assertGreater(off["fillA"], n["fillA"])            # düz dolgu daha opak
+        self.assertEqual(r["sidebar"], {"blurOn": False, "blurVisible": False})
+        self.assertEqual(back, n)                               # geri açılınca her şey eski hâline döner
+
+    def test_shell_panels_freeze_on_static_window_background(self):
+        r = run_probe("glass_live")["live"]
+        self.assertEqual(r["sidebar"], {"isStatic": True, "blurOn": True, "blurVisible": True})
+        self.assertTrue(r["sidebarFrozen"])
 
     def test_glass_panel_inside_backdrop_falls_back(self):
         # backdrop panelin atasıysa yakalama kendini içerir: bulanıklık kapanmalı (GPU'da kapanışta çöküyordu)

@@ -48,6 +48,16 @@ class ConfigTests(unittest.TestCase):
     def test_design_invalid_values_fall_back(self):
         self.c.setTheme("blue"); self.c.setGlassColor("pink"); self.c.setTransparency("max")
         self.assertEqual((self.c.theme, self.c.glassColor, self.c.transparency), ("grafit", "arbor", "normal"))
+
+    def test_transparency_off_for_weak_gpus(self):
+        # Plan 10.2: "off" bulanıklığı ve gölgeleri tümüyle kapatır; "none" aynı anlama gelir
+        for level in ("off", "low", "high", "normal"):
+            self.c.setTransparency(level)
+            self.assertEqual(self.c.transparency, level)
+        self.c.setTransparency("none")
+        self.assertEqual(self.c.transparency, "off")
+        self.c.setTransparency("bilinmeyen")
+        self.assertEqual(self.c.transparency, "off")
         from PySide6.QtCore import QSettings
         s = QSettings("Arbor", "arbor"); s.setValue("prefs/theme", "neon"); s.setValue("prefs/glassColor", 42); s.sync()
         c2 = Config()

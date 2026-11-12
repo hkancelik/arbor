@@ -13,6 +13,8 @@ Rectangle {
 
     implicitHeight: 38
     color: Theme.canvas
+    Accessible.role: Accessible.PageTabList
+    Accessible.name: qsTr("Sekmeler")
 
     RowLayout {
         anchors.fill: parent
@@ -26,6 +28,12 @@ Rectangle {
                 id: tab
                 required property int index
                 readonly property bool isCurrent: ts.current === index
+                readonly property string title: ts.titles[tab.index] || ""
+                Accessible.role: Accessible.PageTab
+                Accessible.name: title
+                Accessible.selectable: true
+                Accessible.selected: isCurrent
+                Accessible.onPressAction: ts.activated(tab.index)
                 Layout.fillWidth: true
                 Layout.maximumWidth: 230
                 Layout.preferredHeight: 28
@@ -41,7 +49,7 @@ Rectangle {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    text: ts.titles[tab.index] || ""
+                    text: tab.title
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fsSmall + 1
                     font.weight: tab.isCurrent ? Font.DemiBold : Font.Normal
@@ -63,6 +71,7 @@ Rectangle {
                     implicitHeight: 22
                     iconSize: 12
                     iconName: "window-close|tab-close"
+                    accessibleName: qsTr("Sekmeyi kapat: %1").arg(tab.title)
                     opacity: tab.isCurrent || tabMa.containsMouse || hovered ? 1 : 0
                     onClicked: ts.closeRequested(tab.index)
                 }

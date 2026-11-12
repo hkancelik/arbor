@@ -12,7 +12,8 @@ Item {
     anchors.fill: parent
 
     readonly property bool _canBlur: {
-        if (backdrop === null || !visible || width <= 0 || height <= 0)
+        // saydamlık "Kapalı" ise (Theme.blur 0) yakalama da yapılmaz: yalnızca karartma kalır
+        if (backdrop === null || !visible || width <= 0 || height <= 0 || Theme.blur <= 0)
             return false
         if (Window.window && !Window.window.visible)
             return false
@@ -27,7 +28,8 @@ Item {
         objectName: "scrimGrab"
         anchors.fill: parent
         sourceItem: scrim._canBlur ? scrim.backdrop : null
-        live: true
+        // arkası kipli pencerenin altında kalır; pencere etkin değilken her karede yakalamaya gerek yok
+        live: scrim._canBlur && (scrim.Window.window ? scrim.Window.window.active : true)
         recursive: false
         visible: false
     }
@@ -39,7 +41,7 @@ Item {
         source: scrim._canBlur ? grab : null
         blurEnabled: true
         blurMax: 64
-        blur: Theme.blur > 0 ? 1 : 0
+        blur: 1
         brightness: -0.25
         autoPaddingEnabled: false
     }

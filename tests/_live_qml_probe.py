@@ -693,7 +693,155 @@ def sen_quicklook_large(later, done):
     later(500, pick)
 
 
-SCENARIOS = {"liquid": sen_liquid, "jobcard": sen_jobcard, "jobcard_delete": sen_jobcard_delete, "jobcard_convert": sen_jobcard_convert, "quicklook": sen_quicklook, "quicklook_large": sen_quicklook_large, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
+def sen_dialogs(later, done):
+    """Plan 9.2: iletişim pencerelerinde odak tuzağı (Tab/Shift+Tab pencerede kalır), Esc vazgeçer, Enter onaylar."""
+    cnt = mk("Item", "property int n: 0; property string last: ''", "cnt")
+    seg = mk("Segmented", "accessibleName: 'Kip'; value: 'a'; property int picks: 0; onPicked: picks++;"
+             " options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]", "seg")
+    chk = mk("PCheckBox", "text: 'x'", "chk")
+    inside = ("(function (d) { var it = activeFocusItem; while (it) { if (it === d.contentItem) return true;"
+              " it = it.parent } return false })(%s)")
+    res = out["dialogs"] = {}
+    for i in range(2):
+        open(os.path.join(target, "ad%d.txt" % i), "w").write("x")
+    steps = []
+
+    def tab_walk(dlg, n):
+        """n kez Tab, sonra n kez Shift+Tab: her adımda odak pencerenin içinde mi; kaç ayrı öğe gezildi."""
+        ins, seen = [], set()
+        for key, mod in [(Qt.Key_Tab, Qt.NoModifier)] * n + [(Qt.Key_Backtab, Qt.ShiftModifier)] * n:
+            QTest.keyClick(root, key, mod)
+            ins.append(bool(ev(inside % dlg)))
+            seen.add(ev("String(activeFocusItem)"))
+        return {"inside": all(ins), "distinct": len(seen)}
+
+    base = {"n": 0}
+
+    def dialog(name, opener, tabs, check):
+        def start():
+            base["n"] = ev(cnt + ".n")
+            ev(opener)
+            later(250, opened)
+
+        def opened():
+            r = res[name] = {"opened": ev(name + ".opened"), "focusInside": bool(ev(inside % name))}
+            r["first"] = ev("activeFocusItem ? String(activeFocusItem) : ''")
+            r.update(tab_walk(name, tabs))
+            QTest.keyClick(root, Qt.Key_Escape)
+            later(250, escaped)
+
+        def escaped():
+            res[name]["closedByEsc"] = not ev(name + ".opened")
+            res[name]["acceptedAfterEsc"] = ev(cnt + ".n") - base["n"]
+            check(next_step)
+        steps.append(start)
+
+    def next_step():
+        if steps:
+            steps.pop(0)()
+        else:
+            finish()
+
+    ask = "(function (c) { confirm.ask('Başlık', 'İleti', 'Sil', function () { c.n++ }, %s) })(" + cnt + ")"
+
+    def confirm_check(go):
+        seq = [("return", Qt.Key_Return, "false"), ("enter", Qt.Key_Enter, "false"), ("safe", Qt.Key_Return, "true")]
+
+        def run():
+            if not seq:
+                return go()
+            label, key, safe = seq.pop(0)
+            before = ev(cnt + ".n")
+            ev(ask % safe)
+
+            def press():
+                QTest.keyClick(root, key)
+                later(250, lambda: (res["confirm"].__setitem__(label, {
+                    "closed": not ev("confirm.opened"), "accepted": ev(cnt + ".n") - before}), run()))
+            later(250, press)
+        run()
+
+    def input_check(go):
+        ev("(function (c) { input.ask('Ad', 'yer tutucu', 'Tamam', 'ilk', function (v) { c.n++; c.last = v }) })(%s)" % cnt)
+        before = ev(cnt + ".n")
+
+        def press():
+            res["input"]["fieldFocused"] = "PTextField" in (ev("String(activeFocusItem)") or "")
+            QTest.keyClick(root, Qt.Key_Return)
+            later(250, lambda: (res["input"].update(closedByEnter=not ev("input.opened"),
+                                                    accepted=ev(cnt + ".n") - before, value=ev(cnt + ".last")), go()))
+        later(250, press)
+
+    def nothing(go):
+        go()
+
+    def settings_check(go):
+        res["settingsDialog"]["firstIsButton"] = "PButton" in res["settingsDialog"]["first"]
+        go()
+
+    dialog("confirm", ask % "false", 5, confirm_check)
+    dialog("input", "input.ask('Ad', 'yer tutucu', 'Tamam', 'ilk', null)", 5, input_check)
+    dialog("batchRename", "batchRename.start([%s])" % ", ".join(
+        json.dumps(os.path.join(target, "ad%d.txt" % i)) for i in range(2)), 14, nothing)
+    dialog("conflict", "(function () { conflict.items = [{name: 'a.txt', src: {}, dst: {}}]; conflict.index = 0;"
+                       " conflict.open() })()", 8, nothing)
+    dialog("settingsDialog", "settingsDialog.open()", 30, settings_check)
+
+    def finish():
+        # segment denetimi klavyeyle: Tab ile odaklanır, oklarla seçim değişir
+        ev(seg + ".forceActiveFocus()")
+        s = res["segmented"] = {"focus": ev(seg + ".activeFocus")}
+        QTest.keyClick(root, Qt.Key_Right)
+        s["afterRight"] = ev(seg + ".value")
+        QTest.keyClick(root, Qt.Key_Right)
+        QTest.keyClick(root, Qt.Key_Right)
+        s["afterEnd"] = ev(seg + ".value")
+        QTest.keyClick(root, Qt.Key_Left)
+        s["afterLeft"] = ev(seg + ".value")
+        s["picks"] = ev(seg + ".picks")
+        s["ring"] = ev("(function (r) { return !!r })(%s(%s, 'focusRing'))" % (_FIND, seg))
+        ev(chk + ".forceActiveFocus()")
+        QTest.keyClick(root, Qt.Key_Tab)
+        QTest.keyClick(root, Qt.Key_Backtab, Qt.ShiftModifier)
+        res["checkboxRing"] = ev("(function (r) { return r ? r.visible : null })(%s(%s, 'focusRing'))" % (_FIND, chk))
+        done()
+
+    later(200, next_step)
+
+
+def sen_loadbar(later, done):
+    # klasör görünümünün "yükleniyor" çizgisi: sonsuz döngü, "Hareketleri azalt" açıkken hiç çalışmamalı
+    fv = "%s(contentItem, 'folderView')" % _FIND
+    bar = "%s(%s, 'loadBar')" % (_FIND, fv)
+    delay = "%s(%s, 'loadDelay')" % (_FIND_DATA, fv)
+    ev("Config.setReduceMotion(false)")
+    out["hasBar"] = ev("!!(%s)" % bar)
+    ev("(%s).shown = true" % delay)
+
+    def normal():
+        out["visibleNormal"] = ev(bar + ".visible")
+        out["runningNormal"] = ev(bar + ".animating")
+        out["widthNormal"] = ev("%s.width / %s.parent.width" % (bar, bar))
+        ev("Config.setReduceMotion(true)")
+        later(150, reduced)
+
+    def reduced():
+        out["visibleReduced"] = ev(bar + ".visible")
+        out["runningReduced"] = ev(bar + ".animating")
+        out["xReduced"] = ev(bar + ".x")
+        out["widthReduced"] = ev("%s.width / %s.parent.width" % (bar, bar))
+        ev("Config.setReduceMotion(false)")
+        later(150, back)
+
+    def back():
+        out["runningBack"] = ev(bar + ".animating")
+        ev("(%s).shown = false" % delay)
+        done()
+
+    later(150, normal)
+
+
+SCENARIOS = {"dialogs": sen_dialogs, "loadbar": sen_loadbar, "liquid": sen_liquid, "jobcard": sen_jobcard, "jobcard_delete": sen_jobcard_delete, "jobcard_convert": sen_jobcard_convert, "quicklook": sen_quicklook, "quicklook_large": sen_quicklook_large, "drag": sen_drag, "enter": sen_enter, "selection": sen_selection, "livecount": sen_livecount, "shot": sen_shot, "layers": sen_layers, "lift": sen_lift, "cover": sen_cover, "gulp": sen_gulp, "switch": sen_switch}
 if scenario not in SCENARIOS:
     sys.exit("bilinmeyen senaryo: %s (%s)" % (scenario, ", ".join(SCENARIOS)))
 

@@ -23,6 +23,9 @@ Popup {
     modal: true
     focus: true
     padding: 0
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    // açılışta odak birincil düğmede: Enter kapatır, Tab ayarlar arasında gezer
+    onOpened: closeBtn.forceActiveFocus()
     Overlay.modal: Rectangle { color: Theme.scrim }
     background: GlassPanel {
         radius: 22
@@ -353,7 +356,7 @@ Popup {
                 spacing: 8
                 Text { textFormat: Text.PlainText; text: dlg.categories[dlg.page]; font.pixelSize: Theme.fsTitle - 2; font.weight: Font.DemiBold; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
                 PButton { text: qsTr("Varsayılana dön"); onClicked: resetAll() }
-                PButton { text: qsTr("Kapat"); primary: true; onClicked: dlg.close() }
+                PButton { id: closeBtn; text: qsTr("Kapat"); primary: true; onClicked: dlg.close() }
             }
 
             StackLayout {
@@ -365,6 +368,7 @@ Popup {
                 Page {
                     Heading { text: qsTr("Dil") }
                     Segmented {
+                        accessibleName: qsTr("Dil")
                         value: Config.language
                         options: [{ value: "system", label: qsTr("Sistem dili") }].concat(Config.languages().map(function (l) { return { value: l.code, label: l.name } }))
                         onPicked: (v) => Config.setLanguage(v)
@@ -373,6 +377,7 @@ Popup {
                     Heading { text: qsTr("Açılış") }
                     Label { text: qsTr("Arbor açılınca hangi klasör gösterilsin") }
                     Segmented {
+                        accessibleName: qsTr("Arbor açılınca hangi klasör gösterilsin")
                         value: Config.startupMode
                         options: [{ value: "last", label: qsTr("Son kapatılan") }, { value: "home", label: qsTr("Ev klasörü") }, { value: "custom", label: qsTr("Seçtiğim klasör") }]
                         onPicked: (v) => Config.setStartupMode(v)
@@ -403,6 +408,7 @@ Popup {
 
                     Heading { text: qsTr("Tarih biçimi") }
                     Segmented {
+                        accessibleName: qsTr("Tarih biçimi")
                         value: Config.dateFormat
                         options: [{ value: "relative", label: qsTr("Bugün 14:30") }, { value: "short", label: qsTr("6 Kas 2026 14:30") }, { value: "iso", label: "2026-11-06 14:30" }]
                         onPicked: (v) => Config.setDateFormat(v)
@@ -432,7 +438,7 @@ Popup {
                         // Plasma hapı + Arbor yeşili + klasör renkleri (prob sayar)
                         readonly property int marbleCount: 1 + glassColors.length
                         // Arbor yeşili backend/prefs.py ARBOR_GREEN; ardından klasör renklerinin on tanesi
-                        readonly property var glassColors: [{ name: "arbor", hex: "#5FAE52", label: qsTr("Arbor yeşili") }].concat(FileOps.folderColors())
+                        readonly property var glassColors: [{ name: "arbor", hex: Theme.arborGreen.toString(), label: qsTr("Arbor yeşili") }].concat(FileOps.folderColors())
                         visible: Config.theme === "renk"
                         Layout.fillWidth: true
                         spacing: 10
@@ -486,13 +492,13 @@ Popup {
                                                 strokeWidth: -1
                                                 fillGradient: ConicalGradient {
                                                     centerX: 9; centerY: 9; angle: 90
-                                                    GradientStop { position: 0.0; color: "#E5534B" }
-                                                    GradientStop { position: 0.17; color: "#E8913A" }
-                                                    GradientStop { position: 0.33; color: "#D9B53B" }
-                                                    GradientStop { position: 0.5; color: "#4FB477" }
-                                                    GradientStop { position: 0.67; color: "#3FA7C9" }
-                                                    GradientStop { position: 0.83; color: "#5B7FE6" }
-                                                    GradientStop { position: 1.0; color: "#E5534B" }
+                                                    GradientStop { position: 0.0; color: Theme.tagColors[0] }
+                                                    GradientStop { position: 0.17; color: Theme.tagColors[1] }
+                                                    GradientStop { position: 0.33; color: Theme.tagColors[2] }
+                                                    GradientStop { position: 0.5; color: Theme.tagColors[3] }
+                                                    GradientStop { position: 0.67; color: Theme.tagColors[4] }
+                                                    GradientStop { position: 0.83; color: Theme.tagColors[5] }
+                                                    GradientStop { position: 1.0; color: Theme.tagColors[0] }
                                                 }
                                                 PathAngleArc { centerX: 9; centerY: 9; radiusX: 9; radiusY: 9; startAngle: 0; sweepAngle: 360 }
                                             }
@@ -519,21 +525,22 @@ Popup {
                             first: true
                             title: qsTr("Klasörün içini camın arkasında göster")
                             desc: qsTr("Belge, fotoğraf ve albüm kapakları klasör simgesinde görünür. Kapalıyken klasör boş cam olarak çizilir.")
-                            PSwitch { checked: Config.showFolderContents; onToggled: Config.setShowFolderContents(checked) }
+                            PSwitch { accessibleName: qsTr("Klasörün içini camın arkasında göster"); checked: Config.showFolderContents; onToggled: Config.setShowFolderContents(checked) }
                         }
                         SettingRow {
                             title: qsTr("Saydamlık")
-                            desc: qsTr("“Az” seçilirse cam yüzeyler daha opak olur ve bulanıklık azalır; zayıf ekran kartlarında daha akıcıdır.")
+                            desc: qsTr("“Az” seçilirse cam yüzeyler daha opak olur ve bulanıklık azalır; “Kapalı” bulanıklığı ve gölgeleri tümüyle kapatır. Zayıf ekran kartlarında daha akıcıdır.")
                             Segmented {
+                                accessibleName: qsTr("Saydamlık")
                                 value: Config.transparency
-                                options: [{ value: "low", label: qsTr("Az") }, { value: "normal", label: qsTr("Normal") }, { value: "high", label: qsTr("Çok") }]
+                                options: [{ value: "off", label: qsTr("Kapalı") }, { value: "low", label: qsTr("Az") }, { value: "normal", label: qsTr("Normal") }, { value: "high", label: qsTr("Çok") }]
                                 onPicked: (v) => Config.setTransparency(v)
                             }
                         }
                         SettingRow {
                             title: qsTr("Pencere arka planı ışıltısı")
                             desc: qsTr("Pencerenin üstündeki hafif ışık.")
-                            PSwitch { checked: Config.windowGlow; onToggled: Config.setWindowGlow(checked) }
+                            PSwitch { accessibleName: qsTr("Pencere arka planı ışıltısı"); checked: Config.windowGlow; onToggled: Config.setWindowGlow(checked) }
                         }
                     }
 
@@ -543,7 +550,7 @@ Popup {
                             first: true
                             title: qsTr("Hareketleri azalt")
                             desc: qsTr("Seçilen klasörün kalkması, menülerin açılışı ve geçişler kısalır ya da kapanır.")
-                            PSwitch { objectName: "reduceMotionSwitch"; checked: Config.reduceMotion; onToggled: Config.setReduceMotion(checked) }
+                            PSwitch { objectName: "reduceMotionSwitch"; accessibleName: qsTr("Hareketleri azalt"); checked: Config.reduceMotion; onToggled: Config.setReduceMotion(checked) }
                         }
                     }
                 }
@@ -552,6 +559,7 @@ Popup {
                 Page {
                     Label { text: qsTr("Görünüm kipi") }
                     Segmented {
+                        accessibleName: qsTr("Görünüm kipi")
                         value: dlg.ui.viewMode
                         options: [{ value: "grid", label: qsTr("Izgara") }, { value: "list", label: qsTr("Liste") },
                                   { value: "columns", label: qsTr("Sütunlar") }, { value: "media", label: qsTr("Medya") }]
@@ -568,11 +576,13 @@ Popup {
                     RowLayout {
                         spacing: 10
                         Segmented {
+                            accessibleName: qsTr("Sıralama")
                             value: dlg.ui.sortKey
                             options: [{ value: "name", label: qsTr("Ad") }, { value: "modified", label: qsTr("Tarih") }, { value: "size", label: qsTr("Boyut") }, { value: "kind", label: qsTr("Tür") }]
                             onPicked: (v) => dlg.ui.sortKey = v
                         }
                         Segmented {
+                            accessibleName: qsTr("Sıralama yönü")
                             value: dlg.ui.sortAscending ? "asc" : "desc"
                             options: [{ value: "asc", label: qsTr("Artan") }, { value: "desc", label: qsTr("Azalan") }]
                             onPicked: (v) => dlg.ui.sortAscending = v === "asc"
@@ -593,17 +603,20 @@ Popup {
                 Page {
                     Label { text: qsTr("Şu kadar günden eski öğeleri otomatik sil") }
                     Segmented {
+                        accessibleName: qsTr("Şu kadar günden eski öğeleri otomatik sil")
                         value: Config.trashMaxDays
                         options: [{ value: 0, label: qsTr("Kapalı") }, { value: 7, label: qsTr("7 gün") }, { value: 30, label: qsTr("30 gün") }, { value: 90, label: qsTr("90 gün") }]
                         onPicked: (v) => Config.setTrashMaxDays(v)
                     }
                     Label { text: qsTr("Çöp şu boyutu geçince") }
                     Segmented {
+                        accessibleName: qsTr("Çöp şu boyutu geçince")
                         value: Config.trashMaxSizeMB
                         options: [{ value: 0, label: qsTr("Kapalı") }, { value: 1024, label: qsTr("1 GB") }, { value: 5120, label: qsTr("5 GB") }, { value: 10240, label: qsTr("10 GB") }]
                         onPicked: (v) => Config.setTrashMaxSizeMB(v)
                     }
                     Segmented {
+                        accessibleName: qsTr("Çöp dolunca yapılacak")
                         visible: Config.trashMaxSizeMB > 0
                         value: Config.trashOverflow
                         options: [{ value: "warn", label: qsTr("Uyar") }, { value: "delete", label: qsTr("En eskiyi sil") }]

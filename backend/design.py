@@ -22,14 +22,17 @@ _THEMES = {
 
 
 def on_color(accent):
-    """Vurgu üstündeki yazı: Theme.qml _onColor ile aynı kural (CIE L* > 0.55 → koyu yazı, değilse beyaz)."""
-    c = QColor(accent)
-
+    """Renkli zemin üstündeki yazı, Theme.qml _onColor ile aynı kural: WCAG karşıtlığı ≥ 4.5:1 olacak biçimde
+    beyaz yetiyorsa beyaz, yetmiyorsa koyu yazı; ikisinin de yetmediği dar bantta tam siyah."""
     def lin(v):
         return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-    y = 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF())
-    lum = (116 * y ** (1 / 3) - 16) / 100 if y > 0.008856 else 9.033 * y
-    return "#0B1A08" if lum > 0.55 else "#FFFFFF"
+
+    def lum(c):
+        return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF())
+    y = lum(QColor(accent))
+    if 1.05 / (y + 0.05) >= 4.5:
+        return "#FFFFFF"
+    return "#0B1A08" if (y + 0.05) / (lum(QColor("#0B1A08")) + 0.05) >= 4.5 else "#000000"
 
 
 def capture_system(app):

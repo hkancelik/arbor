@@ -11,6 +11,9 @@ MenuItem {
         return m ? m[1] : ""
     }
     readonly property string keysText: action && action.keys !== undefined ? action.keys : ""
+    Accessible.role: Accessible.MenuItem
+    Accessible.name: text
+    Accessible.description: keysText
 
     height: visible ? implicitHeight : 0
     implicitHeight: 30

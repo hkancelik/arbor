@@ -78,6 +78,7 @@ Popup {
                 }
             }
             Segmented {
+                accessibleName: qsTr("Doldurma biçimi")
                 options: [{ value: "crop", label: qsTr("Doldur") }, { value: "fit", label: qsTr("Sığdır") }, { value: "stretch", label: qsTr("Uzat") },
                           { value: "center", label: qsTr("Ortala") }, { value: "tile", label: qsTr("Döşe") }]
                 value: dlg.fill
@@ -114,7 +115,7 @@ Popup {
                         id: bezel
                         anchors.fill: parent
                         radius: 8
-                        color: "#0B0C0F"
+                        color: Theme.wallpaperMonitorBg
                         border.width: mon.on ? 3 : 1
                         border.color: mon.on ? Theme.accent : Theme.line
                         Image {
@@ -130,8 +131,8 @@ Popup {
                             anchors.fill: parent
                             anchors.margins: 5
                             visible: !mon.on
-                            color: "#181A20"
-                            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: qsTr("Değişmeyecek"); color: "#6B717D"; font.pixelSize: Theme.fsSmall }
+                            color: Theme.wallpaperCardBg
+                            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: qsTr("Değişmeyecek"); color: Theme.wallpaperSubtext; font.pixelSize: Theme.fsSmall }
                         }
                     }
                     Rectangle {
@@ -188,7 +189,7 @@ Popup {
                     Layout.preferredWidth: 120
                     Layout.preferredHeight: 68
                     radius: 6
-                    color: "#0B0C0F"
+                    color: Theme.wallpaperMonitorBg
                     clip: true
                     Image {
                         anchors.fill: parent
@@ -198,7 +199,7 @@ Popup {
                         asynchronous: true
                         opacity: 0.85
                     }
-                    Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: Qt.formatTime(new Date(), "HH:mm"); color: "white"; font.pixelSize: 20; font.weight: Font.Light; style: Text.Raised; styleColor: "#55000000" }
+                    Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: Qt.formatTime(new Date(), "HH:mm"); color: Theme.wallpaperClock; font.pixelSize: 20; font.weight: Font.Light; style: Text.Raised; styleColor: Theme.wallpaperClockShadow }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true

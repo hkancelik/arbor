@@ -22,6 +22,7 @@ from PySide6.QtGui import QGuiApplication  # noqa: E402
 
 from backend import model as M  # noqa: E402
 from backend import ops as O  # noqa: E402
+from backend import ops_archive as A  # noqa: E402
 
 APP = QGuiApplication.instance() or QGuiApplication([])
 
@@ -129,8 +130,8 @@ class TarZstTests(Base):
         target = os.path.join(self.dir, "kaynak.tar.zst")
         job = O._Job("compress", [src], self.dir, decisions={"format": "tar.zst", "target": target})
         out = {"pairs": [], "errors": []}
-        with mock.patch.object(O, "_zst_native", lambda: False), \
-                mock.patch.object(O.shutil, "which", lambda n: tool if n == "zstd" else None):
+        with mock.patch.object(A, "_zst_native", lambda: False), \
+                mock.patch.object(A.shutil, "which", lambda n: tool if n == "zstd" else None):
             job._do_compress(out)
         return target, out
 
@@ -153,7 +154,7 @@ class TarZstTests(Base):
         self.assertFalse(os.path.exists(os.path.join(self.dir, "kaynak.tar.zst")))
         self.assertFalse(os.path.exists(os.path.join(self.dir, "kaynak.tar.zst.part")))
 
-    @unittest.skipUnless(O._zst_native() or shutil.which("zstd"), "zstd yok")
+    @unittest.skipUnless(A._zst_native() or shutil.which("zstd"), "zstd yok")
     def test_real_tar_zst(self):
         src = self.write("gercek.txt", "veri")
         target = os.path.join(self.dir, "gercek.tar.zst")
