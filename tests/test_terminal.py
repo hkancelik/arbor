@@ -136,5 +136,53 @@ class Pty(unittest.TestCase):
         self.assertIn("Kabuk kapandı", self.text())
 
 
+class SendQueue(unittest.TestCase):
+    """Bloklamayan pty'ye sığmayan veri kuyrukta bekler; büyük yapıştırma kesilmez."""
+
+    def test_large_write_is_delivered_completely(self):
+        app = QGuiApplication.instance() or QGuiApplication([])  # noqa: F841
+        t = Terminal()
+        r, w = os.pipe()
+        os.set_blocking(r, False)
+        os.set_blocking(w, False)
+        t._fd = w
+        data = bytes(range(256)) * 4096          # 1 MB: boru arabelleğinden (64 KB) çok büyük
+        got = bytearray()
+        try:
+            t._send(data)
+            self.assertTrue(t._out)              # hepsi tek seferde yazılamadı
+            end = time.monotonic() + 10
+            while len(got) < len(data) and time.monotonic() < end:
+                QCoreApplication.processEvents()
+                try:
+                    got += os.read(r, 1 << 16)
+                except BlockingIOError:
+                    pass
+            self.assertEqual(bytes(got), data)
+            self.assertFalse(t._out)
+        finally:
+            t._drop_out()
+            t._fd = -1
+            os.close(r)
+            os.close(w)
+
+    def test_oversized_text_is_refused_with_a_notice(self):
+        app = QGuiApplication.instance() or QGuiApplication([])  # noqa: F841
+        t = Terminal()
+        r, w = os.pipe()
+        os.set_blocking(w, False)
+        t._fd = w
+        notes = []
+        t.notice.connect(notes.append)
+        try:
+            t._send(b"x" * (9 << 20))
+            self.assertEqual(len(notes), 1)
+            self.assertFalse(t._out)
+        finally:
+            t._fd = -1
+            os.close(r)
+            os.close(w)
+
+
 if __name__ == "__main__":
     unittest.main()

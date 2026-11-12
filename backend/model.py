@@ -372,7 +372,7 @@ class _Searcher(QThread):
         if self.pq.has_filters:
             return self._run_filtered()
         mdb = QMimeDatabase()
-        found, buf = 0, []
+        found, buf, last = 0, [], time.monotonic()
         for dirpath, dirs, files in os.walk(self.root):
             if self.cancelled:
                 return
@@ -394,9 +394,11 @@ class _Searcher(QThread):
                             self.batch.emit(self.gen, buf)
                             self.done.emit(self.gen, True)
                             return
-            if len(buf) >= 40:
+            # az eşleşme varsa da beklemeden göster: büyük bir ağaçta tarama bitene dek liste boş kalmasın
+            now = time.monotonic()
+            if len(buf) >= 40 or (buf and now - last > 0.15):
                 self.batch.emit(self.gen, buf)
-                buf = []
+                buf, last = [], now
         if buf:
             self.batch.emit(self.gen, buf)
         self.done.emit(self.gen, False)

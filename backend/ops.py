@@ -1,4 +1,5 @@
 """Dosya işlemleri: kopyala/taşı/sil (arka planda, ilerlemeli), çöp, pano, geri alma."""
+import contextlib
 import grp
 import os
 import pwd
@@ -394,8 +395,7 @@ class _Job(QThread):
                             self._files_done += 1
                         self._tick()
             else:
-                mode = {"tar.gz": "w:gz", "tar.xz": "w:xz", "tar.zst": "w:zst"}[fmt]
-                with tarfile.open(tmp, mode) as t:
+                with _tar_writer(tmp, fmt) as t:
                     for f in files:
                         self._label = os.path.basename(f)
                         if not _is_dir(f):
@@ -529,6 +529,47 @@ class _Job(QThread):
         except BaseException:
             shutil.rmtree(tmp, ignore_errors=True)
             raise
+
+
+def _zst_native():
+    """tarfile "w:zst" kipini Python 3.14'ten beri tanır; öncesinde zstd aracına boru açılır."""
+    try:
+        import compression.zstd  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+@contextlib.contextmanager
+def _tar_writer(path, fmt):
+    """Yazmak için tar arşivi açar. tar.zst, tarfile zstd'yi tanımıyorsa `zstd` aracına borulanır."""
+    if fmt != "tar.zst" or _zst_native():
+        with tarfile.open(path, {"tar.gz": "w:gz", "tar.xz": "w:xz", "tar.zst": "w:zst"}[fmt]) as t:
+            yield t
+        return
+    tool = shutil.which("zstd")
+    if not tool:
+        raise OSError(tr("tar.zst oluşturmak için zstd aracı (ya da Python 3.14) gerekli"))
+    with open(path, "wb") as out:
+        proc = subprocess.Popen([tool, "-q", "-T0", "-c"], stdin=subprocess.PIPE, stdout=out,
+                                stderr=subprocess.PIPE)
+    ok = False
+    try:
+        with tarfile.open(fileobj=proc.stdin, mode="w|") as t:
+            yield t
+        ok = True
+    finally:
+        try:
+            proc.stdin.close()
+        except OSError:
+            ok = False
+        if not ok:
+            proc.kill()
+        err = proc.stderr.read().decode(errors="replace").strip()
+        proc.stderr.close()
+        code = proc.wait()
+    if code != 0:
+        raise OSError(err.splitlines()[-1] if err else tr("Arşiv oluşturulamadı"))
 
 
 _BSDTAR_SIZE = re.compile(r"^\S+\s+\d+\s+\d+\s+\d+\s+(\d+)\s")
@@ -1052,7 +1093,11 @@ class FileOps(QObject):
                 num = str(n + i).zfill(pad) if pad else str(n + i)
                 new_stem = (o.get("template") or "{ad}").replace("{ad}", stem).replace("{name}", stem).replace("{n}", num).replace("{tarih}", mtime).replace("{date}", mtime)
             elif rx is not None:
-                new_stem = rx.sub(o.get("replace", ""), stem)
+                try:
+                    new_stem = rx.sub(o.get("replace", ""), stem)
+                except (re.error, IndexError) as ex:      # "\\1" gibi olmayan bir gruba başvuru
+                    return [{"old": os.path.basename(q.rstrip("/")), "new": os.path.basename(q.rstrip("/")),
+                             "error": tr("Geçersiz desen: %1", ex)} for q in paths]
             else:
                 new_stem = stem
             case = o.get("caseMode", "")
@@ -1094,19 +1139,38 @@ class FileOps(QObject):
         if not moves:
             return ""
         # iki aşamalı: önce geçici adlara, sonra hedeflere; böylece adlar yer değiştirebilir
-        temps = []
+        temps, placed = [], []
         try:
             for i, (src, dst) in enumerate(moves):
                 tmp = os.path.join(os.path.dirname(src), f".arbor-ad-{os.getpid()}-{i}")
+                if os.path.lexists(tmp):
+                    raise FileExistsError(17, os.strerror(17), tmp)
                 os.rename(src, tmp)
                 temps.append((tmp, src, dst))
             for tmp, _src, dst in temps:
+                if os.path.lexists(dst):        # önizlemeden sonra araya giren bir dosyanın üzerine yazılmasın
+                    raise FileExistsError(17, os.strerror(17), dst)
                 os.rename(tmp, dst)
+                placed.append((tmp, dst))
         except OSError as ex:
+            # ya hep ya hiç: hedefe ulaşmış olanlar da geri alınır. Adlar yer değiştirmiş olabileceği için
+            # geri dönüş de iki aşamalıdır (önce hepsi geçici ada, sonra özgün ada)
+            stuck = 0
+            for tmp, dst in reversed(placed):
+                try:
+                    os.rename(dst, tmp)
+                except OSError:
+                    stuck += 1
             for tmp, src, _dst in temps:
-                if os.path.lexists(tmp):
-                    os.rename(tmp, src)
-            return ex.strerror or str(ex)
+                try:
+                    if os.path.lexists(tmp) and not os.path.lexists(src):
+                        os.rename(tmp, src)
+                    elif os.path.lexists(tmp):
+                        stuck += 1
+                except OSError:
+                    stuck += 1
+            msg = ex.strerror or str(ex)
+            return msg + (trn(" (%n öğe eski adına döndürülemedi)", stuck) if stuck else "")
         self._push_undo({"type": "batch", "pairs": [(dst, src) for src, dst in moves], "op": "batchrename",
                          "text": tr("%1 yeniden adlandırmayı", _plural_items(len(moves)))})
         self.notify.emit(tr("%1 yeniden adlandırıldı", _plural_items(len(moves))), True)
