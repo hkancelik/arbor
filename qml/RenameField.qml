@@ -22,7 +22,7 @@ TextField {
     selectByMouse: true
     background: Rectangle {
         radius: 6
-        color: Theme.dark ? "#14161A" : "#FFFFFF"
+        color: Theme.fieldSolid
         border.color: Theme.accent
         border.width: 1.5
     }

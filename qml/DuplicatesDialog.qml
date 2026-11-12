@@ -129,6 +129,7 @@ Popup {
                 spacing: 10
                 Text { textFormat: Text.PlainText; text: qsTr("En küçük dosya"); font.pixelSize: Theme.fs; color: Theme.text }
                 Segmented {
+                    accessibleName: qsTr("En küçük dosya")
                     value: dlg.minSize
                     options: [{ value: "1", label: qsTr("Hepsi") }, { value: "1024", label: "1 KB" }, { value: "102400", label: "100 KB" }, { value: "1048576", label: "1 MB" }]
                     onPicked: (v) => dlg.minSize = v
@@ -179,12 +180,15 @@ Popup {
                 Rectangle {
                     id: bounce
                     visible: Duplicates.progress < 0
-                    width: 90; height: parent.height; radius: 2
+                    // "Hareketleri azalt": top sıçramaz, belirsiz ilerleme tam genişlikte durur
+                    width: Theme.reduceMotion ? parent.width : 90
+                    height: parent.height; radius: 2
                     color: Theme.accent
                     SequentialAnimation on x {
-                        running: bounce.visible && dlg.opened
+                        running: bounce.visible && dlg.opened && !Theme.reduceMotion
                         loops: Animation.Infinite
-                        NumberAnimation { from: -90; to: 360; duration: 1100; easing.type: Easing.InOutQuad }
+                        onRunningChanged: if (!running) bounce.x = 0
+                        NumberAnimation { from: -90; to: 360; duration: Theme.dur(1100); easing.type: Easing.InOutQuad }
                     }
                 }
             }

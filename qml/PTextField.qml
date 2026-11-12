@@ -6,6 +6,10 @@ TextField {
     property string iconName
     // düz: dolgu ve kenar yok (cam kapsülün içinde; kapsül zaten zemin)
     property bool flat: false
+    // ekran okuyucu için ad: yer tutucu metin; yer tutucu bir örnekse ("ör. 10") accessibleName verilir
+    property string accessibleName: ""
+    Accessible.role: Accessible.EditableText
+    Accessible.name: accessibleName !== "" ? accessibleName : placeholderText
     implicitHeight: 32
     leftPadding: iconName ? 32 : 10
     rightPadding: 10

@@ -121,7 +121,7 @@ GlassPanel {
         PMenu {
             title: qsTr("Renk")
             Repeater {
-                model: ["#E5534B", "#E8913A", "#D9B53B", "#4FB477", "#3FA7C9", "#5B7FE6", "#9B6BDA", "#D466A6"]
+                model: Theme.tagColors
                 delegate: PMenuItem {
                     required property string modelData
                     text: " "

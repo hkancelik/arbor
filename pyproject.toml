@@ -1,0 +1,31 @@
+[project]
+name = "arbor"
+version = "0.2.0"
+description = "KDE Plasma için dosya yöneticisi (Python, PySide6, Qt Quick)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "PySide6>=6.5",
+]
+
+[project.optional-dependencies]
+# portal.py (xdg-desktop-portal dosya seçici arka ucu) sistemin dbus-python ve PyGObject paketlerini kullanır
+portal = [
+    "dbus-python",
+    "PyGObject",
+]
+
+[project.scripts]
+arbor = "main:main"
+
+# Arbor ~/.local altına install.sh ile kurulur (qml/, icons/, translations/ ile birlikte); aşağıdaki tanım
+# yalnızca `pip install -e .` ve araçların (linter, IDE) projeyi tanıması içindir.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["backend"]
+py-modules = ["main", "portal"]
+
+# Testler: QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests

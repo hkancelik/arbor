@@ -36,7 +36,9 @@ class StampTests(Base):
     def test_replaced_file_same_size_is_changed(self):
         p = self.write("a.txt", "abc")
         sig = undolog.stamp(p)
-        os.remove(p)
+        # eskisi silinmez, kenara alınır: silinirse bazı dosya sistemleri (tmpfs, ext4) aynı inode numarasını
+        # yeni dosyaya verir ve test rastgele kırılır
+        os.rename(p, p + ".eski")
         self.write("a.txt", "xyz")
         os.utime(p, ns=(sig["mtime"], sig["mtime"]))     # boyut ve zaman aynı olsa da inode farklı
         self.assertEqual(undolog.check(p, sig), "changed")

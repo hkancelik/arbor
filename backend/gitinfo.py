@@ -19,8 +19,8 @@ RISKY_KEY = re.compile(r"^(filter\.[^=]*\.(clean|smudge|process)|diff\.[^=]*\.(t
                        r"core\.(fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy|alternaterefscommand)|"
                        r"pager\.[^=]*|gpg\.(program|[^=.]*\.program)|sequence\.editor|"
                        r"(diff|merge)tool\.[^=]*\.(cmd|path)|merge\.[^=]*\.driver|"
-                       r"remote\.[^=]*\.(uploadpack|receivepack|proxy)|submodule\.[^=]*\.update=!.*|"
-                       r"sendemail\.|credential\.|uploadpack\.|receive\.)=", re.I)
+                       r"remote\.[^=]*\.(uploadpack|receivepack|proxy)|submodule\.[^=]*\.update(?==!)|"
+                       r"sendemail\.[^=]*|credential\.[^=]*|uploadpack\.[^=]*|receive\.[^=]*)=", re.I)
 
 # git-lfs'in kendi yazdığı standart süzgeç ayarları güvenlidir
 LFS_OK = re.compile(r"^filter\.lfs\.(clean=git-lfs clean -- %f|smudge=git-lfs smudge -- %f|process=git-lfs filter-process)$")

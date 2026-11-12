@@ -99,6 +99,7 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 12
+        Keys.onEscapePressed: dlg.close()
         Text {
             textFormat: Text.PlainText
             Layout.fillWidth: true
@@ -171,7 +172,6 @@ Popup {
                 primary: true
                 text: dlg.bothDirs ? qsTr("Birleştir") : qsTr("Değiştir")
                 onClicked: dlg.choose("replace")
-                Keys.onReturnPressed: clicked()
             }
         }
     }

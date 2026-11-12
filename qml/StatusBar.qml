@@ -82,7 +82,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: 6.5
-                        color: Theme.themeName === "renk" ? Theme.accent : Theme.themeName === "sut" ? "#FFFFFF" : "#F2F2F2"
+                        color: Theme.sliderKnob
                         Rectangle { x: 4; y: 1; width: 5; height: 1; radius: 0.5; color: Qt.rgba(1, 1, 1, 0.6) }
                         // basılıyken hafifçe kararır: topuzun tutulduğu belli olsun
                         Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.rgba(0, 0, 0, 0.12); visible: zoom.pressed }

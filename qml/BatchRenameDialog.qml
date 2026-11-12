@@ -53,6 +53,10 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 12
+        // odak hangi denetimde olursa olsun: Esc vazgeçer, Enter/Return birincil eylemi (yeniden adlandır) çalıştırır
+        Keys.onEscapePressed: dlg.close()
+        Keys.onReturnPressed: dlg.apply()
+        Keys.onEnterPressed: dlg.apply()
         RowLayout {
             Layout.fillWidth: true
             Text {
@@ -64,6 +68,7 @@ Popup {
                 color: Theme.text
             }
             Segmented {
+                accessibleName: qsTr("Adlandırma yöntemi")
                 options: [{ value: "template", label: qsTr("Kalıp") }, { value: "replace", label: qsTr("Bul ve değiştir") }]
                 value: dlg.mode
                 onPicked: (v) => { dlg.mode = v; dlg.refresh(); (v === "template" ? tpl : find).forceActiveFocus() }
@@ -129,6 +134,7 @@ Popup {
             PCheckBox { id: padBox; visible: dlg.mode === "template"; text: qsTr("Numaraları sıfırla doldur"); checked: true; onToggled: dlg.refresh() }
             Item { Layout.fillWidth: true }
             Segmented {
+                accessibleName: qsTr("Büyük/küçük harf")
                 options: [{ value: "", label: "Aa" }, { value: "lower", label: "aa" }, { value: "upper", label: "AA" }, { value: "title", label: qsTr("Baş Harf") }]
                 value: dlg.caseMode
                 onPicked: (v) => { dlg.caseMode = v; dlg.refresh() }

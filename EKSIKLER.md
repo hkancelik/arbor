@@ -6,6 +6,11 @@ düzelten commit yanına yazılır; yeni bulunan eksik listenin sonuna yeni numa
 
 Satır numaraları kayabileceği için yerler işlev adıyla verilmiştir.
 
+Not: `ops.py` sonradan modüllere ayrıldı. Aşağıda `backend/ops.py` denilen işlevlerin bir kısmı artık
+`ops_jobs.py` (iş kuyruğu, `_job_info`), `ops_file.py` (kopyala/taşı/sil, çöp, toplu adlandırma),
+`ops_archive.py` (sıkıştırma, arşiv açma) ve `ops_paths.py` (`file_info`, yol yardımcıları) içindedir;
+işlev adıyla aranmalıdır.
+
 İncelemenin kapsamı: `ops`, `model`, `undohist`/`undolog`, `sandbox`/`decoder`, `convert`, `cloud`, `apps`,
 `gitinfo`, `picker`/`portal`, `terminal`, `places`, `providers`, `plasma`, `photoexif`, `trashkeeper`,
 `install.sh`, `launcher.sh`. QML'e yalnızca nokta atışı bakıldı; `vt`, `glassfolder`, `fileicons`, `diskusage`,
@@ -14,7 +19,7 @@ Satır numaraları kayabileceği için yerler işlev adıyla verilmiştir.
 ## Orta öncelik
 
 ### 1. [x] `tar.zst` sıkıştırma Python 3.14 öncesinde çalışmıyor — `8a5d517`
-- Yer: `backend/ops.py`, `_Job._do_compress`, `_tar_writer`.
+- Yer: `backend/ops_archive.py`, `_do_compress`, `_tar_writer`.
 - Yapılan: `tarfile` zstd'yi tanımıyorsa arşiv `zstd` aracına borulanıyor; araç da yoksa anlaşılır hata.
 - Açık kalan: gerçek `zstd` aracıyla denenmedi (inceleme ortamında yoktu); `tests/test_ops_fixes.py`
   içindeki `test_real_tar_zst` araç varken çalışır.
@@ -48,7 +53,7 @@ Satır numaraları kayabileceği için yerler işlev adıyla verilmiştir.
   bildirimle reddediliyor (`OUT_LIMIT`).
 
 ### 5. [x] Toplu yeniden adlandırma yarıda kalınca tutarsız durum — `8a5d517`
-- Yer: `backend/ops.py`, `FileOps.batchRename`, `_batch_names`.
+- Yer: `backend/ops_file.py` `rename_in_two_phases`, `batch_names`; `backend/ops.py` `FileOps.batchRename`.
 - Yapılan: hata olursa hedefe ulaşmış adlar da geri alınıyor (iki aşamalı geri dönüş); önizlemeden sonra
   beliren hedefin üzerine yazılmıyor; geçersiz değiştirme deseni (`\1`) satır hatası olarak bildiriliyor.
 
@@ -85,11 +90,11 @@ Satır numaraları kayabileceği için yerler işlev adıyla verilmiştir.
   indirme klasörü (`util.SPECIAL_DIRS` / `QStandardPaths`) kullanılmalı.
 - d) `backend/photoexif.py` `search_places`, `reverse_place`: `accept-language` sabit `tr`.
 
-### 10. [ ] `RISKY_KEY` içinde hiç eşleşmeyen dallar
+### 10. [x] `RISKY_KEY` içinde hiç eşleşmeyen dallar — `abe0be4`
 - Yer: `backend/gitinfo.py`, `RISKY_KEY`.
 - Sorun: `sendemail\.`, `credential\.`, `uploadpack\.`, `receive\.` dallarından sonra doğrudan `=`
   beklendiği için `credential.helper=…` gibi anahtarlar eşleşmiyor (denendi).
-- Öneri: `credential\.[^=]*` biçimine çevir, test ekle.
+- Yapılan: süzgeç düzeltildi, `tests/test_gitinfo.py` eklendi (birleştirmeden sonra dört anahtar da eşleşiyor).
 
 ### 11. [ ] Yapıştırma onayı panoyu yeniden okuyor
 - Yer: `backend/ops.py` `paste`, `pasteConfirmed`; `qml/Main.qml`.
@@ -137,16 +142,18 @@ Satır numaraları kayabileceği için yerler işlev adıyla verilmiştir.
 ### 19. [ ] Çekirdek dosya işlemleri için test yok
 - `backend/ops.py`: `_do_copy`, `_do_move`, `_merge_move`, `_target` (çakışma kararları), `_do_extract`,
   `_do_delete`, `trash`/`restoreFromTrash` için test yok; veri kaybı riski en yüksek kod bu.
+- Durum: `undohist`, `apps`, `gitinfo`, `decoder`, `wallpaper` için testler eklendi (`639c1b3`); kopyalama/taşıma/
+  arşiv açma için hâlâ ayrı test dosyası yok.
 
 ### 20. [ ] Araç yokken testler atlanmak yerine düşüyor
 - `bwrap` yokken: `tests/test_foldercontent.py` (4 test), `tests/test_motion.py::test_quicklook_real_thumb`.
 - `lupdate6` yokken: `tests/test_i18n.py::test_every_source_message_is_in_each_catalog_and_translated`.
 
-### 21. [ ] `tests/test_undolog.py::test_replaced_file_same_size_is_changed` kırılgan
-- Silinen dosyanın inode'unun yeniden kullanılmayacağını varsayıyor; inode yeniden kullanılınca düşer.
+### 21. [x] `tests/test_undolog.py::test_replaced_file_same_size_is_changed` kırılgan — `639c1b3`
+- Yapılan: eski dosya silinmek yerine kenara alınıyor; inode yeniden kullanılamıyor.
 
 ### 22. [ ] Proje dosyaları eksik
-- `pyproject.toml`/`requirements` (PySide6, dbus-python, PyGObject), lisans ve CI yok.
+- `pyproject.toml` ve CI (`.github/workflows/ci.yml`) eklendi (`a8d1b77`). Açık kalan: lisans dosyası yok.
 
-### 23. [ ] `FileOps` tek sınıfta 1800 satır
-- `backend/ops.py`: EXIF, arşiv, pano ve yol yardımcıları ayrı modüllere ayrılabilir.
+### 23. [x] `FileOps` tek sınıfta 1800 satır — `b2878b2`
+- Yapılan: `ops.py` cephe olarak kaldı (877 satır); iş `ops_jobs`, `ops_file`, `ops_archive`, `ops_paths` modüllerinde.

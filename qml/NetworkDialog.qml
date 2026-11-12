@@ -45,6 +45,7 @@ Popup {
         spacing: 12
         Text { textFormat: Text.PlainText; text: qsTr("Ağ konumu ekle"); font.pixelSize: Theme.fsLead + 1; font.weight: Font.DemiBold; color: Theme.text }
         Segmented {
+            accessibleName: qsTr("Bağlantı türü")
             options: [{ value: "sftp", label: "SFTP / SSH" }, { value: "smb", label: qsTr("Windows (SMB)") },
                       { value: "ftp", label: "FTP" }, { value: "webdav", label: "WebDAV" }]
             value: dlg.proto
