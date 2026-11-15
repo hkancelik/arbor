@@ -2,9 +2,80 @@
 
     python3 -m unittest tests.test_motion -v
 """
+import glob
+import os
+import re
 import unittest
 
 from tests.test_live import run_probe
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Sonsuz döngüsü `running:` ile değil betikle başlatılan animasyonlar: (dosya, bloktaki ayırt edici metin) → gerekçe
+_LOOP_ALLOW = {
+    ("JobCard.qml", "jobPaperLoop"): "papersActive (!Config.reduceMotion) kapatır; test_jobcard_reduce_motion sınar",
+}
+_REDUCE_GUARD = re.compile(r"running:[^\n]*(reduceMotion|Theme\.dur\()")
+
+
+def _infinite_loop_blocks():
+    """qml/ altındaki her `loops: Animation.Infinite` için (dosya, satır, çevreleyen animasyon bloğunun metni)."""
+    for path in sorted(glob.glob(os.path.join(ROOT, "qml", "*.qml"))):
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        for i, ln in enumerate(lines):
+            if "loops: Animation.Infinite" not in ln:
+                continue
+            # bloğun başı: döngü satırından geriye doğru, açılmamış ilk "{"
+            depth, start = 0, i
+            for j in range(i, -1, -1):
+                seg = lines[j] if j < i else ln.split("loops:")[0]
+                depth += seg.count("}") - seg.count("{")
+                if depth < 0:
+                    start = j
+                    break
+            # bloğun sonu: başlangıçtan ileri, ayraçlar dengelenene dek
+            depth, end = 0, start
+            for j in range(start, len(lines)):
+                depth += lines[j].count("{") - lines[j].count("}")
+                if depth <= 0:
+                    end = j
+                    break
+            yield os.path.basename(path), i + 1, "\n".join(lines[start:end + 1])
+
+
+class InfiniteLoopGuardTests(unittest.TestCase):
+    """Plan 8.2: sonsuz döngülü göstergeler "Hareketleri azalt" açıkken CPU/GPU döngüsüne girmez."""
+
+    def test_infinite_loops_stop_with_reduce_motion(self):
+        blocks = list(_infinite_loop_blocks())
+        self.assertGreaterEqual(len(blocks), 5)
+        bad = []
+        for name, line, text in blocks:
+            if any(name == f and mark in text for (f, mark) in _LOOP_ALLOW):
+                continue
+            if not _REDUCE_GUARD.search(text):
+                bad.append("%s:%d" % (name, line))
+        self.assertEqual(bad, [], "running koşulunda !Theme.reduceMotion yok")
+
+    def test_allowlist_entries_still_exist(self):
+        seen = {(n, m) for n, _l, t in _infinite_loop_blocks() for (f, m) in _LOOP_ALLOW if n == f and m in t}
+        self.assertEqual(seen, set(_LOOP_ALLOW))
+
+    def test_folder_load_bar_stops(self):
+        o = run_probe("loadbar")
+        self.assertEqual(o["errors"], [])
+        self.assertEqual(o["qmlErrors"], [])
+        self.assertTrue(o["hasBar"])
+        self.assertTrue(o["visibleNormal"])
+        self.assertTrue(o["runningNormal"])
+        self.assertAlmostEqual(o["widthNormal"], 0.25, places=2)
+        # azaltılmış harekette çizgi görünür kalır (yükleme sürüyor) ama kıpırdamaz: tam genişlikte, yerinde
+        self.assertTrue(o["visibleReduced"])
+        self.assertFalse(o["runningReduced"])
+        self.assertEqual(o["xReduced"], 0)
+        self.assertAlmostEqual(o["widthReduced"], 1.0, places=2)
+        self.assertTrue(o["runningBack"])
 
 
 class LiquidBarTests(unittest.TestCase):

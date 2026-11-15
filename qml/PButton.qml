@@ -5,6 +5,15 @@ Button {
     id: b
     property bool primary: false
     property bool danger: false
+    // ekran okuyucu düğmeyi metniyle okur; metin tek başına anlaşılmıyorsa accessibleName verilir
+    property string accessibleName: ""
+    property string accessibleDescription: ""
+    Accessible.role: Accessible.Button
+    Accessible.name: accessibleName !== "" ? accessibleName : text
+    Accessible.description: accessibleDescription
+    // klavye: Boşluk'a ek olarak Enter ve Return de odaktaki düğmeye basar (iletişim pencerelerinde beklenen)
+    Keys.onReturnPressed: (event) => { if (b.enabled) b.clicked(); else event.accepted = false }
+    Keys.onEnterPressed: (event) => { if (b.enabled) b.clicked(); else event.accepted = false }
     hoverEnabled: true
     padding: 0
     leftPadding: 14
@@ -18,7 +27,7 @@ Button {
         font: b.font
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        color: b.danger ? "white" : b.primary ? Theme.onPrimary : Theme.text
+        color: b.danger ? Theme.dangerText : b.primary ? Theme.onPrimary : Theme.text
         opacity: b.enabled ? 1 : 0.4
     }
     background: Rectangle {

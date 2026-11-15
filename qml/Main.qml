@@ -406,10 +406,13 @@ ApplicationWindow {
 
     // ---- zemin ----
     // zemin rengi ve üstten radyal ışıltı; yüzen cam levhaların (kenar çubuğu, önizleme) backdrop'u da bu katman:
-    // levhaların atası değil arkalarındaki kardeş (R4), neredeyse hiç değişmediği için canlı yakalaması ucuz
+    // levhaların atası değil arkalarındaki kardeş (R4); neredeyse hiç değişmediği için durağan ilan edilir (glassStatic)
     Item {
         id: windowBg
         anchors.fill: parent
+        // GlassPanel bunu okur: zemin yalnızca tema ve pencere boyutuyla değişir, üstündeki levhalar
+        // (kenar çubuğu, başlık, önizleme) karesini bir kez yakalayıp dondurur
+        property bool glassStatic: true
         Rectangle { anchors.fill: parent; color: Theme.canvas }
         Item {
             id: windowGlow

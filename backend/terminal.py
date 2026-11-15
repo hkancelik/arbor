@@ -24,6 +24,7 @@ PALETTE = ["#1f2430", "#e5636b", "#66c27a", "#e0b24f", "#5b9df0", "#c586e0", "#4
 PALETTE_LIGHT = ["#1f2430", "#c2383e", "#2f855a", "#9a6a10", "#2b62c4", "#8e44ad", "#1b8a94", "#59627a",
                  "#6d7487", "#d9444b", "#38996a", "#b7791f", "#3b78e0", "#a15cc4", "#2aa3ae", "#171b26"]
 PAD = 8
+OUT_LIMIT = 8 << 20      # kabuğa yazılmayı bekleyen veri en çok bu kadar birikir
 
 FKEYS = {Qt.Key_F1: "OP", Qt.Key_F2: "OQ", Qt.Key_F3: "OR", Qt.Key_F4: "OS", Qt.Key_F5: "[15~", Qt.Key_F6: "[17~",
          Qt.Key_F7: "[18~", Qt.Key_F8: "[19~", Qt.Key_F9: "[20~", Qt.Key_F10: "[21~", Qt.Key_F11: "[23~",
@@ -104,6 +105,8 @@ class Terminal(QQuickPaintedItem):
         self._proc = None
         self._fd = -1
         self._notifier = None
+        self._wnotifier = None        # pty yazılabilir olunca kuyruğun kalanını gönderir
+        self._out = bytearray()       # kabuğa henüz yazılamamış veri
         self._cwd = ""
         self._pending = None          # (yol, bitiş zamanı): Arbor'un gönderdiği ama kabuğun henüz uygulamadığı cd
         self._off = 0                 # geri kaydırma: kaç satır yukarıda
@@ -256,6 +259,7 @@ class Terminal(QQuickPaintedItem):
             self._notifier.setEnabled(False)
             self._notifier.deleteLater()
             self._notifier = None
+        self._drop_out()
         try:
             os.close(self._fd)
         except OSError:
@@ -284,6 +288,7 @@ class Terminal(QQuickPaintedItem):
                 pass
         if self._notifier:
             self._notifier.setEnabled(False)
+        self._drop_out()
         if self._fd >= 0:
             try:
                 os.close(self._fd)
@@ -293,12 +298,41 @@ class Terminal(QQuickPaintedItem):
         self._proc = None
 
     def _send(self, data):
+        """Kabuğa yazar. pty bloklamaz ve arabelleği birkaç KB'tır: sığmayan kısım kuyrukta bekler ve pty
+        yazılabilir oldukça gönderilir (büyük bir yapıştırma sessizce kesilmesin)."""
         if self._fd < 0 or not data:
             return
-        try:
-            os.write(self._fd, data)
-        except (BlockingIOError, OSError):
-            pass
+        if len(self._out) + len(data) > OUT_LIMIT:
+            self.notice.emit(tr("Terminale gönderilen metin çok büyük, gönderilmedi"))
+            return
+        self._out += data
+        self._flush()
+
+    def _flush(self, *_):
+        while self._out and self._fd >= 0:
+            try:
+                n = os.write(self._fd, self._out[:65536])
+            except BlockingIOError:
+                break
+            except OSError:
+                self._out.clear()
+                break
+            if n <= 0:
+                break
+            del self._out[:n]
+        if self._wnotifier is None and self._out and self._fd >= 0:
+            self._wnotifier = QSocketNotifier(self._fd, QSocketNotifier.Write, self)
+            self._wnotifier.activated.connect(self._flush)
+        if self._wnotifier is not None:
+            self._wnotifier.setEnabled(bool(self._out) and self._fd >= 0)
+
+    def _drop_out(self):
+        """pty kapanmadan önce: bekleyen yazma ve yazma bildirimi bırakılır."""
+        self._out.clear()
+        if self._wnotifier is not None:
+            self._wnotifier.setEnabled(False)
+            self._wnotifier.deleteLater()
+            self._wnotifier = None
 
     @Slot(str)
     def sendText(self, text):

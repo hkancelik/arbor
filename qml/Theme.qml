@@ -13,20 +13,27 @@ QtObject {
     // Grafit ve Süt'te nötr, Renkli cam'da cam rengi (Config çözer; sistemin mavisi buraya gelmez)
     readonly property color accent: Config.accentColor
 
-    // "Az" saydamlık daha opak cam ve daha az bulanıklık demek: zayıf ekran kartları için
-    readonly property real alphaScale: Config.transparency === "low" ? 1.6 : Config.transparency === "high" ? 0.75 : 1
-    readonly property real blur: Config.transparency === "low" ? 0.5 : Config.transparency === "high" ? 1.3 : 1.0
+    // "Az" saydamlık daha opak cam ve daha az bulanıklık demek: zayıf ekran kartları için.
+    // "Kapalı" bulanıklığı ve gölge efektlerini tümüyle kapatır (GlassPanel hiç doku yakalamaz), yüzeyler düz ve
+    // daha da opak çizilir: menü ve iletişim yaprakları tam opak olur, arkasındaki içerik karışmaz
+    readonly property bool glassOff: Config.transparency === "off" || Config.transparency === "none"
+    readonly property real alphaScale: glassOff ? 2.5 : Config.transparency === "low" ? 1.6 : Config.transparency === "high" ? 0.75 : 1
+    readonly property real blur: glassOff ? 0 : Config.transparency === "low" ? 0.5 : Config.transparency === "high" ? 1.3 : 1.0
 
     function tint(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function _w(a) { return Qt.rgba(1, 1, 1, a) }
     function _k(a) { return Qt.rgba(0, 0, 0, a) }
     function _glass(c) { return Qt.rgba(c.r, c.g, c.b, Math.min(1, c.a * alphaScale)) }
-    // vurgu üstündeki yazı: algısal açıklık (CIE L*) 0.55'ten büyükse koyu yazı; yeşil gibi orta tonlar koyu yazıyla okunur
+    // renkli zemin üstündeki yazı, WCAG karşıtlığına göre (≥ 4.5:1 her renkte sağlanır): beyaz yetiyorsa beyaz,
+    // yetmiyorsa koyu yazı (yeşil gibi orta tonlar); arada kalan dar bantta koyu da yetmez, tam siyah kullanılır.
+    // backend/design.py on_color ile aynı kural; tests/test_contrast.py ikisini de ölçer
     function _onColor(c) {
         function lin(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
-        var y = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
-        var l = y > 0.008856 ? (116 * Math.cbrt(y) - 16) / 100 : 9.033 * y
-        return l > 0.55 ? "#0B1A08" : "#FFFFFF"
+        function lum(r, g, b) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) }
+        var y = lum(c.r, c.g, c.b)
+        if (1.05 / (y + 0.05) >= 4.5) return "#FFFFFF"
+        var dark = lum(0x0B / 255, 0x1A / 255, 0x08 / 255)
+        return (y + 0.05) / (dark + 0.05) >= 4.5 ? "#0B1A08" : "#000000"
     }
 
     // tema tablosu: belirteçler _c (seçili tema) üzerinden okunur
@@ -49,7 +56,7 @@ QtObject {
             canvas: "#f2f2f4", glow: _w(1),
             glassFill: _w(0.62), glassEdge: _k(0.07), glassHi: _w(0.95), glassDrop: Qt.rgba(24 / 255, 24 / 255, 30 / 255, 0.10),
             menuFill: Qt.rgba(250 / 255, 250 / 255, 252 / 255, 0.78),
-            text: "#141416", dim: "#3b3b40", faint: "#8a8a91", danger: "#d23b3b",
+            text: "#141416", dim: "#3b3b40", faint: "#8a8a91", danger: "#c93131",
             primary: "#18181a", onPrimary: "#ffffff",
             pillBg: "#1c1c1f", pillText: "#ffffff", pool: Qt.rgba(20 / 255, 20 / 255, 30 / 255, 0.34), focus: _k(0.10),
             ring: "#18181a", ringText: "#ffffff", rowSel: _w(0.95),
@@ -107,6 +114,8 @@ QtObject {
     readonly property color dim: _c.dim
     readonly property color faint: _c.faint
     readonly property color danger: _c.danger
+    // tehlikeli eylem düğmesinin yazısı (zemin danger): açık kırmızıda koyu, koyu kırmızıda beyaz
+    readonly property color dangerText: _onColor(danger)
     readonly property color hover: _c.hover
     readonly property color press: _c.press
     readonly property color shadow: _c.shadow
@@ -147,6 +156,23 @@ QtObject {
              : s === "conflict" ? qsTr("Çakışma") : s === "ignored" ? qsTr("Yok sayılıyor") : ""
     }
 
+    // bileşenlerin içinden buraya toplanan sabit renkler: QML'de Theme dışında "#rrggbb" yazılmaz
+    // (tests/test_design.py bunu denetler)
+    // etiket renkleri: kenar çubuğundaki "Renk" menüsü ve Ayarlar'daki renk çemberi; temadan bağımsız
+    readonly property var tagColors: ["#E5534B", "#E8913A", "#D9B53B", "#4FB477", "#3FA7C9", "#5B7FE6", "#9B6BDA", "#D466A6"]
+    // Arbor yeşili: backend/prefs.py ARBOR_GREEN ile aynı
+    readonly property color arborGreen: "#5FAE52"
+    readonly property color switchKnob: dark ? "#e9e9ec" : "#ffffff"
+    readonly property color sliderKnob: themeName === "renk" ? accent : themeName === "sut" ? "#ffffff" : "#f2f2f2"
+    // yerinde adlandırma kutusu: field yarı saydamdır, burada alttaki ad görünmesin diye opak karşılığı
+    readonly property color fieldSolid: dark ? "#14161A" : "#FFFFFF"
+    // duvar kâğıdı önizlemesi bir ekranı gösterir: tema açık olsa da monitör koyu kalır
+    readonly property color wallpaperMonitorBg: "#0B0C0F"
+    readonly property color wallpaperCardBg: "#181A20"
+    readonly property color wallpaperSubtext: "#6B717D"
+    readonly property color wallpaperClock: "#FFFFFF"
+    readonly property color wallpaperClockShadow: _k(1 / 3)
+
     // disk kullanımı grafiği: dosya türü renkleri (dataviz doğrulayıcısından geçen kategorik basamaklar; koyu için ayrı basamak)
     readonly property var usageColors: dark
         ? { image: "#3987e5", video: "#d95926", audio: "#199e70", doc: "#c98500", archive: "#d55181", other: "#898781" }
@@ -165,7 +191,9 @@ QtObject {
     function icon(name) { return "image://icon/" + name + "|@" + rev }
 
     // "Hareketleri azalt" açıkken bütün geçişler anında biter
-    function dur(ms) { return Config.reduceMotion ? 0 : ms }
+    // Sonsuz döngülü göstergeler süreyi sıfırlamakla durmaz: running koşullarına !Theme.reduceMotion eklenir
+    readonly property bool reduceMotion: Config.reduceMotion
+    function dur(ms) { return reduceMotion ? 0 : ms }
 
     readonly property int rWindow: 20
     readonly property int rCard: 16

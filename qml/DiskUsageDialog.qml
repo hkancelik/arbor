@@ -198,10 +198,13 @@ Popup {
             clip: true
             Rectangle {
                 id: runner
-                width: parent.width * 0.25; height: parent.height; radius: 1.5; color: Theme.accent
+                // "Hareketleri azalt": çizgi koşmaz, tarama sürdükçe tam genişlikte durur
+                width: Theme.reduceMotion ? parent.width : parent.width * 0.25
+                height: parent.height; radius: 1.5; color: Theme.accent
                 SequentialAnimation on x {
-                    running: DiskUsage.running; loops: Animation.Infinite
-                    NumberAnimation { from: -runner.width; to: runner.parent.width; duration: 1300; easing.type: Easing.InOutQuad }
+                    running: DiskUsage.running && !Theme.reduceMotion; loops: Animation.Infinite
+                    onRunningChanged: if (!running) runner.x = 0
+                    NumberAnimation { from: -runner.width; to: runner.parent.width; duration: Theme.dur(1300); easing.type: Easing.InOutQuad }
                 }
             }
         }

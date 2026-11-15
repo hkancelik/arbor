@@ -58,6 +58,25 @@ Tüm kısayolların listesi uygulamanın içinde: **Ctrl+/**
 - **Klasör listesi hemen görünür.** Dosya türleri (MIME, simge, tür adı) yalnızca ekrana gelen satırlar için hesaplanır; git durumu ayrı bir adımda gelir ve rozetler sonradan belirir; çok yavaş okunan klasörler (ağ, bulut) okunurken parça parça gösterilir; çok sayıda yeni dosya (arşiv açılırken) tek seferde eklenir.
 - **Açılışta beklenen iş kalktı.** rclone sorguları ve sürücü taraması arka plana alındı; kurulumda QML derleme önbelleği (`--warmup`) önceden doldurulur.
 
+- **Cam efektleri yalnızca gerektiğinde çalışır.** Hareketsiz duran cam levhalar (kenar çubuğu, başlık, önizleme) arka planı her karede yeniden yakalamaz; pencere etkin değilken ve levha görünmezken yakalama durur. Zayıf ekran kartlarında Ayarlar → Tasarım → Saydamlık → "Kapalı" bulanıklığı ve gölgeleri tümüyle kapatır.
+
+## Erişilebilirlik
+
+- Düğmeler, anahtarlar, sekmeler, menü öğeleri ve dosya listesi ekran okuyuculara (Orca) rolü, adı ve durumu ile bildirilir; simge düğmeleri ipucu metniyle adlandırılır.
+- İletişim pencerelerinde Tab / Shift+Tab pencerenin içinde kalır, Esc vazgeçer, Enter odaktaki düğmeyi (açılışta birincil eylemi) çalıştırır; seçenek grupları sol/sağ okla değişir.
+- Metin ve düğme renkleri üç temada WCAG AA karşıtlığını (4.5:1) sağlar; "Hareketleri azalt" sonsuz döngülü göstergeleri de durdurur.
+
+## Geliştirme
+
+```bash
+QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests   # tüm testler, ekransız
+python3 -m unittest tests.test_design -v                           # tek modül
+python3 tools/i18n_update.py                                       # yeni metinlerden sonra çeviri kataloğu
+python3 tools/benchmark_perf.py                                    # 5000 dosyada model / açılış / kaydırma bütçesi
+```
+
+QML'de renk ve animasyon süresi doğrudan yazılmaz: renkler `qml/Theme.qml` belirteçlerinden, süreler `Theme.dur(...)` içinden gelir (`tests/test_design.py` bunu denetler). Testler GitHub Actions'ta her gönderimde çalışır (`.github/workflows/ci.yml`).
+
 ## Güvenlik
 
 - İndirilen, arşivden çıkan ya da bir diskten/buluttan gelen `.desktop` kısayolları kendi adı ve simgesiyle görünmez; çift tıklayınca çalıştıracağı komut gösterilir ve onay istenir. Yalnızca uygulama menüsü klasörlerindeki ve masaüstünde sizin olan, çalıştırılabilir işaretli kısayollar doğrudan başlar.

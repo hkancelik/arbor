@@ -122,6 +122,7 @@ Item {
                         }
                     }
                     Segmented {
+                        accessibleName: qsTr("Arama kapsamı")
                         id: modeSeg
                         visible: hb.fm && hb.fm.searching && hb.fm.searchKind !== "tag"
                         anchors.left: searchInfo.right

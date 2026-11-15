@@ -89,7 +89,8 @@ class Wallpaper(QObject):
                 name = match.model() or conn
                 if brand and brand.lower() not in name.lower():
                     name = f"{brand} {name}"
-                label = tr("Dizüstü ekranı") if internal else name
+                # Qt bağlantı ve model adı vermezse (sanal/uzak ekran) etiket boş kalmasın
+                label = tr("Dizüstü ekranı") if internal else (name or tr("Ekran %1", idx + 1))
                 ratio = match.devicePixelRatio()
                 pw, ph = round(w * ratio), round(h * ratio)
                 is_primary = match == primary

@@ -84,5 +84,86 @@ class StartupTests(unittest.TestCase):
             print(f"\n    açılış (import + QML, ekransız, en iyi 3): {best:.0f} ms", end="")
 
 
+class PerfBudgetTests(unittest.TestCase):
+    """tools/benchmark_perf.py (Plan 10.3): 5000 dosyalık klasörde model, açılış ve kaydırma ölçümü.
+
+    Aracın kendi bütçeleri (50 ms / 1200 ms / 55 kare/sn) hedef donanım içindir ve `--check` ile denetlenir;
+    burada yavaş ve paylaşımlı CI makinesinde de geçecek gevşek üst sınırlar sınanır: asıl amaç ölçümün
+    çalıştığını ve büyük klasörün açılışı ya da kaydırmayı çökertmediğini görmek."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import benchmark_perf
+        cls.bench = benchmark_perf
+
+    def test_budgets_are_the_documented_ones(self):
+        b = self.bench.BUDGETS
+        self.assertEqual({k: v[:2] for k, v in b.items()},
+                         {"model_ms": (50, "max"), "open_ms": (1200, "max"), "scroll_fps": (55, "min")})
+
+    def test_evaluate(self):
+        rows = {r["key"]: r for r in self.bench.evaluate({"model_ms": 50, "open_ms": 1201, "scroll_fps": 54.9})}
+        self.assertIs(rows["model_ms"]["ok"], True)             # sınırın kendisi geçer
+        self.assertIs(rows["open_ms"]["ok"], False)
+        self.assertIs(rows["scroll_fps"]["ok"], False)          # kare hızında yön ters: altı aşımdır
+        rows = {r["key"]: r for r in self.bench.evaluate({"scroll_fps": 60})}
+        self.assertIs(rows["scroll_fps"]["ok"], True)
+        self.assertIsNone(rows["model_ms"]["ok"])               # ölçülemeyen ne geçti ne aşıldı sayılır
+
+    def test_frame_stats(self):
+        st = self.bench.frame_stats([i / 60 for i in range(121)])       # 2 sn boyunca 60 kare/sn
+        self.assertEqual(st["frames"], 121)
+        self.assertAlmostEqual(st["fps"], 60, places=3)
+        self.assertAlmostEqual(st["median_ms"], 1000 / 60, places=3)
+        self.assertAlmostEqual(st["worst_ms"], 1000 / 60, places=3)
+        slow = self.bench.frame_stats([0, 0.016, 0.032, 0.232, 0.248])  # bir takılma
+        self.assertAlmostEqual(slow["worst_ms"], 200, places=3)
+        self.assertLess(slow["fps"], 20)
+        self.assertIsNone(self.bench.frame_stats([0.0, 0.1])["fps"])    # iki kare ölçüm değildir
+        self.assertIsNone(self.bench.frame_stats([])["fps"])
+
+    def test_make_folder(self):
+        with tempfile.TemporaryDirectory(prefix="arbor-bench-") as root:
+            d = self.bench.make_folder(os.path.join(root, "k"), 100)
+            names = os.listdir(d)
+            self.assertEqual(len(names), 100)
+            self.assertEqual(sum(os.path.isdir(os.path.join(d, n)) for n in names), 5)
+
+    def test_check_exit_code_follows_budgets(self):
+        real = self.bench.run
+        self.addCleanup(setattr, self.bench, "run", real)
+        import contextlib
+        import io
+        for results, code in (({"model_ms": 10, "open_ms": 500, "scroll_fps": 60}, 0),
+                              ({"model_ms": 10, "open_ms": 5000, "scroll_fps": 60}, 1),
+                              ({"model_ms": 10, "open_ms": 500, "scroll_fps": None}, 0)):
+            self.bench.run = lambda *a, _r=results, **k: dict(_r, files=1, platform="offscreen")
+            with contextlib.redirect_stdout(io.StringIO()) as buf:
+                self.assertEqual(self.bench.main(["--check"]), code, results)
+                self.assertEqual(self.bench.main([]), 0)        # --check yoksa yalnızca rapor
+            self.assertIn("bütçe", buf.getvalue())
+
+    def test_5000_files_open_and_scroll(self):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "benchmark_perf.py"), "--files", "5000",
+                            "--seconds", "0.8", "--opens", "1", "--json"],
+                           capture_output=True, text=True, timeout=240, cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        import json
+        data = json.loads(r.stdout)
+        res = data["results"]
+        self.assertEqual(res["rows"], 5000)
+        self.assertEqual([b["key"] for b in data["budgets"]], ["model_ms", "open_ms", "scroll_fps"])
+        # gevşek üst sınırlar (test_model ve test_build_time_budget ile aynı): Plan 5–10 sonrası da aşılmamalı
+        self.assertLess(res["model_ms"], 3000, "5000 dosya, model")
+        self.assertIsNotNone(res["open_ms"], "pencere hiç kare çizmedi")
+        self.assertLess(res["open_ms"], 3000, "5000 dosyalık klasörde açılış")
+        self.assertLess(res["ready_ms"], 6000, "5000 dosyalık klasörde içerik")
+        self.assertGreater(res["scroll"]["frames"], 5, "kaydırırken kare çizilmedi")
+        self.assertGreater(res["scroll_fps"], 10)
+        print(f"\n    5000 dosya: model {res['model_ms']:.0f} ms, ilk kare {res['open_ms']:.0f} ms, içerik "
+              f"{res['ready_ms']:.0f} ms, kaydırma {res['scroll_fps']:.0f} kare/sn", end="")
+
+
 if __name__ == "__main__":
     unittest.main()

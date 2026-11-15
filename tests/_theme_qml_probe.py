@@ -56,7 +56,10 @@ COLOR_TOKENS = ("accent", "onAccent", "canvas", "sidebar", "raised", "field", "l
                 "danger", "hover", "press", "selection", "selectionEdge", "shadow", "gitModified", "gitNew",
                 "gitStaged", "gitConflict", "glassFill", "glassEdge", "glassHi", "glassDrop", "menuFill", "rowSel",
                 "pillBg", "pillText", "pool", "ring", "ringText", "focus", "scrim", "primary", "onPrimary",
-                "glowColor")
+                "glowColor", "dangerText")
+# bileşenlerin içinden Theme'e taşınan sabit renkler (tests/test_theme.py: test_fixed_tokens_moved_to_theme)
+FIXED_TOKENS = ("switchKnob", "sliderKnob", "fieldSolid", "arborGreen", "wallpaperMonitorBg", "wallpaperCardBg",
+                "wallpaperSubtext", "wallpaperClock", "wallpaperClockShadow")
 
 
 def ev(js):
@@ -98,8 +101,19 @@ def sen_tokens(later, done):
         v = evj("({canvas: Theme.canvas.toString(), accent: Theme.accent.toString(), dark: Theme.dark,"
                 " primary: Theme.primary.toString(), onPrimary: Theme.onPrimary.toString(), themeName: Theme.themeName})")
         v["all"] = evj("({%s})" % ", ".join("%s: %s(Theme.%s)" % (k, _HEX, k) for k in COLOR_TOKENS))
+        # Plan 8: bileşenlerden Theme'e taşınan sabit renkler (etiket paleti temadan bağımsızdır)
+        v["fixed"] = evj("({%s, tagColors: Theme.tagColors, reduceMotion: Theme.reduceMotion})"
+                         % ", ".join("%s: %s(Theme.%s)" % (k, _HEX, k) for k in FIXED_TOKENS))
         themes[name] = v
     out["themes"] = themes
+    # Renkli cam: her cam renginde ana düğme ve üstündeki yazı (tests/test_contrast.py)
+    glass = {}
+    for g in evj("['arbor'].concat(FileOps.folderColors().map(function (c) { return c.name }))") or []:
+        ev("Config.setGlassColor(%r)" % g)
+        glass[g] = evj("({%s})" % ", ".join("%s: %s(Theme.%s)" % (k, _HEX, k)
+                                             for k in ("canvas", "primary", "onPrimary", "ring", "ringText", "text")))
+    ev("Config.setGlassColor('arbor')")
+    out["glass"] = glass
     out["iconAfter"] = ev('Theme.icon("go-up")')
     out["boundAfter"] = ev("String(%s(contentItem, 'probeIcon').source)" % _FIND)
     out["revAfter"] = ev("Theme.rev")
@@ -109,13 +123,15 @@ def sen_tokens(later, done):
     out["durNormal"] = ev("Theme.dur(180)")
     ev("Config.setReduceMotion(true)")
     out["durReduced"] = ev("Theme.dur(180)")
+    out["reduceMotionOn"] = ev("Theme.reduceMotion")
     ev("Config.setReduceMotion(false)")
 
     ev('Config.setTheme("sut")')
     tr = {}
-    for level in ("low", "normal", "high"):
+    for level in ("off", "low", "normal", "high"):
         ev("Config.setTransparency(%r)" % level)
-        tr[level] = evj("({alphaScale: Theme.alphaScale, blur: Theme.blur, glassFillA: Theme.glassFill.a, rev: Theme.rev})")
+        tr[level] = evj("({alphaScale: Theme.alphaScale, blur: Theme.blur, glassFillA: Theme.glassFill.a,"
+                        " menuFillA: Theme.menuFill.a, glassOff: Theme.glassOff, rev: Theme.rev})")
     out["transparency"] = tr
     ev('Config.setTransparency("normal")')
     done()
@@ -150,6 +166,116 @@ def _glass(backdrop, later, done):
                                   " return [m.x - d, m.y - d, q.width + 2 * d, q.height + 2 * d] })(%s)" % p)
         done()
     later(400, read)  # birkaç kare çizilsin: yakalama uyarıları stderr'e düşsün
+
+
+def sen_glass_live(later, done):
+    """Plan 10.1: yakalama yalnızca gerektiğinde canlı. Değişken zeminde görünürken canlı, gizliyken değil;
+    durağan zeminde (staticBackdrop / backdrop.glassStatic) bir kare alınıp dondurulur, bir şey değişince tazelenir."""
+    ev("(function () { var b = Qt.createQmlObject('import QtQuick; Rectangle { width: 300; height: 200;"
+       " color: Theme.accent }', contentItem, %s); b.z = -1; b.objectName = 'bdDyn';"
+       " var s = Qt.createQmlObject('import QtQuick; Rectangle { property bool glassStatic: true; width: 300;"
+       " height: 200; color: Theme.canvas }', contentItem, %s); s.z = -1; s.objectName = 'bdStatic'; return true })()"
+       % (_QML_URL, _QML_URL))
+
+    def panel(name, backdrop, extra=""):
+        ev("(function () { var p = Qt.createQmlObject('import QtQuick; GlassPanel { width: 120; height: 60;"
+           " x: 40; y: 60; %s }', contentItem, %s); p.objectName = %r; p.backdrop = %s(contentItem, %r);"
+           " return true })()" % (extra, _QML_URL, name, _FIND, backdrop))
+        p = "%s(contentItem, %r)" % (_FIND, name)
+        return p, "%s(%s, 'glassGrab').live" % (_FIND, p)
+
+    dyn, dyn_live = panel("gDyn", "bdDyn")
+    st, st_live = panel("gStatic", "bdDyn", "staticBackdrop: true")
+    auto, auto_live = panel("gAuto", "bdStatic")
+    r = out["live"] = {"winActive": ev("active"), "panelSeesActive": ev(dyn + "._winActive")}
+
+    def created():
+        r["dynVisible"] = ev(dyn_live)
+        r["staticFresh"] = ev(st_live)                  # yeni panel: ilk kareler yakalanır
+        r["autoIsStatic"] = ev(auto + "._static")
+        r["dynIsStatic"] = ev(dyn + "._static")
+        ev(dyn + ".visible = false")
+        r["dynHidden"] = ev(dyn_live)
+        ev(dyn + ".visible = true")
+        ev(dyn + ".opacity = 0")
+        r["dynTransparent"] = ev(dyn_live)
+        ev(dyn + ".opacity = 1")
+        r["dynBack"] = ev(dyn_live)
+        later(900, settled)
+
+    def settled():
+        r["dynStillLive"] = ev(dyn_live)                # değişken zemin: durup dururken donmaz
+        r["staticFrozen"] = ev(st_live)
+        r["autoFrozen"] = ev(auto_live)
+        r["blurStillShown"] = ev("%s(%s, 'glassBlur').visible" % (_FIND, st))
+        r["grabKeepsSource"] = ev("%s(%s, 'glassGrab').sourceItem !== null" % (_FIND, st))
+        ev(st + ".x = 90")                              # taşındı: yeni yer yakalanır
+        r["staticAfterMove"] = ev(st_live)
+        r["rectAfterMove"] = ev("%s(%s, 'glassGrab').sourceRect.x" % (_FIND, st))
+        later(900, refrozen)
+
+    def refrozen():
+        r["staticRefrozen"] = ev(st_live)
+        ev("%s(contentItem, 'bdStatic').width = 320" % _FIND)       # zemin boyut değiştirdi (pencere büyüdü)
+        r["autoAfterBackdropResize"] = ev(auto_live)
+        later(900, theme)
+
+    def theme():
+        r["autoRefrozen"] = ev(auto_live)
+        ev("Config.setTheme(Config.theme === 'sut' ? 'grafit' : 'sut')")     # zemin rengi değişti
+        r["autoAfterTheme"] = ev(auto_live)
+        r["staticAfterTheme"] = ev(st_live)
+        # gerçek kabuk: kenar çubuğu pencere zemininin üstünde durur, o zemin durağandır
+        sb = "%s(contentItem, 'sidebarPanel')" % _FIND
+        r["sidebar"] = evj("(function (p) { if (!p) return null; return {isStatic: p._static, blurOn: p._blurOn,"
+                           " blurVisible: %s(p, 'glassBlur').visible} })(%s)" % (_FIND, sb))
+        later(900, final)
+
+    def final():
+        sb = "%s(contentItem, 'sidebarPanel')" % _FIND
+        r["sidebarFrozen"] = ev("!%s(%s, 'glassGrab').live" % (_FIND, sb))
+        done()
+
+    later(300, created)
+
+
+def sen_glass_off(later, done):
+    """Plan 10.2: saydamlık "Kapalı" iken yakalama, bulanıklık ve gölge efektleri hiç çalışmaz; düz dolgu kalır."""
+    ev("(function () { var b = Qt.createQmlObject('import QtQuick; Rectangle { width: 300; height: 200;"
+       " color: Theme.accent }', contentItem, %s); b.z = -1; b.objectName = 'bd';"
+       " var p = Qt.createQmlObject('import QtQuick; GlassPanel { width: 120; height: 60; x: 40; y: 60 }',"
+       " contentItem, %s); p.objectName = 'gp'; p.backdrop = b;"
+       " var s = Qt.createQmlObject('import QtQuick; Item { width: 300; height: 200; BlurScrim { } }',"
+       " contentItem, %s); s.objectName = 'scrimHost'; s.children[0].backdrop = b; return true })()"
+       % (_QML_URL, _QML_URL, _QML_URL))
+    p = "%s(contentItem, 'gp')" % _FIND
+    read = ("(function (p, s) { return {blurOn: p._blurOn, live: %(f)s(p, 'glassGrab').live,"
+            " grabHasSource: %(f)s(p, 'glassGrab').sourceItem !== null, blurVisible: %(f)s(p, 'glassBlur').visible,"
+            " shadowVisible: %(f)s(p, 'glassDrop').visible, shadowLayer: %(f)s(p, 'glassDrop').layer.enabled,"
+            " fillA: p.fill.a, scrimBlur: %(f)s(s, 'scrimBlur').visible,"
+            " scrimHasSource: %(f)s(s, 'scrimGrab').sourceItem !== null,"
+            " scrimDim: %(f)s(s, 'scrimDim').visible} })(%(p)s, %(f)s(contentItem, 'scrimHost'))"
+            % {"f": _FIND, "p": p})
+    r = out["glassOff"] = {}
+
+    def normal():
+        r["normal"] = evj(read)
+        ev("Config.setTransparency('off')")
+        later(400, off)
+
+    def off():
+        r["off"] = evj(read)
+        # kabuk: kenar çubuğu da düz dolguya düşer
+        r["sidebar"] = evj("(function (p) { return {blurOn: p._blurOn, blurVisible: %s(p, 'glassBlur').visible} })"
+                           "(%s(contentItem, 'sidebarPanel'))" % (_FIND, _FIND))
+        ev("Config.setTransparency('normal')")
+        later(400, back)
+
+    def back():
+        r["back"] = evj(read)
+        done()
+
+    later(400, normal)
 
 
 def sen_controls(later, done):
@@ -343,7 +469,97 @@ def sen_icons(later, done):
     later(800, read)
 
 
+# Accessible ekli özelliklerini okuyan yardımcı: rol adı ve durumlar (Plan 9.1)
+_A11Y_HELPER = """import QtQuick
+Item {
+    visible: false
+    function role(r) {
+        var names = {"button": Accessible.Button, "checkbox": Accessible.CheckBox, "tablist": Accessible.PageTabList,
+                     "tab": Accessible.PageTab, "edit": Accessible.EditableText, "menuitem": Accessible.MenuItem,
+                     "listitem": Accessible.ListItem, "list": Accessible.List, "radio": Accessible.RadioButton}
+        for (var k in names) if (names[k] === r) return k
+        return String(r)
+    }
+    function read(o) {
+        if (!o) return null
+        return {role: role(o.Accessible.role), name: o.Accessible.name, description: o.Accessible.description,
+                checkable: o.Accessible.checkable, checked: o.Accessible.checked,
+                selected: o.Accessible.selected, selectable: o.Accessible.selectable,
+                focusable: o.Accessible.focusable, ignored: o.Accessible.ignored}
+    }
+}
+"""
+
+
+def sen_a11y(later, done):
+    ev("(function () { var h = Qt.createQmlObject(%s, contentItem, %s); h.objectName = 'a11y';"
+       " return true })()" % (json.dumps(_A11Y_HELPER), _QML_URL))
+    helper = "%s(contentItem, 'a11y')" % _FIND
+
+    def mk(name, qml):
+        ev("(function () { var o = Qt.createQmlObject(%s, contentItem, %s); o.objectName = %s; return true })()"
+           % (json.dumps("import QtQuick; import QtQuick.Controls.Basic; " + qml), _QML_URL, json.dumps(name)))
+        return "%s(contentItem, %s)" % (_FIND, json.dumps(name))
+
+    def read(expr):
+        return evj("%s.read(%s)" % (helper, expr))
+
+    c = {}
+    c["button"] = mk("aBtn", "PButton { text: 'Kaydet' }")
+    c["buttonNamed"] = mk("aBtn2", "PButton { text: 'Tamam'; accessibleName: 'Onayla'; accessibleDescription: 'Değişiklikleri uygular' }")
+    c["icon"] = mk("aIcon", "IconButton { iconName: 'go-up'; tip: 'Üst klasör'; keys: 'Alt+Yukarı' }")
+    c["iconNamed"] = mk("aIcon2", "IconButton { iconName: 'window-close'; accessibleName: 'Sekmeyi kapat' }")
+    c["switchOff"] = mk("aSw", "PSwitch { accessibleName: 'Hareketleri azalt' }")
+    c["switchOn"] = mk("aSw2", "PSwitch { accessibleName: 'Parlama'; checked: true }")
+    c["check"] = mk("aChk", "PCheckBox { text: 'Gizli dosyalar'; checked: true }")
+    c["field"] = mk("aFld", "PTextField { placeholderText: 'Klasör adı' }")
+    c["fieldNamed"] = mk("aFld2", "PTextField { placeholderText: 'ör. 10'; accessibleName: 'Başlangıç numarası' }")
+    c["segmented"] = mk("aSeg", "Segmented { accessibleName: 'Görünüm'; value: 'b';"
+                        " options: [{ value: 'a', label: 'Izgara' }, { value: 'b', label: 'Liste' }] }")
+    c["tabs"] = mk("aTabs", "TabStrip { width: 400; model: 2; current: 1; titles: ['Belgeler', 'İndirilenler'] }")
+    c["menuItem"] = mk("aMenu", "PMenuItem { text: 'Yeniden adlandır'; action: Action { text: 'Yeniden adlandır';"
+                       " property string keys: 'F2' } }")
+
+    def go():
+        res = {k: read(v) for k, v in c.items()}
+        seg = c["segmented"]
+        res["segments"] = evj("(function (s, h) { var out = []; (function f(it) { var ch = it.children || [];"
+                              " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                              " if (r && r.role === 'tab') out.push(r); f(ch[i]) } })(s); return out })(%s, %s)"
+                              % (seg, helper))
+        tabs = c["tabs"]
+        res["tabItems"] = evj("(function (s, h) { var out = []; (function f(it) { var ch = it.children || [];"
+                              " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                              " if (r && r.role === 'tab') out.push(r); f(ch[i]) } })(s); return out })(%s, %s)"
+                              % (tabs, helper))
+        res["tabButtons"] = evj("(function (s, h) { var out = []; (function f(it) { var ch = it.children || [];"
+                                " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                                " if (r && r.role === 'button') out.push(r.name); f(ch[i]) } })(s); return out })(%s, %s)"
+                                % (tabs, helper))
+        # gerçek klasör görünümü: ızgara hücreleri ve liste satırları liste öğesidir
+        fv = "%s(contentItem, 'folderView')" % _FIND
+        collect = ("(function (v, h) { var out = []; var ch = v.contentItem.children;"
+                   " for (var i = 0; i < ch.length; i++) { var r = h.read(ch[i]);"
+                   " if (r && r.role === 'listitem') out.push(r) } out.sort(function (a, b) {"
+                   " return a.name < b.name ? -1 : 1 }); return {view: h.read(v), items: out} })")
+        ev("setViewMode('grid')")
+        ev(fv + ".model.select(0, 0)")
+        res["grid"] = evj("%s(%s.activeView, %s)" % (collect, fv, helper))
+        ev("setViewMode('list')")
+
+        def listed():
+            res["list"] = evj("%s(%s.activeView, %s)" % (collect, fv, helper))
+            ev("setViewMode('grid')")
+            out["a11y"] = res
+            done()
+        later(300, listed)
+    later(400, go)
+
+
 SCENARIOS = {
+    "a11y": sen_a11y,
+    "glass_live": sen_glass_live,
+    "glass_off": sen_glass_off,
     "icons": sen_icons,
     "live_icons": sen_live_icons,
     "motion": sen_motion,
