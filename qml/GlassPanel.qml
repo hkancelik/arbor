@@ -68,28 +68,19 @@ Item {
             maskThresholdMin: 0.5
             maskSpreadAtMin: 1.0
         }
-        MultiEffect {
+        // dokusuz (analitik) gölge: MultiEffect gölgesi kaynağını da çizer ve gizli kaynak katmanı kimi karede
+        // içeriği yazılmadan örneklenip panelin köşelerinde/kenarında beyaz ya da siyah keskin dikdörtgen bırakıyordu
+        RectangularShadow {
             x: g._dropPad
             y: g._dropPad
             width: g.width
             height: g.height
-            source: shape
-            shadowEnabled: true
-            shadowColor: Theme.glassDrop
-            shadowVerticalOffset: 10
-            shadowHorizontalOffset: 0
-            shadowBlur: 1.0
-            blurMax: 30
+            radius: g.radius
+            offset.y: 10
+            // önceki gölgeyle aynı görünüm: o, gölge rengini kaynağın (glassDrop) alfasıyla da çarpıyordu
+            blur: 16
+            color: Theme.tint(Theme.glassDrop, Theme.glassDrop.a * Theme.glassDrop.a)
         }
-    }
-    Rectangle {
-        id: shape
-        width: g.width
-        height: g.height
-        radius: g.radius
-        color: Theme.glassDrop
-        visible: false
-        layer.enabled: g.shadow
     }
     Rectangle {
         id: dropMask

@@ -125,8 +125,15 @@ ApplicationWindow {
             // süreç arka planda hazır kalır: sonraki açılış pencereyi yeniden kurmaz
             close.accepted = false
             win.freshOnShow = true
+            win.resetSession()   // sonraki açılış zaten tek sekmeyle başlar; eski sekmeler bellekte beklemesin
             win.hide()
         }
+    }
+    // gizlendikten kısa süre sonra (yeniden açılmadıysa) JS ve Python çöpünü toplayıp belleği sisteme geri ver
+    Timer {
+        interval: 5000
+        running: !win.visible && Resident.enabled
+        onTriggered: { gc(); Resident.trimMemory() }
     }
 
     function openTab(path, select) {

@@ -57,6 +57,12 @@ class ResidentFlowTests(unittest.TestCase):
         self.assertTrue(self.out["hidden_after_close"])
         self.assertTrue(self.out["fresh_after_close"])
 
+    def test_close_drops_extra_tabs_while_hidden(self):
+        self.assertEqual(self.out["tabs_after_close"], 1, "gizli pencerede eski sekmeler bellekte kaldı")
+
+    def test_trim_memory_runs(self):
+        self.assertTrue(self.out["trim_result"])
+
     def test_reopen_resets_session(self):
         self.assertTrue(self.out["shown_again"])
         self.assertEqual(self.out["path_second"], self.dirs[1])

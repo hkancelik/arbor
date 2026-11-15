@@ -5,6 +5,9 @@ başka uygulamaların "klasörde göster" istekleri (dbus_service.py) pencereyi 
 gizli pencereyi gösterir. Tercih QSettings'te durur; oturum açılışında başlaması için ~/.config/autostart'a
 `arbor --resident` kısayolu yazılır.
 """
+import ctypes
+import ctypes.util
+import gc
 import os
 import shlex
 import shutil
@@ -13,6 +16,16 @@ import sys
 from PySide6.QtCore import QObject, QSettings, Property, Signal, Slot
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _malloc_trim():
+    try:
+        return ctypes.CDLL(ctypes.util.find_library("c")).malloc_trim
+    except (OSError, AttributeError, TypeError):
+        return None     # glibc dışı (musl): boşalan bellek yine de yeniden kullanılır
+
+
+_TRIM = _malloc_trim()
 
 
 def autostart_file():
@@ -76,6 +89,15 @@ class Resident(QObject):
             pass    # tercih yine de kaydedildi; yalnızca oturum açılışında başlama çalışmaz
         self._apply()
         self.changed.emit()
+
+    @Slot(result=bool)
+    def trimMemory(self):
+        """Gizli pencere arka planda beklerken boşalan belleği işletim sistemine geri verir. Python ve Qt
+        boşalttıkları belleği süreçte tutar; gezinilen klasörlerin küçük resimleri böyle onlarca MB birikir."""
+        gc.collect()
+        if _TRIM is not None:
+            _TRIM(0)
+        return True
 
     @Slot()
     def quit(self):

@@ -63,6 +63,9 @@ win.close()
 QCoreApplication.processEvents()
 out["hidden_after_close"] = not win.isVisible()
 out["fresh_after_close"] = bool(win.property("freshOnShow"))
+# gizli pencerede eski sekmeler bellekte durmasın
+out["tabs_after_close"] = tab_count()
+out["trim_result"] = resident.trimMemory()
 
 # 4) yeni istek: yine gösterilir ve iki sekmelik eski oturum sıfırlanır
 fm1.requested.emit("folders", [target_b], "")

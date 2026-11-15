@@ -11,6 +11,7 @@ import struct
 import subprocess
 import tempfile
 import threading
+import time
 
 from PySide6.QtGui import QImage
 
@@ -20,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BWRAP = shutil.which("bwrap")
 MAX_INPUT = 256 << 20          # 256 MB'tan büyük resimler çözülmez
 TIMEOUT = 12
+IDLE = 60                      # bu kadar saniye istek gelmeyen çözücü kapanır (~50 MB bellek)
 
 
 def _base_args():
@@ -60,11 +62,25 @@ def available():
 
 
 class Decoder:
-    """Kalıcı yalıtılmış çözücü süreci. Çökerse ya da takılırsa öldürülüp yenisi açılır."""
+    """Kalıcı yalıtılmış çözücü süreci. Çökerse ya da takılırsa öldürülüp yenisi açılır.
+    Bir süre istek gelmezse kapanır: hızlı başlatmada Arbor saatlerce arka planda bekleyebilir."""
 
-    def __init__(self):
+    def __init__(self, idle=IDLE):
         self._lock = threading.Lock()
         self._proc = None
+        self._idle = idle
+        self._last = 0.0
+        self._reaper = None
+
+    def _reap(self):
+        while True:
+            with self._lock:
+                left = self._last + self._idle - time.monotonic()
+                if self._proc is None or left <= 0:
+                    self._kill()
+                    self._reaper = None
+                    return
+            time.sleep(left)
 
     def _spawn(self):
         if not available():
@@ -86,6 +102,11 @@ class Decoder:
                 self._proc.wait(timeout=2)
             except (OSError, subprocess.TimeoutExpired):
                 pass
+            for pipe in (self._proc.stdin, self._proc.stdout):
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
             self._proc = None
 
     def _write(self, data):
@@ -126,6 +147,10 @@ class Decoder:
             return None
         fmt = os.path.splitext(path)[1].lstrip(".").lower()[:10].encode()
         with self._lock:
+            self._last = time.monotonic()
+            if self._reaper is None:
+                self._reaper = threading.Thread(target=self._reap, name="arbor-decoder-reaper", daemon=True)
+                self._reaper.start()
             for _attempt in (1, 2):
                 if self._proc is None or self._proc.poll() is not None:
                     self._proc = self._spawn()
