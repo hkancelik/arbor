@@ -4,7 +4,7 @@ import re
 import stat
 from datetime import datetime
 
-from PySide6.QtCore import QObject, QStandardPaths, Signal
+from PySide6.QtCore import QObject, QStandardPaths, QStorageInfo, Signal
 from .i18n import decimal_sep, tr, tr_dyn, tr_noop
 
 AYLAR = [tr_noop("Oca"), tr_noop("Şub"), tr_noop("Mar"), tr_noop("Nis"), tr_noop("May"), tr_noop("Haz"), tr_noop("Tem"), tr_noop("Ağu"), tr_noop("Eyl"), tr_noop("Eki"), tr_noop("Kas"), tr_noop("Ara")]
@@ -16,8 +16,69 @@ HOME = os.path.expanduser("~")
 LINK_ICON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qml", "icons", "link-arrow.svg")
 TRASH_FILES = os.path.join(
     os.environ.get("XDG_DATA_HOME", os.path.join(HOME, ".local", "share")), "Trash", "files")
+EXTRA_TRASH_MOUNTS = []
 # rclone bulut hesaplarının bağlandığı yer
 CLOUD_ROOT = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "arbor-cloud")
+
+
+def _real_or_abs(path):
+    try:
+        return os.path.realpath(path)
+    except (OSError, ValueError):
+        return os.path.abspath(path)
+
+
+def all_trash_files_dirs():
+    """Ev çöpü ve bağlı/ek disklerdeki var olan `.Trash-<uid>/files` ile `.Trash/<uid>/files` dizinleri.
+
+    İlk eleman her zaman `TRASH_FILES` olur; diğer kökler yalnızca dizin mevcutsa ve gerçek yolu
+    daha önce eklenmemişse sırayla listeye girer."""
+    out = [TRASH_FILES]
+    seen = {_real_or_abs(TRASH_FILES)}
+    mounts = []
+    try:
+        for v in QStorageInfo.mountedVolumes():
+            if v.isValid() and v.isReady():
+                rp = v.rootPath()
+                if rp:
+                    mounts.append(rp)
+    except Exception:
+        pass
+    for mp in EXTRA_TRASH_MOUNTS:
+        if mp:
+            mounts.append(mp)
+    env_mounts = os.environ.get("ARBOR_TRASH_MOUNTS", "")
+    if env_mounts:
+        for mp in env_mounts.split(os.pathsep):
+            if mp:
+                mounts.append(mp)
+    uid = os.getuid()
+    for mp in mounts:
+        for cand in (
+            os.path.join(mp, f".Trash-{uid}", "files"),
+            os.path.join(mp, ".Trash", str(uid), "files"),
+        ):
+            if not os.path.isdir(cand):
+                continue
+            real = _real_or_abs(cand)
+            if real not in seen:
+                seen.add(real)
+                out.append(cand)
+    return out
+
+
+def is_trash_dir(path):
+    """Verilen yol ev çöpü ya da algılanan disk çöplerinden birinin `files` dizini mi?"""
+    if not path:
+        return False
+    ap = os.path.abspath(path)
+    if ap == os.path.abspath(TRASH_FILES):
+        return True
+    rp = _real_or_abs(ap)
+    for d in all_trash_files_dirs():
+        if ap == os.path.abspath(d) or rp == _real_or_abs(d):
+            return True
+    return False
 
 
 def is_sensitive(path):

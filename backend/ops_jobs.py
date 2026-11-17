@@ -177,15 +177,15 @@ class _JobQueue:
             return {}
         first_src = job.sources[0] if job.sources else (job.pairs[0][0] if job.pairs else "")
         src_dir = os.path.dirname(first_src.rstrip("/")) if first_src else ""
-        src_icon = (self.info(src_dir).get("icon") or special_icon(src_dir)) if src_dir else ""
+        src_icon = special_icon(src_dir) if src_dir else ""
         if job.kind == "delete":
             dst_dir, dst_icon = "", ""
         elif job.kind == "movepairs":
             dst_dir = os.path.dirname(job.pairs[0][1].rstrip("/")) if job.pairs else ""
-            dst_icon = (self.info(dst_dir).get("icon") or special_icon(dst_dir)) if dst_dir else ""
+            dst_icon = special_icon(dst_dir) if dst_dir else ""
         else:
             dst_dir = job.dest or src_dir
-            dst_icon = (self.info(dst_dir).get("icon") or special_icon(dst_dir)) if dst_dir else ""
+            dst_icon = special_icon(dst_dir) if dst_dir else ""
         files = int(self._stats.get("files", 0))
         files_done = int(self._stats.get("filesDone", 0))
         bytes_total = int(self._stats.get("bytes", 0))

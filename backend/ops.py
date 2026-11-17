@@ -13,12 +13,15 @@ bölünmeden öncekiyle aynıdır."""
 import os
 import re
 import shutil
+import stat
 import threading
+import weakref
 
 from PySide6.QtCore import (QFile, QMimeData, QMimeDatabase, QObject, QProcess, QStorageInfo,
                             QUrl, Property, Signal, Slot)
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 
+from . import util
 from .util import (HOME, LINK_ICON, is_sensitive, open_regular, TRASH_FILES, display_name, fmt_size,
                    remote_root, special_icon, unique_path)
 from .i18n import tr, tr_dyn, trn
@@ -26,7 +29,7 @@ from . import undolog
 from .undohist import UndoHistory
 from .ops_archive import (ARCHIVE_CACHE, ARCHIVE_RE, _bsdtar_total, archive_cache_target, compress_target,
                           is_archive, prune_archive_cache)
-from .ops_file import (Cancelled, _inside, _is_dir, _same_device, batch_names, link_name, make_links,
+from .ops_file import (Cancelled, _inside, _is_dir, _same_device, apply_chmod, batch_names, link_name, make_links,
                        rename_in_two_phases, restore_trashed, trash_contents, trash_paths, trashinfo_original)
 from .ops_jobs import _Job, _JobQueue, _plural_items, _RemoteJob, _SizeJob
 from .ops_paths import PROGRAM_MIMES, SCRIPT_MIMES, complete_path, crumbs, file_info, program_kind, subdirs
@@ -73,6 +76,7 @@ class FileOps(_JobQueue, QObject):
         self._size_jobs = {}
         self._pending = {}
         self._pending_id = 0
+        self._pending_paste = None
         self._mdb = QMimeDatabase()
         QGuiApplication.clipboard().dataChanged.connect(self.clipboardChanged)
 
@@ -227,7 +231,7 @@ class FileOps(_JobQueue, QObject):
         için gösterilecek hata; sorun yoksa boş."""
         for p in paths:
             parent = os.path.dirname(p.rstrip("/"))
-            if _inside(parent, TRASH_FILES):
+            if _inside(parent, TRASH_FILES) or util.is_trash_dir(parent):
                 return tr("Çöpteki öğelere bağlantı oluşturulamaz.") if link else \
                     tr("Çöpteki öğeler çoğaltılamaz; önce geri yükleyin.")
             if link and self._is_remote_dest(parent):
@@ -294,7 +298,7 @@ class FileOps(_JobQueue, QObject):
 
     @Slot(str, result=bool)
     def isTrash(self, path):
-        return os.path.abspath(path) == TRASH_FILES
+        return util.is_trash_dir(path)
 
     @Slot("QVariantList")
     def restoreFromTrash(self, paths):
@@ -442,10 +446,84 @@ class FileOps(_JobQueue, QObject):
 
     @Slot(result=int)
     def trashCount(self):
-        try:
-            return len(os.listdir(TRASH_FILES))
-        except OSError:
-            return 0
+        total = 0
+        for d in util.all_trash_files_dirs():
+            try:
+                total += len(os.listdir(d))
+            except OSError:
+                pass
+        return total
+
+    def _finish_chmod(self, undo_pairs, top_paths, errors):
+        if undo_pairs:
+            saved = list(undo_pairs)
+            tops = list(top_paths)
+            self_ref = weakref.ref(self)
+
+            def undo_fn():
+                restored, undo_errors = [], []
+                for p, old in reversed(saved):
+                    if os.path.islink(p) or not os.path.lexists(p):
+                        continue
+                    try:
+                        os.chmod(p, old)
+                        restored.append(p)
+                    except OSError as ex:
+                        undo_errors.append(f"{os.path.basename(p.rstrip('/')) or p}: {ex.strerror or ex}")
+                ops = self_ref()
+                if ops is not None:
+                    ops.itemsChanged.emit(list(reversed(restored)))
+                    for p in tops:
+                        ops.infoChanged.emit(p)
+                    if undo_errors:
+                        more = trn(" (+%n hata daha)", len(undo_errors) - 1) if len(undo_errors) > 1 else ""
+                        ops.failed.emit(undo_errors[0] + more)
+
+            self.push_callback_undo(undo_fn, tr("izin değişikliğini"), "chmod")
+            self.itemsChanged.emit(tops)
+            for p in tops:
+                self.infoChanged.emit(p)
+            self.notify.emit(tr("İzinler güncellendi"), True)
+        if errors:
+            more = trn(" (+%n hata daha)", len(errors) - 1) if len(errors) > 1 else ""
+            self.failed.emit(errors[0] + more)
+        return bool(undo_pairs) and not errors
+
+    @Slot("QVariantList", int, bool, result=bool)
+    def setPermissions(self, paths, mode, recursive=False):
+        norm = list(dict.fromkeys(os.path.abspath(p) for p in (paths or []) if isinstance(p, str) and p))
+        if not norm:
+            return False
+        changed, errors = apply_chmod(norm, int(mode), bool(recursive))
+        return self._finish_chmod([(p, old) for p, old, _new in changed], norm, errors)
+
+    @Slot("QVariantList", result=bool)
+    def toggleExecutable(self, paths):
+        files = []
+        for p in dict.fromkeys(os.path.abspath(x) for x in (paths or []) if isinstance(x, str) and x):
+            if os.path.isfile(p) and not os.path.islink(p):
+                files.append(p)
+        if not files:
+            return False
+        modes, errors = [], []
+        for p in files:
+            try:
+                modes.append((p, stat.S_IMODE(os.lstat(p).st_mode)))
+            except OSError as ex:
+                errors.append(f"{os.path.basename(p.rstrip('/')) or p}: {ex.strerror or ex}")
+        if not modes:
+            return self._finish_chmod([], [], errors)
+        all_exec = all(m & 0o111 for _p, m in modes)
+        changed = []
+        for p, old_mode in modes:
+            new_mode = (old_mode & ~0o111) if all_exec else (old_mode | ((old_mode & 0o444) >> 2 or 0o100))
+            if new_mode != old_mode:
+                try:
+                    os.chmod(p, new_mode)
+                    changed.append((p, old_mode))
+                except OSError as ex:
+                    errors.append(f"{os.path.basename(p.rstrip('/')) or p}: {ex.strerror or ex}")
+        return self._finish_chmod(changed, [p for p, _ in changed], errors)
 
     @Slot(str, str, result=str)
     def rename(self, path, new_name):
@@ -538,8 +616,10 @@ class FileOps(_JobQueue, QObject):
         # bir web sayfası panoya file:///home/siz/.ssh gibi yollar koyabilir: Ctrl+V bunları paylaşılan ya da
         # eşitlenen bir klasöre kopyalayıp sızdırmasın
         if foreign and (cut or self._is_remote_dest(dest) or any(is_sensitive(p) for p in paths)):
+            self._pending_paste = (dest, list(paths), bool(cut))
             self.pasteConfirm.emit(dest, paths, cut)
             return
+        self._pending_paste = None
         self._paste(dest, paths, cut)
 
     def _is_remote_dest(self, dest):
@@ -548,7 +628,11 @@ class FileOps(_JobQueue, QObject):
 
     @Slot(str)
     def pasteConfirmed(self, dest):
-        paths, cut = self._clip()
+        pending = self._pending_paste
+        if not pending or pending[0] != dest:
+            return
+        self._pending_paste = None
+        _, paths, cut = pending
         if paths:
             self._paste(dest, paths, cut)
 
@@ -574,7 +658,7 @@ class FileOps(_JobQueue, QObject):
         paths = [p for p in paths if os.path.abspath(p) != os.path.abspath(dest)]
         if not paths:
             return
-        if os.path.abspath(dest) == TRASH_FILES:
+        if util.is_trash_dir(dest) or os.path.abspath(dest) == os.path.abspath(TRASH_FILES):
             self.trash(paths)
             return
         self._drop_with(paths, dest, QGuiApplication.queryKeyboardModifiers())

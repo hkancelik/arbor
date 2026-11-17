@@ -15,7 +15,7 @@ from urllib.parse import unquote
 
 from PySide6.QtCore import QObject, QTimer
 
-from . import undolog
+from . import ops_file, undolog
 from .i18n import tr, tr_dyn, tr_noop, trn
 from .undolog import PERSIST_TYPES, check, safe_path, stamp
 from .util import fmt_time
@@ -29,6 +29,7 @@ KINDS = {
     "link": tr_noop("Bağlantı oluşturma"), "convert": tr_noop("Dönüştürme"),
     "newfolder": tr_noop("Yeni klasör"), "newfile": tr_noop("Yeni dosya"),
     "exif": tr_noop("Fotoğraf bilgisi"), "wallpaper": tr_noop("Duvar kâğıdı"),
+    "chmod": tr_noop("İzin değişikliği"),
 }
 REASONS = {
     "missing": tr_noop("artık yok"),
@@ -311,13 +312,10 @@ class UndoHistory(QObject):
                     skip(orig, "occupied")
                 else:
                     final.append((cur, orig))
-            temps = []
-            for i, (cur, orig) in enumerate(final):
-                tmp = os.path.join(os.path.dirname(cur), f".arbor-ad-geri-{i}")
-                os.rename(cur, tmp)
-                temps.append((tmp, orig))
-            for tmp, orig in temps:
-                os.rename(tmp, orig)
+            if final:
+                err = ops_file.rename_in_two_phases(final)
+                if err:
+                    raise OSError(err)
             return skipped, len(final), tr("Adlar geri alındı"), False
         if t == "exif":
             from . import photoexif

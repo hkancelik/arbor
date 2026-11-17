@@ -16,6 +16,7 @@ from .apps import desktop_entry, is_trusted_desktop
 from .gitinfo import git_info
 from . import searchquery
 from .tags import read_tags
+from . import util
 from .util import (AYLAR_UZUN, bus, SPECIAL_DIRS, display_label, fmt_size, fmt_time, fold, fold_regex, natural_key,
                    open_regular, special_icon)
 from .i18n import tr, tr_dyn
@@ -205,6 +206,25 @@ class _Loader(QThread):
         mdb = QMimeDatabase()
         items, err = [], ""
         t0, sent = time.monotonic(), not self.allow_partial
+        if os.path.abspath(self.path) == os.path.abspath(util.TRASH_FILES):
+            n = 0
+            for d in util.all_trash_files_dirs():
+                if not os.path.isdir(d):
+                    continue
+                try:
+                    with os.scandir(d) as it:
+                        for de in it:
+                            n += 1
+                            e = build_entry(de.path, de.name, mdb, de, lazy=self.lazy)
+                            if e:
+                                items.append(e)
+                            if not sent and n % self.PARTIAL_EVERY == 0 and time.monotonic() - t0 > self.PARTIAL_AFTER:
+                                sent = True
+                                self.partial.emit(self.gen, list(items))
+                except OSError:
+                    continue
+            self.loaded.emit(self.gen, items, err)
+            return
         try:
             with os.scandir(self.path) as it:
                 for n, de in enumerate(it, 1):
@@ -428,6 +448,8 @@ class FolderModel(QAbstractListModel):
         self._hidden = False
         self._sort = "name"
         self._asc = True
+        self._folders_first = True
+        self._hidden_last = False
         self._smart = False
         self._loading = False
         self._error = ""
@@ -521,8 +543,9 @@ class FolderModel(QAbstractListModel):
         if p == self._path and not self._searching:
             return
         self._stop_search(emit=False)
-        if self._path and self._path in self._watcher.directories():
-            self._watcher.removePath(self._path)
+        watched = self._watcher.directories()
+        if watched:
+            self._watcher.removePaths(watched)
         self._path = p
         self._sel.clear()
         self._anchor = -1
@@ -532,7 +555,11 @@ class FolderModel(QAbstractListModel):
         self.pathChanged.emit()
         self.selectionChanged.emit()
         self._load(reset=True)
-        if p and os.path.isdir(p):
+        if p and os.path.abspath(p) == os.path.abspath(util.TRASH_FILES):
+            for d in util.all_trash_files_dirs():
+                if os.path.isdir(d):
+                    self._watcher.addPath(d)
+        elif p and os.path.isdir(p):
             self._watcher.addPath(p)
 
     path = Property(str, _get_path, _set_path, notify=pathChanged)
@@ -578,6 +605,28 @@ class FolderModel(QAbstractListModel):
             self._rebuild()
 
     sortAscending = Property(bool, _get_asc, _set_asc, notify=optionsChanged)
+
+    def _get_folders_first(self): return self._folders_first
+
+    def _set_folders_first(self, v):
+        v = bool(v)
+        if v != self._folders_first:
+            self._folders_first = v
+            self.optionsChanged.emit()
+            self._rebuild()
+
+    foldersFirst = Property(bool, _get_folders_first, _set_folders_first, notify=optionsChanged)
+
+    def _get_hidden_last(self): return self._hidden_last
+
+    def _set_hidden_last(self, v):
+        v = bool(v)
+        if v != self._hidden_last:
+            self._hidden_last = v
+            self.optionsChanged.emit()
+            self._rebuild()
+
+    hiddenLast = Property(bool, _get_hidden_last, _set_hidden_last, notify=optionsChanged)
 
     # Akıllı görünüm: İndirilenler gibi "en yeni olan lazım" klasörlerinde yeniden eskiye, klasörler
     # dosyalarla karışık sıralanır ve satırlar zaman başlıklarıyla gruplanır.
@@ -886,9 +935,14 @@ class FolderModel(QAbstractListModel):
             key = lambda e: (e.kind.casefold(), natural_key(e.name))
         else:
             key = lambda e: natural_key(e.name)
-        dirs = sorted((e for e in rows if e.is_dir), key=key, reverse=not self._asc)
-        files = sorted((e for e in rows if not e.is_dir), key=key, reverse=not self._asc)
-        return dirs + files
+        groups = ([e for e in rows if e.is_dir], [e for e in rows if not e.is_dir]) if self._folders_first else (rows,)
+        if self._hidden_last:
+            groups = [sub for g in groups for sub in ([e for e in g if not e.hidden], [e for e in g if e.hidden]) if sub]
+        out = []
+        for g in groups:
+            if g:
+                out.extend(sorted(g, key=key, reverse=not self._asc))
+        return out
 
     def _rebuild(self, incremental=False):
         new = self._sorted(self._visible())

@@ -13,7 +13,7 @@ Item {
 
     readonly property int gap: 6
     readonly property int margin: 16
-    readonly property int cellSize: Math.max(72, host.iconSize * 2 + 24)
+    readonly property int cellSize: Math.max(72, host.effectiveIconSize * 2 + 24)
     readonly property int cols: Math.max(1, Math.floor((width - 2 * margin + gap) / (cellSize + gap)))
     readonly property int rowH: cellSize + gap
     property var layout: []

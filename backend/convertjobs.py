@@ -99,9 +99,9 @@ class Converter(QObject):
         if not j:
             return {}
         src_dir = os.path.dirname(j.paths[0].rstrip("/")) if j.paths else ""
-        src_icon = (self._ops.info(src_dir).get("icon") or special_icon(src_dir)) if src_dir else ""
+        src_icon = special_icon(src_dir) if src_dir else ""
         dst_dir = j.dest or src_dir
-        dst_icon = (self._ops.info(dst_dir).get("icon") or special_icon(dst_dir)) if dst_dir else ""
+        dst_icon = special_icon(dst_dir) if dst_dir else ""
         icons = list(self._icons)
         if not icons and j.paths:
             idx = max(0, min(j.index, len(j.paths) - 1))

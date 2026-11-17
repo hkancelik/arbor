@@ -26,6 +26,31 @@ FocusScope {
     property bool showHidden: false
     property string sortKey: "name"
     property bool sortAscending: true
+    property bool foldersFirst: true
+    property bool hiddenLast: false
+    property var folderOverrides: ({})
+
+    function refreshFolderOverrides() {
+        folderOverrides = Config.perFolderView && fm.path ? Places.folderProps(fm.path) : ({})
+    }
+    Connections {
+        target: Places
+        function onFolderPropsChanged(p) { if (!p || p === fm.path) fv.refreshFolderOverrides() }
+    }
+    Connections {
+        target: Config
+        function onChanged() { fv.refreshFolderOverrides() }
+    }
+
+    readonly property string rawViewMode: modeOverride !== "" ? modeOverride : (folderOverrides.viewMode !== undefined ? folderOverrides.viewMode : viewMode)
+    // arama sonuçları (alt klasörlerden gelir) sütun ve medya görünümünde anlamsız: listede gösterilir
+    readonly property string effectiveViewMode: fm.searching && (fm.searchKind === "content" || rawViewMode === "columns" || rawViewMode === "media") ? "list" : rawViewMode
+    readonly property string effectiveSortKey: folderOverrides.sortKey !== undefined ? folderOverrides.sortKey : sortKey
+    readonly property bool effectiveSortAscending: folderOverrides.sortAscending !== undefined ? folderOverrides.sortAscending : sortAscending
+    readonly property bool effectiveShowHidden: folderOverrides.showHidden !== undefined ? folderOverrides.showHidden : showHidden
+    readonly property bool effectiveFoldersFirst: folderOverrides.foldersFirst !== undefined ? folderOverrides.foldersFirst : foldersFirst
+    readonly property bool effectiveHiddenLast: folderOverrides.hiddenLast !== undefined ? folderOverrides.hiddenLast : hiddenLast
+    readonly property int effectiveIconSize: folderOverrides.iconSize !== undefined ? folderOverrides.iconSize : iconSize
 
     property var backStack: []
     property var fwdStack: []
@@ -56,8 +81,8 @@ FocusScope {
     // Akıllı görünüm (İndirilenler): zaman gruplu liste ve "az önce" kartı
     property bool smartOff: Places.smartOff(fm.path)
     readonly property bool smart: fm.smartCapable && !smartOff && !fm.searching && !Picker.active
-                                  && (viewMode === "grid" || viewMode === "list")
-    readonly property string shownMode: smart ? "list" : viewMode
+                                  && (effectiveViewMode === "grid" || effectiveViewMode === "list")
+    readonly property string shownMode: smart ? "list" : effectiveViewMode
     property var latest: ({})
     Connections { target: Places; function onSmartChanged() { fv.smartOff = Places.smartOff(fm.path) } }
     Connections { target: fm; function onPathChanged() { fv.smartOff = Places.smartOff(fm.path) } }
@@ -81,9 +106,11 @@ FocusScope {
 
     FolderModel {
         id: fm
-        showHidden: fv.showHidden
-        sortKey: fv.sortKey
-        sortAscending: fv.sortAscending
+        showHidden: fv.effectiveShowHidden
+        sortKey: fv.effectiveSortKey
+        sortAscending: fv.effectiveSortAscending
+        foldersFirst: fv.effectiveFoldersFirst
+        hiddenLast: fv.effectiveHiddenLast
         smart: fv.smart
         mediaMode: fv.shownMode === "media"
         nameFilters: Picker.active ? Picker.globs : []
@@ -102,6 +129,7 @@ FocusScope {
             }
         }
         onPathChanged: {
+            fv.refreshFolderOverrides()
             fv.beginTransition()
             fv.renamingRow = -1
             grid.currentIndex = -1
@@ -124,10 +152,12 @@ FocusScope {
         if (initialSelect) fm.focusName = initialSelect
         if (FileOps.isRemoteUrl(initialPath)) {
             fm.path = FileOps.homePath()
+            refreshFolderOverrides()
             go(initialPath)
             return
         }
         fm.path = initialPath
+        refreshFolderOverrides()
         Places.visit(fm.path)
     }
 
@@ -670,10 +700,10 @@ FocusScope {
             bottomMargin: 16
             leftMargin: 14
             rightMargin: 14
-            readonly property int minCell: fv.iconSize + 52
+            readonly property int minCell: fv.effectiveIconSize + 52
             readonly property int cols: Math.max(1, Math.floor((width - leftMargin - rightMargin) / minCell))
             cellWidth: Math.floor((width - leftMargin - rightMargin) / cols)
-            cellHeight: fv.iconSize + 58
+            cellHeight: fv.effectiveIconSize + 58
             currentIndex: -1
             cacheBuffer: 400
             highlightFollowsCurrentItem: false
@@ -974,7 +1004,7 @@ FocusScope {
         property string label
         property string key
         property bool alignRight: false
-        readonly property bool active: fv.sortKey === key
+        readonly property bool active: fv.effectiveSortKey === key
         implicitHeight: 32
         Layout.fillHeight: true
         Row {
@@ -991,7 +1021,7 @@ FocusScope {
             Text {
                 textFormat: Text.PlainText
                 visible: hc.active
-                text: fv.sortAscending ? "↑" : "↓"
+                text: fv.effectiveSortAscending ? "↑" : "↓"
                 font.pixelSize: Theme.fsSmall
                 color: Theme.accent
             }

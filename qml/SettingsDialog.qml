@@ -589,7 +589,10 @@ Popup {
                         }
                     }
                     PCheckBox { text: qsTr("Gizli dosyaları göster"); checked: dlg.ui.showHidden; onToggled: dlg.ui.showHidden = checked }
+                    PCheckBox { text: qsTr("Önce klasörler"); checked: dlg.ui.foldersFirst; onToggled: dlg.ui.foldersFirst = checked }
+                    PCheckBox { text: qsTr("Gizli dosyalar sonda"); checked: dlg.ui.hiddenLast; onToggled: dlg.ui.hiddenLast = checked }
                     PCheckBox { text: qsTr("Ayrıntı panelini göster"); checked: dlg.ui.previewVisible; onToggled: dlg.ui.previewVisible = checked }
+                    PCheckBox { text: qsTr("Her klasörün görünüm ayarlarını ayrı hatırla"); checked: Config.perFolderView; onToggled: Config.setPerFolderView(checked) }
                 }
 
                 // Onaylar
@@ -643,7 +646,8 @@ Popup {
     function resetAll() {
         Config.reset()
         ui.viewMode = "grid"; ui.iconSize = 64; ui.showHidden = false; ui.previewVisible = true
-        ui.sortKey = "name"; ui.sortAscending = true; ui.panelVisible = false
+        ui.sortKey = "name"; ui.sortAscending = true; ui.foldersFirst = true; ui.hiddenLast = false; ui.panelVisible = false
+        Places.clearFolderProps("")
         pathField.text = ""
     }
 }

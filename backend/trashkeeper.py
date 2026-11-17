@@ -1,7 +1,8 @@
 """Çöpün kendiliğinden temizlenmesi: yaşı ya da boyutu ayarlanan sınırı aşan öğeleri siler ya da uyarır.
 
-Yalnızca ev diskindeki çöp (`~/.local/share/Trash`) ele alınır. Öğenin yaşı `.trashinfo` içindeki
-`DeletionDate` değerinden gelir; o yoksa ya da bozuksa kayıt dosyasının değişiklik tarihine düşülür.
+Ev diskindeki çöp (`~/.local/share/Trash`) ile bağlı disklerdeki çöpler (`.Trash-<uid>`, `.Trash/<uid>`)
+ele alınır. Öğenin yaşı `.trashinfo` içindeki `DeletionDate` değerinden gelir; o yoksa ya da bozuksa kayıt
+dosyasının değişiklik tarihine düşülür.
 """
 import os
 import shutil
@@ -10,15 +11,19 @@ import time
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from .util import TRASH_FILES, fmt_size
+from . import util
+from .util import TRASH_FILES, all_trash_files_dirs, fmt_size
 from .i18n import tr
 
 DAY = 86400
 CHECK_EVERY_MS = 6 * 3600 * 1000     # uzun süre açık kalan oturumda da temizlik aksamasın
+_ORIG_TRASH_FILES = TRASH_FILES
+_ORIG_ALL_TRASH = all_trash_files_dirs
 
 
 def _deletion_time(files_dir, name):
-    info = os.path.join(os.path.dirname(files_dir), "info", name + ".trashinfo")
+    base = os.path.dirname(os.path.normpath(files_dir))
+    info = os.path.join(base, "info", name + ".trashinfo")
     try:
         with open(info, encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -73,24 +78,53 @@ def _purge(files_dir, name):
         pass
     except OSError:
         return False
+    base = os.path.dirname(os.path.normpath(files_dir))
     try:
-        os.unlink(os.path.join(os.path.dirname(files_dir), "info", name + ".trashinfo"))
+        os.unlink(os.path.join(base, "info", name + ".trashinfo"))
     except OSError:
         pass
     return True
 
 
+def _target_dirs(files_dir):
+    if files_dir is not None:
+        return [files_dir] if os.path.isdir(files_dir) else []
+    fn = all_trash_files_dirs if all_trash_files_dirs is not _ORIG_ALL_TRASH else util.all_trash_files_dirs
+    dirs = list(fn())
+    if TRASH_FILES != _ORIG_TRASH_FILES and util.TRASH_FILES == _ORIG_TRASH_FILES:
+        if dirs and dirs[0] == _ORIG_TRASH_FILES:
+            dirs[0] = TRASH_FILES
+        else:
+            dirs.insert(0, TRASH_FILES)
+    out = []
+    seen = set()
+    for d in dirs:
+        if not os.path.isdir(d):
+            continue
+        try:
+            real = os.path.realpath(d)
+        except OSError:
+            real = os.path.abspath(d)
+        if real not in seen:
+            seen.add(real)
+            out.append(d)
+    return out
+
+
 def sweep(max_days, max_bytes, overflow, files_dir=None, now=None):
     """Sınırları uygular. 0 = o sınır kapalı. overflow: "warn" ya da "delete".
     Dönüş: {"removed": silinen öğe, "freed": açılan bayt, "size": kalan bayt, "over": uyarı için aşım (bayt)}."""
-    files_dir = files_dir or TRASH_FILES
     now = time.time() if now is None else now
-    items = entries(files_dir)
+    items = []
+    for fdir in _target_dirs(files_dir):
+        for ts, name, sz in entries(fdir):
+            items.append((ts, name, sz, fdir))
+    items.sort(key=lambda it: (it[0], it[1], it[3]))
     removed = freed = 0
 
     def drop(item):
         nonlocal removed, freed
-        if _purge(files_dir, item[1]):
+        if _purge(item[3], item[1]):
             removed += 1
             freed += item[2]
             return True

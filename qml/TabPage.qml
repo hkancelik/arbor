@@ -17,6 +17,8 @@ Item {
     property bool showHidden
     property string sortKey
     property bool sortAscending
+    property bool foldersFirst: true
+    property bool hiddenLast: false
 
     readonly property var view: split && active === 1 && rightLoader.item ? rightLoader.item : left
     readonly property var other: split ? (view === left ? rightLoader.item : left) : null
@@ -56,13 +58,13 @@ Item {
     component Pane: FolderView {
         id: pane
         property int paneIndex
-        readonly property string wantedMode: modeOverride !== "" ? modeOverride : page.viewMode
-        // arama sonuçları (alt klasörlerden gelir) sütun ve medya görünümünde anlamsız: listede gösterilir
-        viewMode: model.searching && (model.searchKind === "content" || wantedMode === "columns" || wantedMode === "media") ? "list" : wantedMode
+        viewMode: page.viewMode
         iconSize: page.iconSize
         showHidden: page.showHidden
         sortKey: page.sortKey
         sortAscending: page.sortAscending
+        foldersFirst: page.foldersFirst
+        hiddenLast: page.hiddenLast
         onActiveFocusChanged: if (activeFocus) page.active = paneIndex
         onOpenInNewTab: (p) => page.openInNewTab(p)
         onContextMenu: (onItem, x, y) => page.contextMenu(onItem, x, y)

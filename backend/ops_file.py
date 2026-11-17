@@ -12,8 +12,9 @@ import time
 
 from PySide6.QtCore import QFile, QUrl
 
+from . import util
 from .i18n import tr, trn
-from .util import TRASH_FILES, open_regular, unique_path
+from .util import open_regular, unique_path
 
 
 class Cancelled(Exception):
@@ -303,6 +304,62 @@ def make_links(pairs):
 
 
 # ---- çöp ----
+def apply_chmod(paths, mode, recursive=False):
+    """Seçili yolların izin bitlerini (0o777 maskesi) değiştirir; sembolik bağları asla izlemez."""
+    mode = int(mode) & 0o777
+    changed, errors = [], []
+    seen, walked = set(), set()
+
+    def touch(target):
+        key = os.path.abspath(target)
+        if key in seen:
+            return
+        seen.add(key)
+        if os.path.islink(key):
+            return
+        try:
+            old_mode = stat.S_IMODE(os.lstat(key).st_mode)
+            new_mode = (old_mode & 0o7000) | mode
+            if new_mode != old_mode:
+                os.chmod(key, new_mode)
+                changed.append((key, old_mode, new_mode))
+        except OSError as ex:
+            errors.append(f"{os.path.basename(key.rstrip('/')) or key}: {ex.strerror or ex}")
+
+    def walk_err(ex):
+        name = ex.filename or ""
+        errors.append(f"{os.path.basename(name.rstrip('/')) or name}: {ex.strerror or ex}")
+
+    for raw in paths:
+        p = os.path.abspath(raw)
+        if os.path.islink(p):
+            continue
+        if recursive and os.path.isdir(p):
+            if p in walked:
+                continue
+            walked.add(p)
+            try:
+                cur_mode = stat.S_IMODE(os.lstat(p).st_mode)
+            except OSError as ex:
+                errors.append(f"{os.path.basename(p.rstrip('/')) or p}: {ex.strerror or ex}")
+                continue
+            restricting = (mode & 0o500) < (cur_mode & 0o500)
+            if not restricting:
+                touch(p)
+            for root, dirs, files in os.walk(p, topdown=not restricting, followlinks=False, onerror=walk_err):
+                if not restricting:
+                    dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(root, d))]
+                    for d in dirs:
+                        touch(os.path.join(root, d))
+                for f in files:
+                    touch(os.path.join(root, f))
+                if restricting:
+                    touch(root)
+        else:
+            touch(p)
+    return changed, errors
+
+
 def trash_paths(paths):
     """Öğeleri çöpe taşır: ([(özgün yol, çöpteki yol)], taşınamayanların adları)."""
     done, errors = [], []
@@ -316,6 +373,7 @@ def trash_paths(paths):
 
 
 def restore_trashed(trashed, orig):
+    trashed = trashed.rstrip("/")
     target = orig if not os.path.lexists(orig) else unique_path(
         os.path.dirname(orig), os.path.basename(orig))
     os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -333,25 +391,60 @@ def restore_trashed(trashed, orig):
 
 
 def trashinfo_original(trashed):
-    """Çöpteki öğenin .trashinfo kaydındaki özgün yol; kayıtta yol yoksa None, kayıt okunamazsa OSError."""
-    info = os.path.join(os.path.dirname(os.path.dirname(trashed)), "info",
-                        os.path.basename(trashed) + ".trashinfo")
-    with open(info, encoding="utf-8") as fh:
-        return next((QUrl.fromPercentEncoding(l[5:].strip().encode())
-                     for l in fh if l.startswith("Path=")), None)
+    """Çöpteki öğenin .trashinfo kaydındaki özgün yol; kayıtta/düzende yol yoksa None, okunamazsa OSError."""
+    trashed = trashed.rstrip("/")
+    files = os.path.dirname(trashed)
+    base = os.path.dirname(files)
+    if os.path.basename(files) != "files":
+        return None
+    name = os.path.basename(base)
+    if name == "Trash":
+        topdir = None
+    elif name.startswith(".Trash-"):
+        topdir = os.path.dirname(base)
+    elif os.path.basename(os.path.dirname(base)) == ".Trash":
+        topdir = os.path.dirname(os.path.dirname(base))
+    else:
+        return None
+    info = os.path.join(base, "info", os.path.basename(trashed) + ".trashinfo")
+    if os.path.islink(info):
+        return None
+    with open_regular(info, "r", encoding="utf-8", errors="replace") as fh:
+        raw = next((QUrl.fromPercentEncoding(l[5:].strip().encode())
+                    for l in fh if l.startswith("Path=")), None)
+    if not raw:
+        return None
+    if not os.path.isabs(raw):
+        if topdir is None:
+            return None
+        norm = os.path.normpath(os.path.join(topdir, raw))
+        top_norm = os.path.normpath(topdir)
+        if norm != top_norm and not norm.startswith(top_norm.rstrip("/") + "/"):
+            return None
+        return norm
+    return os.path.normpath(raw)
 
 
 def trash_contents():
     """Çöpü boşaltırken silinecek her şey: dosyalar, kayıtları, yarım silinenler ve klasör boyutu önbelleği."""
-    base = os.path.dirname(TRASH_FILES)
     targets = []
-    for sub in ("files", "info", "expunged"):
-        d = os.path.join(base, sub)
-        if os.path.isdir(d):
-            targets += [os.path.join(d, n) for n in os.listdir(d)]
-    dirsizes = os.path.join(base, "directorysizes")
-    if os.path.exists(dirsizes):
-        targets.append(dirsizes)
+    seen = set()
+    for files_dir in util.all_trash_files_dirs():
+        base = os.path.dirname(files_dir.rstrip("/"))
+        key = os.path.abspath(base)
+        if key in seen:
+            continue
+        seen.add(key)
+        for sub in ("files", "info", "expunged"):
+            d = os.path.join(base, sub)
+            if os.path.isdir(d):
+                try:
+                    targets += [os.path.join(d, n) for n in os.listdir(d)]
+                except OSError:
+                    pass
+        dirsizes = os.path.join(base, "directorysizes")
+        if os.path.exists(dirsizes):
+            targets.append(dirsizes)
     return targets
 
 

@@ -1,18 +1,489 @@
 """Kenar çubuğu verisi: standart klasörler, sabitlenenler, sürücüler, son gidilen klasörler."""
+import configparser
+import glob
 import json
 import os
+import re
 import subprocess
 import threading
+from urllib.parse import unquote
 
 from PySide6.QtCore import QObject, QProcess, QSettings, QStorageInfo, QTimer, Property, Signal, Slot
 
 from .foldericons import migrate_name
-from .util import HOME, SPECIAL_DIRS, TRASH_FILES, display_name, fmt_size, special_icon
+from .util import HOME, SPECIAL_DIRS, TRASH_FILES, display_name, fmt_size, open_regular, special_icon
 from .i18n import tr
 
 SKIP_FS = {"tmpfs", "devtmpfs", "squashfs", "overlay", "efivarfs", "proc", "sysfs", "cgroup2",
            "fuse.portal", "fuse.gvfsd-fuse", "ramfs", "autofs"}
 SKIP_ROOTS = ("/boot", "/efi", "/var", "/snap", "/srv", "/root", "/tmp", "/opt", "/usr")
+
+SYSFS_USB_DIR = "/sys/bus/usb/devices"
+_DEFAULT_RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+RUNTIME_USER_DIR = _DEFAULT_RUNTIME_DIR
+
+_MTP_ICON = "smartphone|phone|drive-removable-media-usb"
+_IOS_ICON = "phone-apple-iphone|smartphone|phone|drive-removable-media-usb"
+_VIEW_MODES = frozenset({"grid", "list", "columns", "media"})
+_SORT_KEYS = frozenset({"name", "modified", "size", "type"})
+_BOOL_FOLDER_KEYS = frozenset({"sortAscending", "showHidden", "foldersFirst", "hiddenLast"})
+_DOLPHIN_VIEW_MODES = {"0": "grid", "1": "list", "2": "columns"}
+_DOLPHIN_SORT_ROLES = {
+    "name": "name",
+    "modificationtime": "modified",
+    "size": "size",
+    "type": "type",
+}
+
+
+def _runtime_user_dir():
+    if RUNTIME_USER_DIR != _DEFAULT_RUNTIME_DIR:
+        return RUNTIME_USER_DIR
+    return os.environ.get("XDG_RUNTIME_DIR") or RUNTIME_USER_DIR
+
+
+def _read_sysfs(path):
+    try:
+        with open_regular(path, "r", encoding="utf-8") as fh:
+            return fh.read(512).strip()
+    except (OSError, UnicodeDecodeError, ValueError):
+        return ""
+
+
+def _is_mtp_interface(iface_dir):
+    if not os.path.isdir(iface_dir):
+        return False
+    if "mtp" in _read_sysfs(os.path.join(iface_dir, "interface")).casefold():
+        return True
+    cls = _read_sysfs(os.path.join(iface_dir, "bInterfaceClass")).lower()
+    sub = _read_sysfs(os.path.join(iface_dir, "bInterfaceSubClass")).lower()
+    proto = _read_sysfs(os.path.join(iface_dir, "bInterfaceProtocol")).lower()
+    return cls in ("06", "6") and sub in ("01", "1") and proto in ("01", "1")
+
+
+def _norm_token(s):
+    return re.sub(r"[^a-z0-9]+", "", s.casefold())
+
+
+def _scan_mounted_mtp(runtime_dir):
+    if not runtime_dir:
+        return []
+    out = []
+    seen_paths = set()
+    esc = glob.escape(runtime_dir)
+
+    def add_mount(path, ident):
+        if not os.path.isdir(path):
+            return
+        try:
+            real = os.path.realpath(path)
+        except OSError:
+            real = os.path.abspath(path)
+        if real in seen_paths:
+            return
+        seen_paths.add(real)
+        clean = unquote(ident)
+        name = clean if clean.startswith("[usb:") else (clean.replace("_", " ").strip() or clean)
+        out.append({
+            "name": name,
+            "path": path,
+            "device": "mtp://" + clean,
+            "mounted": True,
+            "icon": _MTP_ICON,
+            "removable": True,
+            "used": 0,
+            "freeText": tr("bağlı"),
+            "totalText": "",
+            "_ident": clean,
+        })
+
+    for p in sorted(glob.glob(os.path.join(esc, "kio-fuse-*", "mtp", "*"))):
+        add_mount(p, os.path.basename(p))
+    for p in sorted(glob.glob(os.path.join(esc, "gvfs", "mtp:*"))):
+        rest = os.path.basename(p)[4:]
+        ident = rest[5:] if rest.startswith("host=") else rest
+        if ident:
+            add_mount(p, ident)
+    return out
+
+
+def _scan_sysfs_mtp(sysfs_dir):
+    if not sysfs_dir or not os.path.isdir(sysfs_dir):
+        return []
+    try:
+        top_entries = sorted(os.listdir(sysfs_dir))
+    except OSError:
+        return []
+    out = []
+    for dev_name in top_entries:
+        if ":" in dev_name:
+            continue
+        dev_dir = os.path.join(sysfs_dir, dev_name)
+        if not os.path.isdir(dev_dir):
+            continue
+        cand_ifaces = []
+        try:
+            for sub in sorted(os.listdir(dev_dir)):
+                sp = os.path.join(dev_dir, sub)
+                if os.path.isdir(sp) and (
+                    ":" in sub
+                    or os.path.isfile(os.path.join(sp, "bInterfaceClass"))
+                    or os.path.isfile(os.path.join(sp, "interface"))
+                ):
+                    cand_ifaces.append(sp)
+        except OSError:
+            pass
+        if not any(_is_mtp_interface(d) for d in cand_ifaces):
+            sibling_ifaces = [os.path.join(sysfs_dir, s) for s in top_entries if s.startswith(dev_name + ":")]
+            if not any(_is_mtp_interface(d) for d in sibling_ifaces):
+                continue
+        manufacturer = _read_sysfs(os.path.join(dev_dir, "manufacturer"))
+        product = _read_sysfs(os.path.join(dev_dir, "product"))
+        busnum = _read_sysfs(os.path.join(dev_dir, "busnum"))
+        devnum = _read_sysfs(os.path.join(dev_dir, "devnum"))
+        serial = _read_sysfs(os.path.join(dev_dir, "serial"))
+        if manufacturer and product:
+            label = product if product.casefold().startswith(manufacturer.casefold()) else f"{manufacturer} {product}"
+        else:
+            label = product or manufacturer or f"MTP ({dev_name})"
+        if busnum.isdigit() and devnum.isdigit():
+            bus_i, dev_i = int(busnum), int(devnum)
+            dev_id = f"[usb:{bus_i:03d},{dev_i:03d}]"
+        else:
+            bus_i = dev_i = None
+            dev_id = serial or dev_name
+        out.append({
+            "name": label,
+            "device": f"mtp://{dev_id}",
+            "serial": serial,
+            "product": product,
+            "bus": bus_i,
+            "dev": dev_i,
+        })
+    return out
+
+
+def _mtp_matches_sysfs(mounted_entry, sysfs_dev):
+    ident = mounted_entry["_ident"]
+    if sysfs_dev["bus"] is not None and sysfs_dev["dev"] is not None:
+        pat = rf"usb[:_-]*0*{sysfs_dev['bus']}[:,_-]+0*{sysfs_dev['dev']}(?:\D|$)"
+        if re.search(pat, ident.casefold()):
+            return True
+    serial = sysfs_dev["serial"]
+    if serial:
+        if serial.casefold() in ident.casefold():
+            return True
+        ns = _norm_token(serial)
+        if len(ns) >= 3 and ns in _norm_token(ident):
+            return True
+    m_norm = _norm_token(ident)
+    if m_norm:
+        for cand in (sysfs_dev["name"], sysfs_dev["product"]):
+            c_norm = _norm_token(cand)
+            if c_norm and (c_norm == m_norm or (len(c_norm) >= 4 and (c_norm in m_norm or m_norm in c_norm))):
+                return True
+    return False
+
+
+def _mtp_devices(sysfs_dir=None, runtime_dir=None):
+    """Bağlı (kio-fuse/gvfs) ve henüz bağlanmamış (sysfs) MTP aygıtlarını döndürür."""
+    sdir = SYSFS_USB_DIR if sysfs_dir is None else sysfs_dir
+    rdir = _runtime_user_dir() if runtime_dir is None else runtime_dir
+    mounted = _scan_mounted_mtp(rdir)
+    sysfs = _scan_sysfs_mtp(sdir)
+    unmounted = []
+    for s in sysfs:
+        matched = False
+        for m in mounted:
+            if _mtp_matches_sysfs(m, s):
+                matched = True
+                if m["name"].startswith("[usb:"):
+                    m["name"] = s["name"]
+                break
+        if not matched:
+            unmounted.append({
+                "name": s["name"],
+                "path": "",
+                "device": s["device"],
+                "mounted": False,
+                "icon": _MTP_ICON,
+                "removable": True,
+                "used": 0,
+                "freeText": tr("bağlı değil"),
+                "totalText": "",
+            })
+    for m in mounted:
+        m.pop("_ident", None)
+    return mounted + unmounted
+
+
+_IOS_PRODUCT_RE = re.compile(r"^12[9a][0-9a-f]$")
+
+
+def _ios_udid(serial):
+    """sysfs seri numarasını libimobiledevice UDID biçimine çevirir (yeni aygıtlarda 8-16 tireli)."""
+    s = serial.strip()
+    if re.fullmatch(r"[0-9A-Fa-f]{24}", s):
+        return f"{s[:8]}-{s[8:]}"
+    return s
+
+
+def _scan_sysfs_ios(sysfs_dir):
+    if not sysfs_dir or not os.path.isdir(sysfs_dir):
+        return []
+    try:
+        entries = sorted(os.listdir(sysfs_dir))
+    except OSError:
+        return []
+    out = []
+    for dev_name in entries:
+        if ":" in dev_name:
+            continue
+        dev_dir = os.path.join(sysfs_dir, dev_name)
+        if _read_sysfs(os.path.join(dev_dir, "idVendor")).lower() != "05ac":
+            continue
+        if not _IOS_PRODUCT_RE.match(_read_sysfs(os.path.join(dev_dir, "idProduct")).lower()):
+            continue
+        serial = _read_sysfs(os.path.join(dev_dir, "serial"))
+        if not serial:
+            continue
+        product = _read_sysfs(os.path.join(dev_dir, "product")) or "iPhone"
+        udid = _ios_udid(serial)
+        out.append({"name": product, "device": f"afc://{udid}", "_key": _norm_token(udid)})
+    return out
+
+
+def _scan_mounted_afc(runtime_dir):
+    if not runtime_dir:
+        return []
+    esc = glob.escape(runtime_dir)
+    out, seen = [], set()
+    cands = [(p, os.path.basename(p)) for p in sorted(glob.glob(os.path.join(esc, "kio-fuse-*", "afc", "*")))]
+    for p in sorted(glob.glob(os.path.join(esc, "gvfs", "afc:host=*"))):
+        cands.append((p, os.path.basename(p)[len("afc:host="):].split(",")[0]))
+    for path, ident in cands:
+        ident = unquote(ident).split(":")[0]
+        if not ident or not os.path.isdir(path):
+            continue
+        real = os.path.realpath(path)
+        if real in seen:
+            continue
+        seen.add(real)
+        out.append({
+            "name": ident, "path": path, "device": f"afc://{ident}", "mounted": True,
+            "icon": _IOS_ICON, "removable": True, "used": 0,
+            "freeText": tr("bağlı"), "totalText": "", "_key": _norm_token(ident),
+        })
+    return out
+
+
+def _ios_devices(sysfs_dir=None, runtime_dir=None):
+    """USB ile bağlı iPhone/iPad aygıtları (AFC, kio-fuse/gvfs üzerinden)."""
+    sdir = SYSFS_USB_DIR if sysfs_dir is None else sysfs_dir
+    rdir = _runtime_user_dir() if runtime_dir is None else runtime_dir
+    mounted = _scan_mounted_afc(rdir)
+    out = []
+    for s in _scan_sysfs_ios(sdir):
+        m = next((m for m in mounted if m["_key"] == s["_key"]), None)
+        if m:
+            m["name"] = s["name"]
+            m["device"] = s["device"]
+            continue
+        out.append({
+            "name": s["name"], "path": "", "device": s["device"], "mounted": False,
+            "icon": _IOS_ICON, "removable": True, "used": 0,
+            "freeText": tr("bağlı değil"), "totalText": "",
+        })
+    for m in mounted:
+        m.pop("_key", None)
+    return mounted + out
+
+
+def _is_portable_device(device):
+    return isinstance(device, str) and device.startswith(("mtp://", "afc://"))
+
+
+def _scan_mounted_portable(device):
+    rdir = _runtime_user_dir()
+    return _scan_mounted_afc(rdir) if device.startswith("afc://") else _scan_mounted_mtp(rdir)
+
+
+def _find_mounted_mtp_path(device, before=None):
+    if device.startswith("afc://"):
+        key = _norm_token(device[len("afc://"):].split("/")[0])
+        cur = _scan_mounted_afc(_runtime_user_dir())
+        for m in cur:
+            if m["_key"] == key:
+                return m["path"]
+        if before is not None:
+            for m in cur:
+                if m["path"] not in before:
+                    return m["path"]
+        return ""
+    cur = _scan_mounted_mtp(_runtime_user_dir())
+    target = unquote(device)
+    for m in cur:
+        if m["device"] == device or unquote(m["device"]) == target:
+            return m["path"]
+    if before is not None:
+        for m in cur:
+            if m["path"] not in before:
+                return m["path"]
+    return ""
+
+
+def _mount_mtp_backend(device):
+    kio_err = ""
+    is_afc = device.startswith("afc://")
+    root_url = "afc:/" if is_afc else "mtp:/"
+    root_name = "afc" if is_afc else "mtp"
+    if is_afc and not device.endswith("/"):
+        device = device + "/"
+    before = {m["path"] for m in _scan_mounted_portable(device)}
+    conn_name = f"arbor-mtp-{threading.get_ident()}"
+    try:
+        from PySide6.QtDBus import QDBusConnection, QDBusInterface
+        bus = QDBusConnection.connectToBus(QDBusConnection.BusType.SessionBus, conn_name)
+        iface = None
+        try:
+            iface = QDBusInterface("org.kde.KIOFuse", "/org/kde/KIOFuse", "org.kde.KIOFuse.VFS", bus)
+            iface.setTimeout(15000)
+            if iface.isValid():
+                for url in (device, root_url):
+                    reply = iface.call("mountUrl", url)
+                    err = reply.errorMessage()
+                    args = reply.arguments()
+                    local = args[0] if args and not err else ""
+                    if local and isinstance(local, str):
+                        if url == root_url and os.path.isdir(local) and os.path.basename(local.rstrip("/")) == root_name:
+                            matched = _find_mounted_mtp_path(device, before=before)
+                            if matched:
+                                return matched, ""
+                            try:
+                                subs = [os.path.join(local, d) for d in sorted(os.listdir(local))
+                                        if os.path.isdir(os.path.join(local, d))]
+                            except OSError:
+                                subs = []
+                            if len(subs) == 1:
+                                return subs[0], ""
+                            continue
+                        return local, ""
+                    if err:
+                        kio_err = err
+        finally:
+            del iface
+            QDBusConnection.disconnectFromBus(conn_name)
+    except Exception:
+        pass
+
+    try:
+        r = subprocess.run(["gio", "mount", device], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return "", kio_err or tr("Sürücü bağlanamadı")
+    if r.returncode == 0:
+        local = _find_mounted_mtp_path(device, before=before)
+        if local:
+            return local, ""
+        return "", kio_err or tr("Sürücü bağlanamadı")
+    err = (r.stderr or r.stdout or "").strip()
+    err_line = err.splitlines()[-1] if err else ""
+    return "", err_line or kio_err or tr("Sürücü bağlanamadı")
+
+
+def _unmount_mtp_backend(device):
+    local_path = _find_mounted_mtp_path(device)
+    gio_err = ""
+    try:
+        r = subprocess.run(["gio", "mount", "-u", device], capture_output=True, text=True, timeout=15)
+        if r.returncode == 0:
+            return ""
+        raw = (r.stderr or r.stdout or "").strip()
+        if raw:
+            gio_err = raw.splitlines()[-1]
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+    local_path = local_path or _find_mounted_mtp_path(device)
+    fuse_err = ""
+    if local_path:
+        for cmd in ("fusermount3", "fusermount"):
+            try:
+                r = subprocess.run([cmd, "-u", local_path], capture_output=True, text=True, timeout=15)
+            except FileNotFoundError:
+                continue
+            except (OSError, subprocess.TimeoutExpired):
+                break
+            if r.returncode == 0:
+                return ""
+            raw = (r.stderr or r.stdout or "").strip()
+            if raw:
+                fuse_err = raw.splitlines()[-1]
+            break
+    return fuse_err or gio_err or tr("“%1” bağlantısı kesilemedi", device)
+
+
+def _norm_folder_path(path):
+    if not path or not isinstance(path, str):
+        return ""
+    return os.path.abspath(os.path.expanduser(path))
+
+
+def _sanitize_folder_props(props):
+    if not isinstance(props, dict):
+        return {}
+    out = {}
+    vm = props.get("viewMode")
+    if isinstance(vm, str) and vm in _VIEW_MODES:
+        out["viewMode"] = vm
+    sk = props.get("sortKey")
+    if isinstance(sk, str) and sk in _SORT_KEYS:
+        out["sortKey"] = sk
+    for bk in _BOOL_FOLDER_KEYS:
+        bv = props.get(bk)
+        if isinstance(bv, bool):
+            out[bk] = bv
+    sz = props.get("iconSize")
+    if isinstance(sz, int) and not isinstance(sz, bool) and 32 <= sz <= 192:
+        out["iconSize"] = sz
+    return out
+
+
+def _read_dolphin_directory(folder_path):
+    dot_dir = os.path.join(folder_path, ".directory")
+    if os.path.islink(dot_dir) or not os.path.lexists(dot_dir):
+        return {}
+    cp = configparser.RawConfigParser(interpolation=None, strict=False)
+    try:
+        with open_regular(dot_dir, "r", encoding="utf-8-sig", errors="replace") as fh:
+            cp.read_string(fh.read(65536))
+        if not cp.has_section("Dolphin"):
+            return {}
+        items = {k.casefold(): v.strip() for k, v in cp.items("Dolphin")}
+    except (OSError, UnicodeDecodeError, configparser.Error, ValueError):
+        return {}
+    out = {}
+    vm = _DOLPHIN_VIEW_MODES.get(items.get("viewmode", ""))
+    if vm:
+        out["viewMode"] = vm
+    sr = _DOLPHIN_SORT_ROLES.get(items.get("sortrole", "").casefold())
+    if sr:
+        out["sortKey"] = sr
+    so = items.get("sortorder", "")
+    if so == "0":
+        out["sortAscending"] = True
+    elif so == "1":
+        out["sortAscending"] = False
+    for ini_key, prop_key in (
+        ("hiddenfilesshown", "showHidden"),
+        ("sortfoldersfirst", "foldersFirst"),
+        ("sorthiddenlast", "hiddenLast"),
+    ):
+        raw = items.get(ini_key, "").casefold()
+        if raw == "true":
+            out[prop_key] = True
+        elif raw == "false":
+            out[prop_key] = False
+    return out
 
 
 def _unmounted_devices(mounted_devs):
@@ -47,9 +518,12 @@ class Places(QObject):
     recentChanged = Signal()
     visited = Signal(str)             # her klasöre girişte (sık gidilenler sayacı dinler)
     smartChanged = Signal()
+    folderPropsChanged = Signal(str)
     mounted = Signal(str, str)        # aygıt, bağlanma yolu
     mountFailed = Signal(str)
     _scanned = Signal(object)
+    _mtpDone = Signal(str, str, str)
+    _mtpUnmountDone = Signal(str, str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -65,9 +539,12 @@ class Places(QObject):
             self._over = {k: v for k, v in o.items() if isinstance(v, dict)}
         except (TypeError, ValueError, AttributeError):
             self._over = {}
+        self._folder_props = self._load_folder_props()
         self._drives = []
         self._scan_running = self._scan_again = self._paused = False
         self._scanned.connect(self._on_scanned)
+        self._mtpDone.connect(self._on_mtp_mounted)
+        self._mtpUnmountDone.connect(self._on_mtp_unmounted)
         self._scan_drives()
         self._timer = QTimer(self)
         self._timer.setInterval(4000)
@@ -80,6 +557,74 @@ class Places(QObject):
             return [p for p in v if isinstance(p, str)]
         except (TypeError, ValueError):
             return []
+
+    def _load_folder_props(self):
+        out = {}
+        try:
+            raw = json.loads(self._s.value("folderProps", "{}"))
+        except (TypeError, ValueError, AttributeError):
+            return out
+        if not isinstance(raw, dict):
+            return out
+        for k, v in raw.items():
+            norm = _norm_folder_path(k)
+            if norm and isinstance(v, dict):
+                clean = _sanitize_folder_props(v)
+                if clean:
+                    out[norm] = clean
+        return out
+
+    def _save_folder_props(self):
+        self._s.setValue("folderProps", json.dumps(self._folder_props, ensure_ascii=False))
+        self._s.sync()
+
+    @Slot(str, result="QVariantMap")
+    def folderProps(self, path):
+        """Klasörün kayıtlı görünüm ayarlarını ya da `.directory` [Dolphin] özelliklerini döndürür."""
+        norm = _norm_folder_path(path)
+        if not norm:
+            return {}
+        saved = self._folder_props.get(norm)
+        if saved:
+            return dict(saved)
+        return _read_dolphin_directory(norm)
+
+    @Slot(str, "QVariantMap")
+    def setFolderProps(self, path, props):
+        """Geçerli klasör görünüm ayarlarını birleştirip kalıcı olarak kaydeder."""
+        norm = _norm_folder_path(path)
+        if not norm:
+            return
+        clean = _sanitize_folder_props(props)
+        if not clean:
+            return
+        merged = dict(self._folder_props.get(norm, {}), **clean)
+        if merged == self._folder_props.get(norm):
+            return
+        self._folder_props[norm] = merged
+        self._save_folder_props()
+        self.folderPropsChanged.emit(norm)
+
+    @Slot()
+    @Slot(str)
+    def clearFolderProps(self, path=""):
+        """Belirli bir klasörün (boşsa tüm klasörlerin) kayıtlı görünüm ayarlarını temizler."""
+        if path:
+            norm = _norm_folder_path(path)
+            if norm in self._folder_props:
+                self._folder_props.pop(norm, None)
+                self._save_folder_props()
+                self.folderPropsChanged.emit(norm)
+        else:
+            if self._folder_props:
+                self._folder_props.clear()
+                self._save_folder_props()
+            self.folderPropsChanged.emit("")
+
+    @Slot(str, result=bool)
+    def hasFolderProps(self, path):
+        norm = _norm_folder_path(path)
+        return bool(norm and self._folder_props.get(norm))
 
     @Slot(str, result=bool)
     def smartOff(self, path):
@@ -308,13 +853,32 @@ class Places(QObject):
                 "icon": "drive-removable-media-usb|drive-removable-media" if u["removable"] else "drive-harddisk",
                 "removable": u["removable"], "used": 0, "freeText": tr("bağlı değil"), "totalText": fmt_size(u["size"]),
             })
+        drives.extend(_mtp_devices())
+        drives.extend(_ios_devices())
         drives.sort(key=lambda d: (d["path"] != "/", not d.get("mounted", True), d["name"].casefold()))
         return drives
 
     drives = Property("QVariantList", lambda s: s._decorate(s._drives), notify=drivesChanged)
 
+    def _mount_mtp(self, device):
+        def work():
+            local_path, err = _mount_mtp_backend(device)
+            self._mtpDone.emit(device, local_path, err)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_mtp_mounted(self, device, local_path, err):
+        if local_path:
+            self._scan_drives()
+            self.mounted.emit(device, local_path)
+        else:
+            self.mountFailed.emit(err or tr("Sürücü bağlanamadı"))
+
     @Slot(str)
     def mount(self, device):
+        if _is_portable_device(device):
+            self._mount_mtp(device)
+            return
         p = QProcess(self)
 
         def done(code, _status):
@@ -334,8 +898,22 @@ class Places(QObject):
         p.finished.connect(done)
         p.start("udisksctl", ["mount", "-b", device])
 
+    def _unmount_mtp(self, device):
+        def work():
+            err = _unmount_mtp_backend(device)
+            self._mtpUnmountDone.emit(device, err)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_mtp_unmounted(self, _device, err):
+        self._scan_drives()
+        if err:
+            self.mountFailed.emit(err)
+
     @Slot(str)
     def unmount(self, device):
-        from PySide6.QtCore import QProcess
+        if _is_portable_device(device):
+            self._unmount_mtp(device)
+            return
         QProcess.startDetached("udisksctl", ["unmount", "-b", device])
         QTimer.singleShot(1500, self._scan_drives)

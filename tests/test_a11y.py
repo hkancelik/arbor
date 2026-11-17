@@ -129,7 +129,7 @@ class AccessibleNamesLintTests(unittest.TestCase):
 
     def test_lint_finds_blocks(self):
         self.assertGreater(len(list(_blocks("IconButton"))), 10)
-        self.assertEqual(len(list(_blocks("PSwitch"))), 3)
+        self.assertGreaterEqual(len(list(_blocks("PSwitch"))), 4)
 
 
 if __name__ == "__main__":

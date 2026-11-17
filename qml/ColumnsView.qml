@@ -253,9 +253,11 @@ Item {
         FolderModel {
             id: own
             path: col.isMain ? "" : col.folder
-            showHidden: cv.host.showHidden
-            sortKey: cv.host.sortKey
-            sortAscending: cv.host.sortAscending
+            showHidden: cv.host.effectiveShowHidden
+            sortKey: cv.host.effectiveSortKey
+            sortAscending: cv.host.effectiveSortAscending
+            foldersFirst: cv.host.effectiveFoldersFirst
+            hiddenLast: cv.host.effectiveHiddenLast
         }
         onFolderChanged: revealed = false
         onHighlightChanged: revealed = false

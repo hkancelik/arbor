@@ -196,6 +196,9 @@ class ArchiveJobMixin:
                 stem = os.path.basename(archive)
                 stem = re.sub(r"\.(tar\.(gz|bz2|xz|zst)|t[gx]z|zip|rar|7z|tar|iso)$", "", stem, flags=re.I) or stem
                 final = unique_path(dest, stem)
+                umask = os.umask(0)
+                os.umask(umask)
+                os.chmod(tmp, 0o777 & ~umask)
                 os.rename(tmp, final)
             out["pairs"].append((archive, final))
         except BaseException:

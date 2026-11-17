@@ -38,6 +38,8 @@ ApplicationWindow {
         property int previewWidth: 300
         property string sortKey: "name"
         property bool sortAscending: true
+        property bool foldersFirst: true
+        property bool hiddenLast: false
         property string lastPath: ""
         property bool panelVisible: false
         property int panelHeight: 220
@@ -50,10 +52,20 @@ ApplicationWindow {
     readonly property var cv: page ? page.view : null
     readonly property var cm: cv ? cv.model : null
     readonly property int selCount: cm ? cm.selectionCount : 0
-    readonly property string curMode: cv ? cv.viewMode : prefs.viewMode
+    readonly property string curMode: cv ? cv.effectiveViewMode : prefs.viewMode
+    readonly property int curIconSize: cv ? cv.effectiveIconSize : prefs.iconSize
+    function _saveFolderProp(obj) {
+        if (Config.perFolderView && cv && cv.path && !cv.model.searching && !cv.modeOverride)
+            Places.setFolderProps(cv.path, obj)
+    }
     // Görünüm kipi: bölünmüş görünümde yalnızca etkin bölme, aksi halde genel tercih (kaydedilir)
-    function setViewMode(m) { if (page && page.setPaneMode(m)) prefs.viewMode = m }
-    readonly property bool modalOpen: palette.opened || quick.opened || confirm.opened || keysHelp.opened || conflict.opened || batchRename.opened || input.opened || netDialog.opened || cloudDialog.opened || cloudPass.opened || wallDialog.opened || settingsDialog.opened || undoHistory.opened || usageDialog.opened || dupDialog.opened
+    function setViewMode(m) {
+        if (page && page.setPaneMode(m)) {
+            prefs.viewMode = m
+            _saveFolderProp({ viewMode: m })
+        }
+    }
+    readonly property bool modalOpen: palette.opened || quick.opened || confirm.opened || keysHelp.opened || conflict.opened || batchRename.opened || input.opened || netDialog.opened || cloudDialog.opened || cloudPass.opened || wallDialog.opened || settingsDialog.opened || undoHistory.opened || usageDialog.opened || dupDialog.opened || permsDialog.opened
 
     Component.onCompleted: {
         if (startHidden) Places.setPaused(true)
@@ -151,7 +163,12 @@ ApplicationWindow {
 
     function sel() { return cm ? cm.selectedPaths() : [] }
     function toast(msg, undo) { toastItem.show(msg, undo, false) }
-    function zoom(step) { prefs.iconSize = Math.max(32, Math.min(192, prefs.iconSize + step * 16)) }
+    function zoom(step) {
+        var cur = win.curIconSize
+        var next = Math.max(32, Math.min(192, cur + step * 16))
+        prefs.iconSize = next
+        _saveFolderProp({ iconSize: next })
+    }
 
     Connections {
         target: FileOps
@@ -269,6 +286,18 @@ ApplicationWindow {
     // Dolphin'de Çoğalt Ctrl+D'dir; Arbor'da Ctrl+D sabitlemeye bağlı olduğu için Ctrl+Shift+D
     Action { id: aDuplicate; property string keys: "Ctrl+Shift+D"; text: qsTr("Çoğalt"); icon.name: "edit-duplicate|edit-copy"; enabled: selCount > 0 && cv && !cv.inTrash; onTriggered: FileOps.duplicate(sel()) }
     Action { id: aLink; text: qsTr("Bağlantı oluştur"); icon.name: "insert-link|emblem-symbolic-link"; enabled: selCount > 0 && cv && !cv.inTrash; onTriggered: FileOps.makeLinks(sel()) }
+    Action {
+        id: aPermissions; property string keys: "Alt+Return"; text: qsTr("İzinler…"); icon.name: "document-properties|dialog-password"
+        enabled: selCount > 0 && !(cv && cv.inTrash)
+        onTriggered: permsDialog.start(sel())
+    }
+    Action {
+        id: aToggleExec
+        text: itemMenu.allExec ? qsTr("Çalıştırma iznini kaldır") : qsTr("Program olarak çalıştırılabilir yap")
+        icon.name: "application-x-executable|system-run"
+        enabled: itemMenu.allRegularFiles && !(cv && cv.inTrash)
+        onTriggered: FileOps.toggleExecutable(win.sel())
+    }
     Action { id: aCopyPath; property string keys: "Ctrl+Shift+C"; text: qsTr("Yolu kopyala"); icon.name: "edit-copy-path|edit-copy"; onTriggered: { var s = sel(); FileOps.copyText(s.length ? s.join("\n") : cv.path) } }
     Action { id: aPin; property string keys: "Ctrl+D"; text: qsTr("Kenar çubuğuna sabitle"); icon.name: "window-pin|pin"; onTriggered: { var s = sel(); if (s.length === 0) s = [cv.path]; for (var i = 0; i < s.length; i++) Places.pin(s[i]) } }
     Action { id: aQuick; property string keys: "Boşluk"; text: qsTr("Hızlı bakış"); icon.name: "view-preview|document-preview"; onTriggered: quick.toggle() }
@@ -279,7 +308,15 @@ ApplicationWindow {
         onTriggered: { prefs.panelVisible = !prefs.panelVisible; if (prefs.panelVisible) Qt.callLater(cmdPanel.focusInput); else if (cv) cv.forceActiveFocus() }
     }
     Action { id: aTerminal; property string keys: "Shift+F4"; text: qsTr("Konsole'da aç"); icon.name: "utilities-terminal"; onTriggered: FileOps.openTerminal(cv.path) }
-    Action { id: aHidden; property string keys: "Ctrl+H"; text: qsTr("Gizli dosyaları göster"); icon.name: "view-hidden"; checkable: true; checked: prefs.showHidden; onTriggered: prefs.showHidden = !prefs.showHidden }
+    Action {
+        id: aHidden; property string keys: "Ctrl+H"; text: qsTr("Gizli dosyaları göster"); icon.name: "view-hidden"; checkable: true
+        checked: cv ? cv.effectiveShowHidden : prefs.showHidden
+        onTriggered: {
+            var next = !(cv ? cv.effectiveShowHidden : prefs.showHidden)
+            prefs.showHidden = next
+            _saveFolderProp({ showHidden: next })
+        }
+    }
     Action { id: aSplit; property string keys: "F3"; text: qsTr("Bölünmüş görünüm"); icon.name: "view-split-left-right"; checkable: true; checked: page ? page.split : false; onTriggered: page.toggleSplit() }
     Action { id: aCopyOther; text: qsTr("Diğer bölmeye kopyala"); icon.name: "edit-copy"; enabled: selCount > 0 && page && page.split; onTriggered: FileOps.copy(sel(), page.other.path) }
     Action { id: aMoveOther; text: qsTr("Diğer bölmeye taşı"); icon.name: "go-next|edit-cut"; enabled: selCount > 0 && page && page.split && !cv.inTrash; onTriggered: FileOps.move(sel(), page.other.path) }
@@ -320,7 +357,7 @@ ApplicationWindow {
         { title: qsTr("Yeni sekme"), icon: "tab-new", keys: "Ctrl+T", run: function () { aNewTab.trigger() } },
         { title: qsTr("Terminal"), icon: "utilities-terminal", keys: "F4", run: function () { aPanel.trigger() } },
         { title: qsTr("Konsole'da aç"), icon: "utilities-terminal", keys: "Shift+F4", run: function () { aTerminal.trigger() } },
-        { title: prefs.showHidden ? qsTr("Gizli dosyaları gizle") : qsTr("Gizli dosyaları göster"), icon: "view-hidden", keys: "Ctrl+H", run: function () { aHidden.trigger() } },
+        { title: (cv ? cv.effectiveShowHidden : prefs.showHidden) ? qsTr("Gizli dosyaları gizle") : qsTr("Gizli dosyaları göster"), icon: "view-hidden", keys: "Ctrl+H", run: function () { aHidden.trigger() } },
         { title: qsTr("Izgara görünümü"), icon: "view-list-icons", keys: "Ctrl+1", run: function () { win.setViewMode("grid") } },
         { title: qsTr("Liste görünümü"), icon: "view-list-details", keys: "Ctrl+2", run: function () { win.setViewMode("list") } },
         { title: qsTr("Sütun görünümü"), icon: "view-file-columns|view-list-tree", keys: "Ctrl+3", run: function () { win.setViewMode("columns") } },
@@ -332,9 +369,11 @@ ApplicationWindow {
         { title: qsTr("Seçilenlere bağlantı oluştur"), icon: "insert-link|emblem-symbolic-link", keys: "", run: function () { aLink.trigger() } },
         { title: qsTr("Bu klasörü sabitle"), icon: "window-pin|pin", keys: "Ctrl+D", run: function () { Places.pin(cv.path) } },
         { title: qsTr("Akıllı görünümü aç/kapat (İndirilenler)"), icon: "view-sort", keys: "", run: function () { cv.toggleSmart() } },
-        { title: qsTr("Ada göre sırala"), icon: "view-sort", keys: "", run: function () { prefs.sortKey = "name" } },
-        { title: qsTr("Tarihe göre sırala"), icon: "view-sort", keys: "", run: function () { prefs.sortKey = "modified"; prefs.sortAscending = false } },
-        { title: qsTr("Boyuta göre sırala"), icon: "view-sort", keys: "", run: function () { prefs.sortKey = "size"; prefs.sortAscending = false } },
+        { title: qsTr("İzinler…"), icon: "document-properties|dialog-password", keys: "Alt+Return", run: function () { aPermissions.trigger() } },
+        { title: qsTr("Önce klasörler"), icon: "view-sort", keys: "", run: function () { var next = !(cv ? cv.effectiveFoldersFirst : prefs.foldersFirst); prefs.foldersFirst = next; _saveFolderProp({ foldersFirst: next }) } },
+        { title: qsTr("Ada göre sırala"), icon: "view-sort", keys: "", run: function () { prefs.sortKey = "name"; _saveFolderProp({ sortKey: "name" }) } },
+        { title: qsTr("Tarihe göre sırala"), icon: "view-sort", keys: "", run: function () { prefs.sortKey = "modified"; prefs.sortAscending = false; _saveFolderProp({ sortKey: "modified", sortAscending: false }) } },
+        { title: qsTr("Boyuta göre sırala"), icon: "view-sort", keys: "", run: function () { prefs.sortKey = "size"; prefs.sortAscending = false; _saveFolderProp({ sortKey: "size", sortAscending: false }) } },
         { title: qsTr("Disk kullanımını göster"), icon: "drive-harddisk", keys: "", run: function () { usageDialog.start(cv.path) } },
         { title: qsTr("Çöpü aç"), icon: FileOps.trashIcon(), keys: "", run: function () { cv.go(FileOps.trashPath()) } },
         { title: qsTr("Kopya dosyaları bul"), icon: "edit-duplicate|edit-copy", keys: "", run: function () { aDuplicates.trigger() } },
@@ -352,6 +391,8 @@ ApplicationWindow {
     Key { sequence: "Ctrl+C"; onActivated: aCopy.trigger() }
     Key { sequence: "Ctrl+V"; onActivated: aPaste.trigger() }
     Key { sequence: "F2"; onActivated: aRename.trigger() }
+    Key { sequence: "Alt+Return"; onActivated: aPermissions.trigger() }
+    Key { sequence: "Alt+Enter"; onActivated: aPermissions.trigger() }
     Key { sequence: "Delete"; onActivated: cv.inTrash ? aDelete.trigger() : aTrash.trigger() }
     Key { sequence: "Shift+Delete"; onActivated: aDelete.trigger() }
     Key { sequence: "Ctrl+Shift+C"; onActivated: aCopyPath.trigger() }
@@ -394,7 +435,7 @@ ApplicationWindow {
     Key { sequence: "Ctrl+="; onActivated: zoom(1) }
     Key { sequence: "Ctrl++"; onActivated: zoom(1) }
     Key { sequence: "Ctrl+-"; onActivated: zoom(-1) }
-    Key { sequence: "Ctrl+0"; onActivated: prefs.iconSize = 64 }
+    Key { sequence: "Ctrl+0"; onActivated: { prefs.iconSize = 64; _saveFolderProp({ iconSize: 64 }) } }
 
     // fare yan düğmeleri
     MouseArea {
@@ -549,6 +590,8 @@ ApplicationWindow {
                         showHidden: prefs.showHidden
                         sortKey: prefs.sortKey
                         sortAscending: prefs.sortAscending
+                        foldersFirst: prefs.foldersFirst
+                        hiddenLast: prefs.hiddenLast
                         onOpenInNewTab: (p) => win.openTab(p)
                         onContextMenu: (onItem, x, y) => onItem ? itemMenu.popup(x, y) : bgMenu.popup(x, y)
                         onTyped: (t) => header.focusSearch(t)
@@ -560,8 +603,18 @@ ApplicationWindow {
                         }
                         onPickSelection: pickerBar.accept()
                         onSortClicked: (k) => {
-                            if (prefs.sortKey === k) prefs.sortAscending = !prefs.sortAscending
-                            else { prefs.sortKey = k; prefs.sortAscending = k === "name" || k === "type" }
+                            var curK = win.cv ? win.cv.effectiveSortKey : prefs.sortKey
+                            var curA = win.cv ? win.cv.effectiveSortAscending : prefs.sortAscending
+                            if (curK === k) {
+                                var nextA = !curA
+                                prefs.sortAscending = nextA
+                                win._saveFolderProp({ sortAscending: nextA })
+                            } else {
+                                var defA = k === "name" || k === "type"
+                                prefs.sortKey = k
+                                prefs.sortAscending = defA
+                                win._saveFolderProp({ sortKey: k, sortAscending: defA })
+                            }
                         }
                     }
                 }
@@ -623,9 +676,9 @@ ApplicationWindow {
                 visible: !Picker.active
                 Layout.fillWidth: true
                 view: win.cv
-                iconSize: prefs.iconSize
+                iconSize: win.curIconSize
                 viewMode: win.curMode
-                onIconSizeRequested: (s) => prefs.iconSize = s
+                onIconSizeRequested: (s) => { prefs.iconSize = s; win._saveFolderProp({ iconSize: s }) }
             }
         }
 
@@ -643,6 +696,7 @@ ApplicationWindow {
             backdrop: windowBg
             view: win.cv
             onOpenWith: (paths, anchor) => { openWithMenu.load(paths); openWithMenu.popup(anchor, 0, anchor.height + 4) }
+            onEditPermissions: (paths) => permsDialog.start(paths)
         }
     }
 
@@ -674,11 +728,17 @@ ApplicationWindow {
         readonly property bool single: win.selCount === 1
         readonly property bool dirSel: single && FileOps.isDir(win.sel()[0])
         property bool allDirs: false
+        property bool allRegularFiles: false
+        property bool allExec: false
         property bool archiveSel: false
         property bool geotag: false
         onAboutToShow: {
-            archiveSel = win.sel().length > 0 && win.sel().every(function (p) { return FileOps.isArchive(p) })
-            allDirs = win.sel().length > 0 && win.sel().every(function (p) { return FileOps.isDir(p) })
+            var selected = win.sel()
+            archiveSel = selected.length > 0 && selected.every(function (p) { return FileOps.isArchive(p) })
+            allDirs = selected.length > 0 && selected.every(function (p) { return FileOps.isDir(p) })
+            var infos = selected.map(function (p) { return FileOps.info(p) })
+            allRegularFiles = infos.length > 0 && infos.every(function (inf) { return inf.regular === true && !inf.link })
+            allExec = allRegularFiles && infos.every(function (inf) { return inf.executable === true })
             // duvar kâğıdı alt menüsü yalnızca tek bir resim seçiliyken menüde durur
             var isImage = win.selCount === 1 && FileOps.isWallpaperImage(win.sel()[0])
             var at = -1
@@ -761,6 +821,8 @@ ApplicationWindow {
         PMenuItem { action: aDiskUsage; visible: itemMenu.dirSel && cv && !cv.inTrash }
         PMenuSeparator {}
         PMenuItem { action: aRename }
+        PMenuItem { action: aToggleExec; visible: itemMenu.allRegularFiles && !(cv && cv.inTrash) }
+        PMenuItem { action: aPermissions; visible: !(cv && cv.inTrash) }
         PMenuItem { action: aExtract; visible: itemMenu.archiveSel }
         PMenuItem {
             visible: itemMenu.geotag
@@ -970,8 +1032,12 @@ ApplicationWindow {
         component SortItem: PMenuItem {
             property string key
             checkable: true
-            checked: prefs.sortKey === key
-            onTriggered: { prefs.sortKey = key; checked = Qt.binding(function () { return prefs.sortKey === key }) }
+            checked: (win.cv ? win.cv.effectiveSortKey : prefs.sortKey) === key
+            onTriggered: {
+                prefs.sortKey = key
+                win._saveFolderProp({ sortKey: key })
+                checked = Qt.binding(function () { return (win.cv ? win.cv.effectiveSortKey : prefs.sortKey) === key })
+            }
         }
         SortItem { text: qsTr("Ad"); key: "name" }
         SortItem { text: qsTr("Değiştirilme tarihi"); key: "modified" }
@@ -979,9 +1045,43 @@ ApplicationWindow {
         SortItem { text: qsTr("Tür"); key: "type" }
         PMenuSeparator {}
         PMenuItem {
-            text: prefs.sortAscending ? qsTr("Artan sırada") : qsTr("Azalan sırada")
-            icon.name: prefs.sortAscending ? "view-sort-ascending" : "view-sort-descending"
-            onTriggered: prefs.sortAscending = !prefs.sortAscending
+            readonly property bool asc: win.cv ? win.cv.effectiveSortAscending : prefs.sortAscending
+            text: asc ? qsTr("Artan sırada") : qsTr("Azalan sırada")
+            icon.name: asc ? "view-sort-ascending" : "view-sort-descending"
+            onTriggered: {
+                var next = !asc
+                prefs.sortAscending = next
+                win._saveFolderProp({ sortAscending: next })
+            }
+        }
+        PMenuSeparator {}
+        PMenuItem {
+            text: qsTr("Önce klasörler")
+            checkable: true
+            checked: win.cv ? win.cv.effectiveFoldersFirst : prefs.foldersFirst
+            onTriggered: {
+                var next = !(win.cv ? win.cv.effectiveFoldersFirst : prefs.foldersFirst)
+                prefs.foldersFirst = next
+                win._saveFolderProp({ foldersFirst: next })
+                checked = Qt.binding(function () { return win.cv ? win.cv.effectiveFoldersFirst : prefs.foldersFirst })
+            }
+        }
+        PMenuItem {
+            text: qsTr("Gizli dosyalar sonda")
+            checkable: true
+            checked: win.cv ? win.cv.effectiveHiddenLast : prefs.hiddenLast
+            onTriggered: {
+                var next = !(win.cv ? win.cv.effectiveHiddenLast : prefs.hiddenLast)
+                prefs.hiddenLast = next
+                win._saveFolderProp({ hiddenLast: next })
+                checked = Qt.binding(function () { return win.cv ? win.cv.effectiveHiddenLast : prefs.hiddenLast })
+            }
+        }
+        PMenuItem {
+            visible: Config.perFolderView && !!win.cv && Boolean(win.cv.folderOverrides) && Places.hasFolderProps(win.cv.path)
+            text: qsTr("Bu klasörün görünümünü sıfırla")
+            icon.name: "edit-clear"
+            onTriggered: Places.clearFolderProps(win.cv.path)
         }
     }
 
@@ -1048,6 +1148,7 @@ ApplicationWindow {
     UndoHistoryDialog { id: undoHistory }
     ConflictDialog { id: conflict }
     BatchRenameDialog { id: batchRename }
+    PermissionsDialog { id: permsDialog; objectName: "permsDialog"; onClosed: if (cv) cv.forceActiveFocus() }
     DuplicatesDialog { id: dupDialog; objectName: "dupDialog"; confirmDlg: confirm; onReveal: (p) => { win.openHere(FileOps.parentOf(p), FileOps.baseName(p)); dupDialog.close() } }
     InputDialog { id: input }
     GeotagDialog { id: geotagDialog }

@@ -73,6 +73,9 @@ def file_info(path, mdb):
     except OSError:
         return {}
     is_dir = os.path.isdir(path)
+    is_link = os.path.islink(path)
+    imode = stat.S_IMODE(st.st_mode)
+    uid = os.geteuid()
     d = {
         "mtime": st.st_mtime,
         "path": path,
@@ -82,7 +85,11 @@ def file_info(path, mdb):
         "modified": fmt_time_long(st.st_mtime),
         "accessed": fmt_time_long(st.st_atime),
         "permissions": stat.filemode(st.st_mode),
-        "link": os.readlink(path) if os.path.islink(path) else "",
+        "mode": imode,
+        "octal": f"{imode & 0o777:03o}",
+        "executable": bool(st.st_mode & 0o111) and not is_dir and not is_link,
+        "canChmod": not is_link and (st.st_uid == uid or uid == 0),
+        "link": os.readlink(path) if is_link else "",
     }
     try:
         d["owner"] = pwd.getpwuid(st.st_uid).pw_name + ":" + grp.getgrgid(st.st_gid).gr_name

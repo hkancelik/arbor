@@ -51,7 +51,7 @@ Item {
         objectName: "gridCard"
         anchors.horizontalCenter: parent.horizontalCenter
         y: 3
-        width: Math.min(cell.width - 6, Math.max(cell.host.iconSize + 22, label.contentWidth + 16))
+        width: Math.min(cell.width - 6, Math.max(cell.host.effectiveIconSize + 22, label.contentWidth + 16))
         height: cell.height - 6
         radius: Theme.rCard
         color: dropHere.containsDrag ? Theme.tint(Theme.accent, 0.22) : "transparent"
@@ -63,7 +63,7 @@ Item {
         objectName: "gridPool"
         width: 150; height: 150
         x: (cell.width - width) / 2
-        y: 9 + cell.host.iconSize - 6 - height / 2
+        y: 9 + cell.host.effectiveIconSize - 6 - height / 2
         transform: Scale { yScale: 1 / 3; origin.y: 75 }
         opacity: cell.selected ? 1 : 0
         visible: opacity > 0
@@ -92,7 +92,7 @@ Item {
         opacity: cell.host.dragDeck.active && cell.selected ? 0.35 : (cell.hidden || cell.git === "ignored" ? 0.5 : 1)
         live: cell.isDir && (hit.containsMouse || dropHere.containsDrag || dropOpen || (cell.selected && cell.host.liveRow === cell.index) || cell.host.leaveRow === cell.index)
         lift: cell.isDir && (hit.containsMouse || cell.selected || dropHere.containsDrag) ? 1 : 0
-        size: cell.host.iconSize
+        size: cell.host.effectiveIconSize
         isDir: cell.isDir
         iconName: cell.icon
         path: cell.path

@@ -22,7 +22,7 @@ Popup {
                               [qsTr("Gizli dosyalar"), "Ctrl+H"], [qsTr("Bölünmüş görünüm"), "F3"], [qsTr("Ayrıntı paneli"), "F11"]]],
         [qsTr("Dosyalar"), [[qsTr("Kopyala / kes / yapıştır"), "Ctrl+C / Ctrl+X / Ctrl+V"], [qsTr("Yeniden adlandır"), "F2"], [qsTr("Çöpe taşı"), "Delete"],
                       [qsTr("Kalıcı sil"), "Shift+Delete"], [qsTr("Geri al"), "Ctrl+Z"], [qsTr("Yeni klasör"), "Ctrl+Shift+N"], [qsTr("Yolu kopyala"), "Ctrl+Shift+C"], [qsTr("Çoğalt"), "Ctrl+Shift+D"],
-                      [qsTr("Kenar çubuğuna sabitle"), "Ctrl+D"], [qsTr("Terminal"), "F4"], [qsTr("Konsole"), "Shift+F4"], [qsTr("Toplu adlandırma"), qsTr("Çoklu seçim + F2")]]],
+                      [qsTr("Kenar çubuğuna sabitle"), "Ctrl+D"], [qsTr("İzinler"), "Alt+Enter"], [qsTr("Terminal"), "F4"], [qsTr("Konsole"), "Shift+F4"], [qsTr("Toplu adlandırma"), qsTr("Çoklu seçim + F2")]]],
         [qsTr("Sürükle-bırak"), [[qsTr("Taşı (aynı disk)"), qsTr("Sürükleyin")], [qsTr("Kopyala"), qsTr("Ctrl basılı sürükleyin")], [qsTr("Bağlantı oluştur"), qsTr("Ctrl+Shift basılı sürükleyin")], [qsTr("Klasörü sabitle"), qsTr("Kenar çubuğuna bırakın")],
                            [qsTr("Çöpe at"), qsTr("Çöp'e bırakın")]]]
     ]

@@ -75,6 +75,7 @@ class Config(QObject):
     theme = Property(str, lambda self: self._str("theme", "grafit", THEMES), notify=changed)
     glassColor = Property(str, lambda self: self._str("glassColor", "arbor", GLASS_COLORS), notify=changed)
     showFolderContents = Property(bool, lambda self: self._bool("showFolderContents", True), notify=changed)
+    perFolderView = Property(bool, lambda self: self._bool("perFolderView", True), notify=changed)
     transparency = Property(str, lambda self: self._str("transparency", "normal", TRANSPARENCY), notify=changed)
     windowGlow = Property(bool, lambda self: self._bool("windowGlow", True), notify=changed)
     reduceMotion = Property(bool, lambda self: self._bool("reduceMotion", False), notify=changed)
@@ -158,6 +159,10 @@ class Config(QObject):
     @Slot(bool)
     def setShowFolderContents(self, on):
         self._set("showFolderContents", bool(on))
+
+    @Slot(bool)
+    def setPerFolderView(self, on):
+        self._set("perFolderView", bool(on))
 
     @Slot(str)
     def setTransparency(self, name):

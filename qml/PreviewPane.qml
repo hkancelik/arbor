@@ -12,6 +12,7 @@ GlassPanel {
     property var view
     readonly property var fm: view ? view.model : null
     signal openWith(var paths, Item anchor)
+    signal editPermissions(var paths)
 
     property var sel: []
 
@@ -273,6 +274,7 @@ GlassPanel {
                             Text {
                                 textFormat: Text.PlainText
                                 id: v
+                                readonly property bool canEditPerms: modelData[0] === qsTr("İzinler") && pp.info.canChmod === true
                                 x: 98
                                 y: 8
                                 width: parent.width - 110
@@ -281,14 +283,19 @@ GlassPanel {
                                 wrapMode: Text.WrapAnywhere
                                 font.pixelSize: Theme.fsSmall
                                 font.family: modelData[0] === qsTr("İzinler") ? "monospace" : Qt.application.font.family
-                                color: (modelData[0] === qsTr("Konum") || modelData[0] === qsTr("Çekilen yer")) && locMa.containsMouse ? Theme.accent : Theme.text
+                                color: locMa.enabled && locMa.containsMouse ? Theme.accent : Theme.text
                                 MouseArea {
                                     id: locMa
+                                    objectName: v.canEditPerms ? "permRowMouseArea" : ""
                                     anchors.fill: parent
-                                    enabled: modelData[0] === qsTr("Konum") || modelData[0] === qsTr("Çekilen yer")
+                                    enabled: modelData[0] === qsTr("Konum") || modelData[0] === qsTr("Çekilen yer") || v.canEditPerms
                                     hoverEnabled: true
                                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: modelData[0] === "Konum" ? pp.view.go(modelData[2]) : FileOps.openUrl(modelData[2])
+                                    onClicked: {
+                                        if (modelData[0] === qsTr("Konum")) pp.view.go(modelData[2])
+                                        else if (modelData[0] === qsTr("İzinler")) pp.editPermissions(pp.sel.length ? pp.sel : [pp.info.path])
+                                        else FileOps.openUrl(modelData[2])
+                                    }
                                 }
                             }
                         }
