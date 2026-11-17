@@ -116,4 +116,20 @@ if [[ "${1:-}" == "--resident" ]]; then
     python3 -c 'from PySide6.QtCore import QSettings; QSettings("Arbor", "arbor").setValue("resident/enabled", True)' 2>/dev/null || true
     echo "Arbor oturum açılışında arka planda hazır beklemeye ayarlandı. Tamamen çıkmak için Ctrl+Q."
 fi
+
+# Çalışan (ya da arka planda bekleyen) Arbor eski kodu kullanmaya devam etmesin: kapat, gerekirse yeniden başlat.
+# Portal D-Bus ile etkinleştirildiğinden yalnızca kapatılır; bir sonraki istekte yeni kodla açılır.
+running=$(pgrep -u "$(id -u)" -f "$DEST/(main|portal)\.py" || true)
+if [[ -n "$running" ]]; then
+    kill $running 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -u "$(id -u)" -f "$DEST/(main|portal)\.py" >/dev/null || break
+        sleep 0.3
+    done
+    pkill -KILL -u "$(id -u)" -f "$DEST/(main|portal)\.py" 2>/dev/null || true
+    if [[ -f "$AUTOSTART" ]]; then
+        setsid -f "$BIN/arbor" --resident >/dev/null 2>&1 < /dev/null || true
+    fi
+    echo "Çalışan Arbor yeni sürümle yeniden başlatıldı."
+fi
 echo "Kuruldu: uygulama menüsünde 'Arbor' olarak ya da terminalde 'arbor' komutuyla açabilirsiniz."

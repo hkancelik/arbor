@@ -107,6 +107,14 @@ def _scan_mounted_mtp(runtime_dir):
     return out
 
 
+_IOS_PRODUCT_RE = re.compile(r"^12[9a][0-9a-f]$")
+
+
+def _is_ios_sysfs(dev_dir):
+    return (_read_sysfs(os.path.join(dev_dir, "idVendor")).lower() == "05ac"
+            and bool(_IOS_PRODUCT_RE.match(_read_sysfs(os.path.join(dev_dir, "idProduct")).lower())))
+
+
 def _scan_sysfs_mtp(sysfs_dir):
     if not sysfs_dir or not os.path.isdir(sysfs_dir):
         return []
@@ -121,6 +129,8 @@ def _scan_sysfs_mtp(sysfs_dir):
         dev_dir = os.path.join(sysfs_dir, dev_name)
         if not os.path.isdir(dev_dir):
             continue
+        if _is_ios_sysfs(dev_dir):
+            continue  # iPhone/iPad PTP kamera arayüzü de sunar; AFC ile ayrıca listelenir
         cand_ifaces = []
         try:
             for sub in sorted(os.listdir(dev_dir)):
@@ -217,9 +227,6 @@ def _mtp_devices(sysfs_dir=None, runtime_dir=None):
     return mounted + unmounted
 
 
-_IOS_PRODUCT_RE = re.compile(r"^12[9a][0-9a-f]$")
-
-
 def _ios_udid(serial):
     """sysfs seri numarasını libimobiledevice UDID biçimine çevirir (yeni aygıtlarda 8-16 tireli)."""
     s = serial.strip()
@@ -240,9 +247,7 @@ def _scan_sysfs_ios(sysfs_dir):
         if ":" in dev_name:
             continue
         dev_dir = os.path.join(sysfs_dir, dev_name)
-        if _read_sysfs(os.path.join(dev_dir, "idVendor")).lower() != "05ac":
-            continue
-        if not _IOS_PRODUCT_RE.match(_read_sysfs(os.path.join(dev_dir, "idProduct")).lower()):
+        if not _is_ios_sysfs(dev_dir):
             continue
         serial = _read_sysfs(os.path.join(dev_dir, "serial"))
         if not serial:
@@ -277,6 +282,64 @@ def _scan_mounted_afc(runtime_dir):
     return out
 
 
+_IOS_USAGE = {}
+_IOS_USAGE_TTL = 30.0
+_IOS_USAGE_LOCK = threading.Lock()
+
+
+def _ios_disk_usage(udid, fetch=True):
+    """(toplam, boş) bayt; libimobiledevice'in ideviceinfo aracıyla okunur, 30 sn önbelleklenir.
+    fetch=False yalnızca önbelleğe bakar (ana iş parçacığında dış program çalışmasın)."""
+    import time
+    key = _norm_token(udid)
+    now = time.monotonic()
+    with _IOS_USAGE_LOCK:
+        hit = _IOS_USAGE.get(key)
+    if hit and (not fetch or now - hit[0] < _IOS_USAGE_TTL):
+        return hit[1], hit[2]
+    if not fetch:
+        return None
+    try:
+        r = subprocess.run(["ideviceinfo", "-u", udid, "-q", "com.apple.disk_usage"],
+                           capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return (hit[1], hit[2]) if hit else None
+    vals = {}
+    for line in r.stdout.splitlines():
+        k, _, v = line.partition(":")
+        v = v.strip()
+        if v.isdigit():
+            vals[k.strip()] = int(v)
+    total = vals.get("TotalDiskCapacity") or vals.get("TotalDataCapacity")
+    free = vals.get("AmountDataAvailable", vals.get("TotalDataAvailable"))
+    if r.returncode != 0 or not total or free is None:
+        return (hit[1], hit[2]) if hit else None
+    with _IOS_USAGE_LOCK:
+        _IOS_USAGE[key] = (now, total, free)
+    return total, free
+
+
+_AFC_PATH_RE = re.compile(r"/(?:afc/|gvfs/afc:host=)([^/,]+)")
+
+
+def ios_volume_for_path(path):
+    """iPhone içindeki bir yol için önbellekteki (toplam, boş) değerini döndürür; değilse None."""
+    m = _AFC_PATH_RE.search(path or "")
+    if not m:
+        return None
+    return _ios_disk_usage(unquote(m.group(1)).split(":")[0], fetch=False)
+
+
+def _apply_ios_usage(entry, udid):
+    usage = _ios_disk_usage(udid)
+    if not usage:
+        return
+    total, free = usage
+    entry["used"] = (total - free) / total if total else 0
+    entry["freeText"] = fmt_size(free) + tr(" boş")
+    entry["totalText"] = fmt_size(total)
+
+
 def _ios_devices(sysfs_dir=None, runtime_dir=None):
     """USB ile bağlı iPhone/iPad aygıtları (AFC, kio-fuse/gvfs üzerinden)."""
     sdir = SYSFS_USB_DIR if sysfs_dir is None else sysfs_dir
@@ -285,15 +348,19 @@ def _ios_devices(sysfs_dir=None, runtime_dir=None):
     out = []
     for s in _scan_sysfs_ios(sdir):
         m = next((m for m in mounted if m["_key"] == s["_key"]), None)
+        udid = s["device"][len("afc://"):]
         if m:
             m["name"] = s["name"]
             m["device"] = s["device"]
+            _apply_ios_usage(m, udid)
             continue
-        out.append({
+        entry = {
             "name": s["name"], "path": "", "device": s["device"], "mounted": False,
             "icon": _IOS_ICON, "removable": True, "used": 0,
             "freeText": tr("bağlı değil"), "totalText": "",
-        })
+        }
+        _apply_ios_usage(entry, udid)
+        out.append(entry)
     for m in mounted:
         m.pop("_key", None)
     return mounted + out

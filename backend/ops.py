@@ -937,6 +937,12 @@ class FileOps(_JobQueue, QObject):
 
     @Slot(str, result="QVariantMap")
     def volume(self, path):
+        from .places import ios_volume_for_path
+        ios = ios_volume_for_path(path)
+        if ios:
+            total, free = ios
+            return {"name": "iPhone", "total": fmt_size(total), "free": fmt_size(free),
+                    "used": (total - free) / total if total else 0}
         v = QStorageInfo(path)
         if not v.isValid():
             return {}
