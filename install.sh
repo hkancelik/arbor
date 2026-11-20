@@ -21,7 +21,18 @@ reload_dbus() {
     busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true
 }
 
+THUMBNAILER="${XDG_DATA_HOME:-$HOME/.local/share}/thumbnailers/arbor-folder.thumbnailer"
+
 if [[ "${1:-}" == "--uninstall" ]]; then
+    # masaüstü/sistem klasörleri açıksa önceki simge temasına ve masaüstü önizlemesine dön
+    if [[ -f "$DEST/backend/systemfolders.py" ]]; then
+        QT_QPA_PLATFORM=offscreen python3 -c 'import sys; sys.path.insert(0, sys.argv[1])
+from PySide6.QtGui import QGuiApplication
+app = QGuiApplication([])
+from backend.systemfolders import restore
+restore()' "$DEST" 2>/dev/null || true
+    fi
+    rm -f "$THUMBNAILER"
     rm -rf "$DEST" "$APPS/arbor.desktop" "$BIN/arbor" "$DBUS_FILE" "$PORTAL_DBUS" "$PORTAL_FILE" "$AUTOSTART" \
         "${XDG_DATA_HOME:-$HOME/.local/share}"/icons/hicolor/*/apps/arbor.png
     if [[ -f "$PORTAL_CONF" ]] && grep -q "arbor" "$PORTAL_CONF"; then rm -f "$PORTAL_CONF"; fi
@@ -39,7 +50,7 @@ command -v exiv2 >/dev/null || echo "Uyarı: exiv2 kurulu değil; fotoğraf konu
 mkdir -p "$DEST" "$APPS" "$BIN"
 rm -rf "$DEST/backend" "$DEST/qml" "$DEST/translations"
 rm -rf "$DEST/icons"
-cp -r "$SRC/main.py" "$SRC/portal.py" "$SRC/backend" "$SRC/qml" "$SRC/icons" "$DEST/"
+cp -r "$SRC/main.py" "$SRC/portal.py" "$SRC/deskthumb.py" "$SRC/backend" "$SRC/qml" "$SRC/icons" "$DEST/"
 # çeviriler: .ts kaynaklarından .qm üretilir (lrelease6 qt6-tools ile gelir); yoksa arayüz Türkçe kalır
 mkdir -p "$DEST/translations"
 if command -v lrelease6 >/dev/null; then
@@ -60,6 +71,14 @@ if [[ -f "$HICOLOR/icon-theme.cache" ]] && command -v gtk-update-icon-cache >/de
     gtk-update-icon-cache -f -t "$HICOLOR" >/dev/null 2>&1 || true
 fi
 find "$DEST" -name __pycache__ -type d -prune -exec rm -rf {} +
+
+# masaüstü klasör önizlemesi (Ayarlar → Cam'daki anahtar açıkken Plasma kullanır). Dosya yalnız değişince yazılır:
+# zamanı değişirse Arbor plasmashell'in onu yeniden okuması için masaüstünü bir kez yeniden başlatır.
+mkdir -p "$(dirname "$THUMBNAILER")"
+THUMB_ENTRY="$(printf '[Thumbnailer Entry]\nTryExec=python3\nExec=python3 %s/deskthumb.py %%i %%o %%s\nMimeType=inode/directory;\n' "$DEST")"
+if [[ ! -f "$THUMBNAILER" || "$(cat "$THUMBNAILER")" != "$THUMB_ENTRY" ]]; then
+    printf '%s\n' "$THUMB_ENTRY" > "$THUMBNAILER"
+fi
 
 # başlatıcı: çalışan bir Arbor varsa isteği Python'u açmadan ona iletir (launcher.sh)
 sed "s|@MAIN@|$DEST/main.py|" "$SRC/launcher.sh" > "$BIN/arbor"

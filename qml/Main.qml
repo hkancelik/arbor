@@ -766,6 +766,11 @@ ApplicationWindow {
             }
             if (allDirs && cAt < 0) itemMenu.insertMenu(tAt + 1, colorMenu)
             else if (!allDirs && cAt >= 0) itemMenu.takeMenu(cAt)
+            // klasör işareti de, rengin hemen altında
+            var gAt = -1
+            for (var g = 0; g < itemMenu.count; g++) if (itemMenu.menuAt(g) === glyphMenu) gAt = g
+            if (allDirs && gAt < 0) itemMenu.insertMenu(itemMenu.indexOfMenu(colorMenu) + 1, glyphMenu)
+            else if (!allDirs && gAt >= 0) itemMenu.takeMenu(gAt)
             openWithMenu.load(win.sel())
             // dönüştür alt menüsü yalnızca seçilenlerin hepsi aynı hedef biçimlere dönüşebiliyorsa durur
             convertMenu.info = cv && cv.inTrash ? { targets: [], merge: "" } : Converter.info(win.sel())
@@ -960,6 +965,30 @@ ApplicationWindow {
                 }
                 onObjectAdded: (i, o) => colorMenu.insertItem(i + 2, o)
                 onObjectRemoved: (i, o) => colorMenu.removeItem(o)
+            }
+        }
+        PMenu {
+            id: glyphMenu
+            title: qsTr("Klasör işareti")
+            property string current: ""
+            onAboutToShow: current = win.sel().length ? FileOps.folderGlyphOf(win.sel()[0]) : ""
+            PMenuItem {
+                text: qsTr("Yok")
+                checkable: true
+                checked: glyphMenu.current === ""
+                onTriggered: FileOps.setFolderGlyph(win.sel(), "")
+            }
+            PMenuSeparator {}
+            Instantiator {
+                model: FileOps.folderGlyphs()
+                delegate: PMenuItem {
+                    required property var modelData
+                    text: modelData.label + (glyphMenu.current === modelData.name ? "  ✓" : "")
+                    icon.name: "arbor-folder:" + modelData.name + ":"
+                    onTriggered: FileOps.setFolderGlyph(win.sel(), modelData.name)
+                }
+                onObjectAdded: (i, o) => glyphMenu.insertItem(i + 2, o)
+                onObjectRemoved: (i, o) => glyphMenu.removeItem(o)
             }
         }
         PMenuItem { action: aPin; visible: itemMenu.dirSel }

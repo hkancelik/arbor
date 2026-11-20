@@ -404,6 +404,31 @@ class FileOps(_JobQueue, QObject):
         from .foldericons import folder_color
         return folder_color(path)
 
+    @Slot(result="QVariantList")
+    def folderGlyphs(self):
+        from .foldericons import EMBLEM_LABELS
+        return [{"name": k, "label": tr_dyn(v)} for k, v in EMBLEM_LABELS.items()]
+
+    @Slot("QVariantList", str)
+    def setFolderGlyph(self, paths, glyph):
+        from .foldericons import set_folder_glyph
+        done = []
+        for p in paths:
+            if not os.path.isdir(p):
+                continue
+            try:
+                set_folder_glyph(p, glyph)
+                done.append(p)
+            except OSError as ex:
+                self.failed.emit(tr("%1: işaret kaydedilemedi (%2)", os.path.basename(p), ex.strerror or ex))
+        if done:
+            self.itemsChanged.emit(done)
+
+    @Slot(str, result=str)
+    def folderGlyphOf(self, path):
+        from .foldericons import folder_glyph
+        return folder_glyph(path)
+
     @Slot(str, result=bool)
     def isArchive(self, path):
         return is_archive(path)
