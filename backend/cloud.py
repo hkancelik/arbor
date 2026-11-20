@@ -13,18 +13,21 @@ from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QSettings, QT
 from .util import CLOUD_ROOT
 from .i18n import tr
 
+# Arbor'un kendi bulut çizgisi (klasörsüz); tema simgeleri yedek
+CLOUD_ICON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qml", "icons", "cloud.svg")
+
 # rclone türü → (görünen ad, simge)
 KINDS = {
-    "drive": ("Google Drive", "arbor-folder:public:|folder-gdrive|folder-cloud|folder-remote"),
-    "onedrive": ("OneDrive", "arbor-folder:public:|folder-onedrive|folder-cloud|folder-remote"),
-    "dropbox": ("Dropbox", "arbor-folder:public:|folder-dropbox|folder-cloud|folder-remote"),
-    "pcloud": ("pCloud", "arbor-folder:public:|folder-cloud|folder-remote"),
-    "box": ("Box", "arbor-folder:public:|folder-cloud|folder-remote"),
-    "yandex": ("Yandex Disk", "arbor-folder:public:|folder-cloud|folder-remote"),
-    "mega": ("MEGA", "arbor-folder:public:|folder-cloud|folder-remote"),
-    "s3": ("S3", "arbor-folder:public:|folder-cloud|folder-remote"),
-    "webdav": ("WebDAV", "arbor-folder:public:|folder-network|folder-remote"),
-    "sftp": ("SFTP", "arbor-folder:public:|folder-network|folder-remote"),
+    "drive": ("Google Drive", CLOUD_ICON + "|folder-gdrive|folder-cloud|folder-remote"),
+    "onedrive": ("OneDrive", CLOUD_ICON + "|folder-onedrive|folder-cloud|folder-remote"),
+    "dropbox": ("Dropbox", CLOUD_ICON + "|folder-dropbox|folder-cloud|folder-remote"),
+    "pcloud": ("pCloud", CLOUD_ICON + "|folder-cloud|folder-remote"),
+    "box": ("Box", CLOUD_ICON + "|folder-cloud|folder-remote"),
+    "yandex": ("Yandex Disk", CLOUD_ICON + "|folder-cloud|folder-remote"),
+    "mega": ("MEGA", CLOUD_ICON + "|folder-cloud|folder-remote"),
+    "s3": ("S3", CLOUD_ICON + "|folder-cloud|folder-remote"),
+    "webdav": ("WebDAV", CLOUD_ICON + "|folder-network|folder-remote"),
+    "sftp": ("SFTP", CLOUD_ICON + "|folder-network|folder-remote"),
 }
 # Tarayıcıda oturum açarak tek adımda kurulabilen türler
 OAUTH_KINDS = ["drive", "onedrive", "dropbox", "pcloud", "box", "yandex"]
@@ -210,7 +213,7 @@ class Cloud(QObject):
     locked = Property(bool, lambda s: s._pw is None and bool(s._rclone()) and s._is_encrypted(), notify=changed)
 
     def _entry(self, name, kind, mounted):
-        label, icon = KINDS.get(kind, (kind, "arbor-folder:public:|folder-cloud|folder-remote"))
+        label, icon = KINDS.get(kind, (kind, CLOUD_ICON + "|folder-cloud|folder-remote"))
         return {"name": name, "kind": kind, "kindLabel": label, "icon": icon,
                 "path": mount_point(name), "mounted": mounted, "busy": name in self._busy}
 
