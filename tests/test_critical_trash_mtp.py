@@ -2,6 +2,7 @@
 
     QT_QPA_PLATFORM=offscreen python3 -m unittest tests.test_critical_trash_mtp -v
 """
+import json
 import os
 import shutil
 import subprocess
@@ -530,7 +531,7 @@ class FolderPropsTests(unittest.TestCase):
         self.assertFalse(p.hasFolderProps(d))
         self.assertEqual(p.folderProps(d), {})
 
-        p.setFolderProps(d + "/", {"viewMode": "list", "iconSize": 96})
+        p.setFolderProps(d + "/", {"viewMode": "list", "iconSize": 96})  # ikon boyutu global: kaydedilmez
         self.assertTrue(p.hasFolderProps(d))
         self.assertEqual(events, [d])
 
@@ -539,7 +540,6 @@ class FolderPropsTests(unittest.TestCase):
                              "foldersFirst": False, "hiddenLast": True})
         want = {
             "viewMode": "list",
-            "iconSize": 96,
             "sortKey": "modified",
             "sortAscending": False,
             "showHidden": True,
@@ -594,7 +594,23 @@ class FolderPropsTests(unittest.TestCase):
         self.assertEqual(events, [])
 
         p.setFolderProps(d, {"viewMode": "columns", "iconSize": 32, "bogus": 99})
-        self.assertEqual(p.folderProps(d), {"viewMode": "columns", "iconSize": 32})
+        self.assertEqual(p.folderProps(d), {"viewMode": "columns"})
+
+    def test_icon_size_is_global_not_per_folder(self):
+        # Eski sürümlerin klasöre yazdığı ikon boyutu yok sayılmalı; yalnız iconSize olan kayıt düşmeli
+        d = os.path.join(self.tmp, "resimler")
+        d2 = os.path.join(self.tmp, "ev")
+        os.makedirs(d)
+        os.makedirs(d2)
+        s = QSettings("Arbor", "arbor")
+        s.setValue("folderProps", json.dumps({d: {"iconSize": 32}, d2: {"viewMode": "list", "iconSize": 192}}))
+        s.sync()
+        p = self._make_places()
+        self.assertFalse(p.hasFolderProps(d))
+        self.assertEqual(p.folderProps(d), {})
+        self.assertEqual(p.folderProps(d2), {"viewMode": "list"})
+        p.setFolderProps(d, {"iconSize": 128})
+        self.assertFalse(p.hasFolderProps(d))
 
     def test_corrupt_qsettings_recovered_safely(self):
         s = QSettings("Arbor", "arbor")
@@ -672,7 +688,7 @@ class FolderPropsTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HOME": os.path.join(self.tmp, "fakehome")}):
             p.setFolderProps("~/Belgeler", {"viewMode": "grid", "iconSize": 192})
             self.assertTrue(p.hasFolderProps(tilde_sub))
-            self.assertEqual(p.folderProps("~/Belgeler"), {"viewMode": "grid", "iconSize": 192})
+            self.assertEqual(p.folderProps("~/Belgeler"), {"viewMode": "grid"})
 
     def test_fifo_dot_directory_does_not_block(self):
         d = os.path.join(self.tmp, "fifo_dir")

@@ -509,9 +509,8 @@ def _sanitize_folder_props(props):
         bv = props.get(bk)
         if isinstance(bv, bool):
             out[bk] = bv
-    sz = props.get("iconSize")
-    if isinstance(sz, int) and not isinstance(sz, bool) and 32 <= sz <= 192:
-        out["iconSize"] = sz
+    # ikon boyutu bilerek kaydedilmez: yakınlaştırma çubuğu tüm klasörlerde ortak (global) tercihtir;
+    # eski sürümlerin klasöre yazdığı "iconSize" değerleri de burada düşer
     return out
 
 

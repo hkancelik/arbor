@@ -167,7 +167,6 @@ ApplicationWindow {
         var cur = win.curIconSize
         var next = Math.max(32, Math.min(192, cur + step * 16))
         prefs.iconSize = next
-        _saveFolderProp({ iconSize: next })
     }
 
     Connections {
@@ -435,7 +434,7 @@ ApplicationWindow {
     Key { sequence: "Ctrl+="; onActivated: zoom(1) }
     Key { sequence: "Ctrl++"; onActivated: zoom(1) }
     Key { sequence: "Ctrl+-"; onActivated: zoom(-1) }
-    Key { sequence: "Ctrl+0"; onActivated: { prefs.iconSize = 64; _saveFolderProp({ iconSize: 64 }) } }
+    Key { sequence: "Ctrl+0"; onActivated: prefs.iconSize = 64 }
 
     // fare yan düğmeleri
     MouseArea {
@@ -678,7 +677,7 @@ ApplicationWindow {
                 view: win.cv
                 iconSize: win.curIconSize
                 viewMode: win.curMode
-                onIconSizeRequested: (s) => { prefs.iconSize = s; win._saveFolderProp({ iconSize: s }) }
+                onIconSizeRequested: (s) => prefs.iconSize = s
             }
         }
 

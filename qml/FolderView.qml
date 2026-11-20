@@ -50,7 +50,7 @@ FocusScope {
     readonly property bool effectiveShowHidden: folderOverrides.showHidden !== undefined ? folderOverrides.showHidden : showHidden
     readonly property bool effectiveFoldersFirst: folderOverrides.foldersFirst !== undefined ? folderOverrides.foldersFirst : foldersFirst
     readonly property bool effectiveHiddenLast: folderOverrides.hiddenLast !== undefined ? folderOverrides.hiddenLast : hiddenLast
-    readonly property int effectiveIconSize: folderOverrides.iconSize !== undefined ? folderOverrides.iconSize : iconSize
+    readonly property int effectiveIconSize: iconSize   // ikon boyutu global: klasör başına geçersiz kılınmaz
 
     property var backStack: []
     property var fwdStack: []
