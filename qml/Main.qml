@@ -211,6 +211,14 @@ ApplicationWindow {
 
     Connections {
         target: Places
+        function onFormatDone(err) {
+            if (err) toastItem.show(qsTr("Biçimlendirilemedi: %1").arg(err), false, true)
+            else toastItem.show(qsTr("Bellek biçimlendirildi"), true, false)
+        }
+        function onLabelDone(label, err) {
+            if (err) toastItem.show(qsTr("Etiket değiştirilemedi: %1").arg(err), false, true)
+            else toastItem.show(qsTr("Etiket “%1” olarak yazıldı").arg(label), true, false)
+        }
         function onMountFailed(msg) { toastItem.show(qsTr("Sürücü bağlanamadı: %1").arg(msg), false, true) }
     }
     Connections {
@@ -517,6 +525,11 @@ ApplicationWindow {
                         qsTr("Bağlantı kesilir ve hesap rclone ayarlarından silinir. Buluttaki dosyalarınıza dokunulmaz."),
                         qsTr("Kaldır"), function () { Cloud.remove(name) })
             onRenameEntry: (key, cur) => input.ask(qsTr("Adı değiştir"), qsTr("Yeni ad"), qsTr("Kaydet"), cur, function (n) { Places.setEntryName(key, n) })
+            onRelabelVolume: (dev, cur) => input.ask(qsTr("Belleğin etiketini değiştir (FAT için en çok 11 karakter)"), qsTr("Yeni birim etiketi"), qsTr("Yaz"), cur, function (n) {
+                toast(qsTr("Etiket yazılıyor…"))
+                Places.setVolumeLabel(dev, n)
+            })
+            onFormatVolume: (dev, name, label) => formatDlg.start(dev, name, label)
             onShowTag: (name) => { cv.go(FileOps.homePath()); cv.model.searchTag(name) }
             onShowSavedSearch: (root, query, kind) => {
                 cv.go(root)
@@ -1150,6 +1163,12 @@ ApplicationWindow {
     PermissionsDialog { id: permsDialog; objectName: "permsDialog"; onClosed: if (cv) cv.forceActiveFocus() }
     DuplicatesDialog { id: dupDialog; objectName: "dupDialog"; confirmDlg: confirm; onReveal: (p) => { win.openHere(FileOps.parentOf(p), FileOps.baseName(p)); dupDialog.close() } }
     InputDialog { id: input }
+    FormatDialog {
+        id: formatDlg
+        onChosen: (dev, fs, label, name) => confirm.ask(qsTr("“%1” silinsin mi?").arg(name),
+            qsTr("%1 biçiminde yeniden biçimlendirilecek; bellekteki TÜM dosyalar kalıcı olarak silinecek. Çöpe taşınmaz, geri alınamaz.").arg(fs === "vfat" ? "FAT32" : fs === "exfat" ? "exFAT" : "ext4"),
+            qsTr("Biçimlendir"), function () { toast(qsTr("Biçimlendiriliyor…")); Places.formatVolume(dev, fs, label) }, true)
+    }
     GeotagDialog { id: geotagDialog }
     ConvertDialog { id: convertDialog }
     DiskUsageDialog {

@@ -19,6 +19,8 @@ GlassPanel {
     signal addCloud()
     signal removeCloud(string name)
     signal renameEntry(string key, string current)
+    signal relabelVolume(string device, string current)
+    signal formatVolume(string device, string name, string label)
     signal setCloudPassword()
     signal removeCloudPassword()
 
@@ -33,6 +35,19 @@ GlassPanel {
         PMenuItem { visible: placeMenu.entry.mounted === false; text: qsTr("Bağla"); icon.name: "media-mount|drive-harddisk"; onTriggered: Places.mount(placeMenu.entry.device) }
         PMenuSeparator {}
         PMenuItem { text: qsTr("Adı değiştir…"); icon.name: "edit-rename"; onTriggered: sb.renameEntry(placeMenu.entry.key, placeMenu.entry.name) }
+        PMenuItem {
+            visible: placeMenu.entry.kind === "drive" && Places.canRelabel(placeMenu.entry.device || "")
+            text: qsTr("Birim etiketini değiştir…")
+            icon.name: "drive-removable-media|drive-harddisk"
+            onTriggered: sb.relabelVolume(placeMenu.entry.device, placeMenu.entry.label || "")
+        }
+        PMenuItem {
+            visible: placeMenu.entry.kind === "drive" && placeMenu.entry.removable === true && Places.canFormat(placeMenu.entry.device || "")
+            text: qsTr("Biçimlendir…")
+            icon.name: "format-disk-partition|drive-removable-media"
+            danger: true
+            onTriggered: sb.formatVolume(placeMenu.entry.device, placeMenu.entry.name, placeMenu.entry.label || "")
+        }
         PMenuItem { text: qsTr("Özgün adı geri getir"); icon.name: "edit-undo"; onTriggered: Places.setEntryName(placeMenu.entry.key, "") }
         PMenu {
             title: qsTr("Simge")
