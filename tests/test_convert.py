@@ -214,6 +214,25 @@ class Media(Base):
         self.assertFalse(any(n.startswith("uzun.") and n != "uzun.mp4" for n in os.listdir(self.dir)))
 
 
+class MemoryLimit(unittest.TestCase):
+    """Çok yazı tipli sistemlerde LibreOffice yazı tiplerini eşlerken sabit 3 GB sınıra takılıp docx'i
+    açamıyordu ("source file could not be loaded"); belge sınırı yazı tipi boyutu kadar pay içermeli."""
+
+    def test_doc_limit_grows_with_fonts_and_is_capped(self):
+        from unittest import mock
+        with mock.patch.object(convert, "_font_bytes", return_value=1 << 30):
+            self.assertEqual(convert._mem_limit(False), (3 << 30) + 4 * (1 << 30))
+        with mock.patch.object(convert, "_font_bytes", return_value=0):
+            self.assertEqual(convert._mem_limit(False), 3 << 30)
+        with mock.patch.object(convert, "_font_bytes", return_value=100 << 30):
+            self.assertEqual(convert._mem_limit(False), (3 << 30) + convert._FONT_ALLOWANCE_CAP)
+
+    def test_media_limit_unchanged(self):
+        from unittest import mock
+        with mock.patch.object(convert, "_font_bytes", side_effect=AssertionError("medyada taranmamalı")):
+            self.assertEqual(convert._mem_limit(True), 4 << 30)
+
+
 # ---------------------------------------------------------------- gerileme: sızma testi bulguları
 @need("soffice")
 class Security(Base):
