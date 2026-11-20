@@ -345,14 +345,18 @@ def _ios_devices(sysfs_dir=None, runtime_dir=None):
     sdir = SYSFS_USB_DIR if sysfs_dir is None else sysfs_dir
     rdir = _runtime_user_dir() if runtime_dir is None else runtime_dir
     mounted = _scan_mounted_afc(rdir)
-    out = []
+    # kio-fuse, aygıt çıkarıldıktan sonra da afc/<udid> dizinini bırakır; bu yüzden yalnızca
+    # USB'de (sysfs) gerçekten bulunan aygıtlar listelenir, eşi olmayan bağlama kalıntıları atlanır.
+    live, out = [], []
     for s in _scan_sysfs_ios(sdir):
         m = next((m for m in mounted if m["_key"] == s["_key"]), None)
         udid = s["device"][len("afc://"):]
         if m:
             m["name"] = s["name"]
             m["device"] = s["device"]
+            m.pop("_key", None)
             _apply_ios_usage(m, udid)
+            live.append(m)
             continue
         entry = {
             "name": s["name"], "path": "", "device": s["device"], "mounted": False,
@@ -361,9 +365,7 @@ def _ios_devices(sysfs_dir=None, runtime_dir=None):
         }
         _apply_ios_usage(entry, udid)
         out.append(entry)
-    for m in mounted:
-        m.pop("_key", None)
-    return mounted + out
+    return live + out
 
 
 def _is_portable_device(device):

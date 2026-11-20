@@ -53,6 +53,12 @@ class IosDeviceTests(unittest.TestCase):
         self.assertEqual(devs[0]["name"], "iPhone")
         self.assertTrue(devs[0]["path"].endswith(os.path.join("afc", UDID)))
 
+    def test_stale_kio_fuse_mount_hidden_after_unplug(self):
+        os.makedirs(os.path.join(self.run_dir, "kio-fuse-abc", "afc", UDID.lower()))
+        import shutil
+        shutil.rmtree(os.path.join(self.sysfs, "1-3"))
+        self.assertEqual(places._ios_devices(sysfs_dir=self.sysfs, runtime_dir=self.run_dir), [])
+
     def test_iphone_mounted_via_gvfs_is_merged(self):
         os.makedirs(os.path.join(self.run_dir, "gvfs", f"afc:host={UDID}"))
         devs = places._ios_devices(sysfs_dir=self.sysfs, runtime_dir=self.run_dir)
