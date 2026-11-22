@@ -555,8 +555,9 @@ GlassPanel {
                     placeMenu.entry = Object.assign({ kind: pr.kind }, pr.entry)
                     placeMenu.popup()
                 } else if (mouse.button === Qt.MiddleButton) {
-                    sb.openInTab(pr.entry.path)
+                    if (pr.entry.path) sb.openInTab(pr.entry.path)
                 } else if (pr.isDrive && pr.entry.mounted === false) {
+                    if (pr.mounting) return
                     pr.mounting = true
                     Places.mount(pr.entry.device)
                 } else {
@@ -567,6 +568,7 @@ GlassPanel {
         DropArea {
             id: drop
             anchors.fill: parent
+            enabled: !!pr.entry.path && pr.entry.mounted !== false
             keys: ["text/uri-list"]
             onDropped: (d) => {
                 FileOps.drop(d.urls, pr.entry.path, d.proposedAction)
