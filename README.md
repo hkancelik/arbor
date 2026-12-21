@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="icons/arbor-256.png" alt="Arbor logo" width="128">
+
 # Arbor
 
 **A fast, glass-styled file manager for KDE Plasma.** Built with Python, PySide6, and Qt Quick — featuring layered glass folder previews, sandboxed Quick Look, an embedded PTY terminal, cloud mounts, and iPhone/MTP device support.

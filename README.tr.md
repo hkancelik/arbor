@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="icons/arbor-256.png" alt="Arbor logosu" width="128">
+
 # Arbor
 
 **KDE Plasma için hızlı, cam tasarımlı dosya yöneticisi.** Python, PySide6 ve Qt Quick ile yazılmıştır; katmanlı cam klasör önizlemeleri, yalıtılmış Hızlı Bakış, gömülü PTY terminal, bulut hesapları ve iPhone/MTP aygıt desteği sunar.
