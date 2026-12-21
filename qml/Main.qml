@@ -167,7 +167,6 @@ ApplicationWindow {
         var cur = win.curIconSize
         var next = Math.max(32, Math.min(192, cur + step * 16))
         prefs.iconSize = next
-        _saveFolderProp({ iconSize: next })
     }
 
     Connections {
@@ -212,6 +211,14 @@ ApplicationWindow {
 
     Connections {
         target: Places
+        function onFormatDone(err) {
+            if (err) toastItem.show(qsTr("Biçimlendirilemedi: %1").arg(err), false, true)
+            else toastItem.show(qsTr("Bellek biçimlendirildi"), true, false)
+        }
+        function onLabelDone(label, err) {
+            if (err) toastItem.show(qsTr("Etiket değiştirilemedi: %1").arg(err), false, true)
+            else toastItem.show(qsTr("Etiket “%1” olarak yazıldı").arg(label), true, false)
+        }
         function onMountFailed(msg) { toastItem.show(qsTr("Sürücü bağlanamadı: %1").arg(msg), false, true) }
     }
     Connections {
@@ -435,7 +442,7 @@ ApplicationWindow {
     Key { sequence: "Ctrl+="; onActivated: zoom(1) }
     Key { sequence: "Ctrl++"; onActivated: zoom(1) }
     Key { sequence: "Ctrl+-"; onActivated: zoom(-1) }
-    Key { sequence: "Ctrl+0"; onActivated: { prefs.iconSize = 64; _saveFolderProp({ iconSize: 64 }) } }
+    Key { sequence: "Ctrl+0"; onActivated: prefs.iconSize = 64 }
 
     // fare yan düğmeleri
     MouseArea {
@@ -518,6 +525,11 @@ ApplicationWindow {
                         qsTr("Bağlantı kesilir ve hesap rclone ayarlarından silinir. Buluttaki dosyalarınıza dokunulmaz."),
                         qsTr("Kaldır"), function () { Cloud.remove(name) })
             onRenameEntry: (key, cur) => input.ask(qsTr("Adı değiştir"), qsTr("Yeni ad"), qsTr("Kaydet"), cur, function (n) { Places.setEntryName(key, n) })
+            onRelabelVolume: (dev, cur) => input.ask(qsTr("Belleğin etiketini değiştir (FAT için en çok 11 karakter)"), qsTr("Yeni birim etiketi"), qsTr("Yaz"), cur, function (n) {
+                toast(qsTr("Etiket yazılıyor…"))
+                Places.setVolumeLabel(dev, n)
+            })
+            onFormatVolume: (dev, name, label) => formatDlg.start(dev, name, label)
             onShowTag: (name) => { cv.go(FileOps.homePath()); cv.model.searchTag(name) }
             onShowSavedSearch: (root, query, kind) => {
                 cv.go(root)
@@ -678,7 +690,7 @@ ApplicationWindow {
                 view: win.cv
                 iconSize: win.curIconSize
                 viewMode: win.curMode
-                onIconSizeRequested: (s) => { prefs.iconSize = s; win._saveFolderProp({ iconSize: s }) }
+                onIconSizeRequested: (s) => prefs.iconSize = s
             }
         }
 
@@ -754,6 +766,11 @@ ApplicationWindow {
             }
             if (allDirs && cAt < 0) itemMenu.insertMenu(tAt + 1, colorMenu)
             else if (!allDirs && cAt >= 0) itemMenu.takeMenu(cAt)
+            // klasör işareti de, rengin hemen altında
+            var gAt = -1
+            for (var g = 0; g < itemMenu.count; g++) if (itemMenu.menuAt(g) === glyphMenu) gAt = g
+            if (allDirs && gAt < 0) itemMenu.insertMenu(itemMenu.indexOfMenu(colorMenu) + 1, glyphMenu)
+            else if (!allDirs && gAt >= 0) itemMenu.takeMenu(gAt)
             openWithMenu.load(win.sel())
             // dönüştür alt menüsü yalnızca seçilenlerin hepsi aynı hedef biçimlere dönüşebiliyorsa durur
             convertMenu.info = cv && cv.inTrash ? { targets: [], merge: "" } : Converter.info(win.sel())
@@ -948,6 +965,30 @@ ApplicationWindow {
                 }
                 onObjectAdded: (i, o) => colorMenu.insertItem(i + 2, o)
                 onObjectRemoved: (i, o) => colorMenu.removeItem(o)
+            }
+        }
+        PMenu {
+            id: glyphMenu
+            title: qsTr("Klasör işareti")
+            property string current: ""
+            onAboutToShow: current = win.sel().length ? FileOps.folderGlyphOf(win.sel()[0]) : ""
+            PMenuItem {
+                text: qsTr("Yok")
+                checkable: true
+                checked: glyphMenu.current === ""
+                onTriggered: FileOps.setFolderGlyph(win.sel(), "")
+            }
+            PMenuSeparator {}
+            Instantiator {
+                model: FileOps.folderGlyphs()
+                delegate: PMenuItem {
+                    required property var modelData
+                    text: modelData.label + (glyphMenu.current === modelData.name ? "  ✓" : "")
+                    icon.name: "arbor-folder:" + modelData.name + ":"
+                    onTriggered: FileOps.setFolderGlyph(win.sel(), modelData.name)
+                }
+                onObjectAdded: (i, o) => glyphMenu.insertItem(i + 2, o)
+                onObjectRemoved: (i, o) => glyphMenu.removeItem(o)
             }
         }
         PMenuItem { action: aPin; visible: itemMenu.dirSel }
@@ -1151,6 +1192,12 @@ ApplicationWindow {
     PermissionsDialog { id: permsDialog; objectName: "permsDialog"; onClosed: if (cv) cv.forceActiveFocus() }
     DuplicatesDialog { id: dupDialog; objectName: "dupDialog"; confirmDlg: confirm; onReveal: (p) => { win.openHere(FileOps.parentOf(p), FileOps.baseName(p)); dupDialog.close() } }
     InputDialog { id: input }
+    FormatDialog {
+        id: formatDlg
+        onChosen: (dev, fs, label, name) => confirm.ask(qsTr("“%1” silinsin mi?").arg(name),
+            qsTr("%1 biçiminde yeniden biçimlendirilecek; bellekteki TÜM dosyalar kalıcı olarak silinecek. Çöpe taşınmaz, geri alınamaz.").arg(fs === "vfat" ? "FAT32" : fs === "exfat" ? "exFAT" : "ext4"),
+            qsTr("Biçimlendir"), function () { toast(qsTr("Biçimlendiriliyor…")); Places.formatVolume(dev, fs, label) }, true)
+    }
     GeotagDialog { id: geotagDialog }
     ConvertDialog { id: convertDialog }
     DiskUsageDialog {

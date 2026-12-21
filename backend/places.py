@@ -345,14 +345,18 @@ def _ios_devices(sysfs_dir=None, runtime_dir=None):
     sdir = SYSFS_USB_DIR if sysfs_dir is None else sysfs_dir
     rdir = _runtime_user_dir() if runtime_dir is None else runtime_dir
     mounted = _scan_mounted_afc(rdir)
-    out = []
+    # kio-fuse, aygıt çıkarıldıktan sonra da afc/<udid> dizinini bırakır; bu yüzden yalnızca
+    # USB'de (sysfs) gerçekten bulunan aygıtlar listelenir, eşi olmayan bağlama kalıntıları atlanır.
+    live, out = [], []
     for s in _scan_sysfs_ios(sdir):
         m = next((m for m in mounted if m["_key"] == s["_key"]), None)
         udid = s["device"][len("afc://"):]
         if m:
             m["name"] = s["name"]
             m["device"] = s["device"]
+            m.pop("_key", None)
             _apply_ios_usage(m, udid)
+            live.append(m)
             continue
         entry = {
             "name": s["name"], "path": "", "device": s["device"], "mounted": False,
@@ -361,9 +365,7 @@ def _ios_devices(sysfs_dir=None, runtime_dir=None):
         }
         _apply_ios_usage(entry, udid)
         out.append(entry)
-    for m in mounted:
-        m.pop("_key", None)
-    return mounted + out
+    return live + out
 
 
 def _is_portable_device(device):
@@ -509,9 +511,8 @@ def _sanitize_folder_props(props):
         bv = props.get(bk)
         if isinstance(bv, bool):
             out[bk] = bv
-    sz = props.get("iconSize")
-    if isinstance(sz, int) and not isinstance(sz, bool) and 32 <= sz <= 192:
-        out["iconSize"] = sz
+    # ikon boyutu bilerek kaydedilmez: yakınlaştırma çubuğu tüm klasörlerde ortak (global) tercihtir;
+    # eski sürümlerin klasöre yazdığı "iconSize" değerleri de burada düşer
     return out
 
 
@@ -579,6 +580,103 @@ def _unmounted_devices(mounted_devs):
     return out
 
 
+_ALREADY_MOUNTED_RE = re.compile(r"already mounted at [`']([^`']+)'", re.IGNORECASE)
+
+
+def _block_mountpoint(device):
+    """Blok aygıtın geçerli bağlanma noktasını (lsblk) döndürür; bağlı değilse boş dizge."""
+    try:
+        lines = subprocess.run(["lsblk", "-no", "MOUNTPOINT", device], capture_output=True,
+                               text=True, timeout=3).stdout.splitlines()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    for line in lines:
+        mp = line.strip()
+        if mp:
+            return mp
+    return ""
+
+
+def _parse_already_mounted(err):
+    """udisksctl AlreadyMounted hatasından mevcut bağlanma dizinini ayıklar."""
+    if "AlreadyMounted" not in (err or ""):
+        return ""
+    m = _ALREADY_MOUNTED_RE.search(err)
+    if m and os.path.isdir(m.group(1)):
+        return m.group(1)
+    return ""
+
+
+def _udisks_call(device, method, *args):
+    """udisks2'ye D-Bus çağrısı (busctl). Hata iletisini ya da boş dizgeyi döndürür."""
+    obj = "/org/freedesktop/UDisks2/block_devices/" + os.path.basename(device)
+    try:
+        r = subprocess.run(["busctl", "--system", "call", "org.freedesktop.UDisks2", obj, *args],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return str(e)
+    return "" if r.returncode == 0 else (r.stderr.strip().splitlines() or [tr("Etiket değiştirilemedi")])[-1]
+
+
+def _relabel_block_device(device, label):
+    def set_label():
+        return _udisks_call(device, "", "org.freedesktop.UDisks2.Filesystem", "SetLabel", "sa{sv}", label, "0")
+
+    err = set_label()
+    if not err:
+        return ""
+    try:
+        mounted = bool(subprocess.run(["lsblk", "-no", "MOUNTPOINT", device], capture_output=True, text=True,
+                                      timeout=3).stdout.strip())
+    except (OSError, subprocess.TimeoutExpired):
+        mounted = False
+    if not mounted:
+        return err
+    # bağlıyken yazılamıyor: ayır, yaz, yeniden bağla
+    um = subprocess.run(["udisksctl", "unmount", "-b", device], capture_output=True, text=True)
+    if um.returncode != 0:
+        return (um.stderr.strip().splitlines() or [err])[-1]
+    err2 = set_label()
+    subprocess.run(["udisksctl", "mount", "-b", device], capture_output=True, text=True)
+    return err2
+
+
+def _is_removable_block(device):
+    """Aygıt ya da üst diski çıkarılabilir/sıcak takılır mı (sistem diskinin biçimlendirilmesini engeller)."""
+    if not device.startswith("/dev/"):
+        return False
+    try:
+        out = subprocess.run(["lsblk", "-nsro", "RM,HOTPLUG", device], capture_output=True, text=True,
+                             timeout=3).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return "1" in out
+
+
+def _format_block_device(device, fstype, label):
+    """Ayır → udisks Format → yeniden bağla. Hata iletisini ya da boş dizgeyi döndürür."""
+    def lsblk_mp():
+        try:
+            return bool(subprocess.run(["lsblk", "-no", "MOUNTPOINT", device], capture_output=True, text=True,
+                                       timeout=3).stdout.strip())
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+
+    if lsblk_mp():
+        um = subprocess.run(["udisksctl", "unmount", "-b", device], capture_output=True, text=True)
+        if um.returncode != 0:
+            return (um.stderr.strip().splitlines() or [tr("Bellek ayrılamadı (açık dosya olabilir)")])[-1]
+    opts = []
+    if label:
+        opts += ["label", "s", label]
+    if fstype in ("ext4", "ext3", "ext2", "btrfs", "xfs"):
+        opts += ["take-ownership", "b", "true"]
+    err = _udisks_call(device, "", "org.freedesktop.UDisks2.Block", "Format", "sa{sv}", fstype,
+                       str(len(opts) // 3), *opts)
+    subprocess.run(["udisksctl", "mount", "-b", device], capture_output=True, text=True)
+    return err
+
+
 class Places(QObject):
     changed = Signal()
     drivesChanged = Signal()
@@ -588,6 +686,10 @@ class Places(QObject):
     folderPropsChanged = Signal(str)
     mounted = Signal(str, str)        # aygıt, bağlanma yolu
     mountFailed = Signal(str)
+    labelDone = Signal(str, str)      # yeni etiket, hata (boşsa başarılı)
+    _labelResult = Signal(str, str)
+    formatDone = Signal(str)          # hata (boşsa başarılı)
+    _formatResult = Signal(str)
     _scanned = Signal(object)
     _mtpDone = Signal(str, str, str)
     _mtpUnmountDone = Signal(str, str)
@@ -608,10 +710,13 @@ class Places(QObject):
             self._over = {}
         self._folder_props = self._load_folder_props()
         self._drives = []
+        self._mounting = set()
         self._scan_running = self._scan_again = self._paused = False
         self._scanned.connect(self._on_scanned)
         self._mtpDone.connect(self._on_mtp_mounted)
         self._mtpUnmountDone.connect(self._on_mtp_unmounted)
+        self._labelResult.connect(self._on_label_result)
+        self._formatResult.connect(self._on_format_result)
         self._scan_drives()
         self._timer = QTimer(self)
         self._timer.setInterval(4000)
@@ -903,9 +1008,14 @@ class Places(QObject):
             root = v.rootPath()
             total, free = v.bytesTotal(), v.bytesAvailable()
             removable = root.startswith(("/run/media/", "/media/", "/mnt/"))
-            name = tr("Sistem") if root == "/" else (v.displayName() or os.path.basename(root))
+            if root == "/":
+                name = tr("Sistem")
+            else:
+                name = v.name()  # gerçek birim etiketi; yoksa boş
+                if not name:
+                    name = tr("%1 birim", fmt_size(total)) if not removable else tr("USB bellek %1", fmt_size(total))
             drives.append({
-                "name": name, "path": root, "device": dev, "mounted": True,
+                "name": name, "label": v.name(), "path": root, "device": dev, "mounted": True,
                 "icon": "drive-removable-media-usb|drive-removable-media|drive-harddisk" if removable
                         else "drive-harddisk-root|drive-harddisk" if root == "/" else "drive-harddisk",
                 "removable": removable,
@@ -916,7 +1026,7 @@ class Places(QObject):
         for u in _unmounted_devices(set(by_dev)):
             name = u["label"] or (f"{u['model']} " if u["model"] else "") + tr("%1 birim", fmt_size(u["size"]))
             drives.append({
-                "name": name.strip(), "path": "", "device": u["device"], "mounted": False,
+                "name": name.strip(), "label": u["label"], "path": "", "device": u["device"], "mounted": False,
                 "icon": "drive-removable-media-usb|drive-removable-media" if u["removable"] else "drive-harddisk",
                 "removable": u["removable"], "used": 0, "freeText": tr("bağlı değil"), "totalText": fmt_size(u["size"]),
             })
@@ -935,6 +1045,7 @@ class Places(QObject):
         threading.Thread(target=work, daemon=True).start()
 
     def _on_mtp_mounted(self, device, local_path, err):
+        self._mounting.discard(device)
         if local_path:
             self._scan_drives()
             self.mounted.emit(device, local_path)
@@ -943,26 +1054,49 @@ class Places(QObject):
 
     @Slot(str)
     def mount(self, device):
+        if not device or device in self._mounting:
+            return
+        self._mounting.add(device)
         if _is_portable_device(device):
             self._mount_mtp(device)
             return
         p = QProcess(self)
+        settled = False
 
-        def done(code, _status):
-            err = bytes(p.readAllStandardError()).decode(errors="ignore").strip()
+        def finish(code, err_text):
+            nonlocal settled
+            if settled:
+                return
+            settled = True
+            self._mounting.discard(device)
             p.deleteLater()
             if code != 0:
-                self.mountFailed.emit(err.splitlines()[-1] if err else tr("Sürücü bağlanamadı"))
+                if "AlreadyMounted" in err_text:
+                    mp = _block_mountpoint(device) or _parse_already_mounted(err_text)
+                    self._scan_drives()
+                    if mp:
+                        self.mounted.emit(device, mp)
+                        return
+                self._scan_drives()
+                self.mountFailed.emit(err_text.splitlines()[-1] if err_text else tr("Sürücü bağlanamadı"))
                 return
-            try:
-                mp = subprocess.run(["lsblk", "-no", "MOUNTPOINT", device], capture_output=True,
-                                    text=True, timeout=3).stdout.strip().splitlines()
-            except (OSError, subprocess.TimeoutExpired):
-                mp = []
+            mp = _block_mountpoint(device)
             self._scan_drives()
             if mp:
-                self.mounted.emit(device, mp[0])
-        p.finished.connect(done)
+                self.mounted.emit(device, mp)
+            else:
+                self.mountFailed.emit(tr("Sürücü bağlanamadı"))
+
+        def on_finished(code, _status):
+            err = bytes(p.readAllStandardError()).decode(errors="ignore").strip()
+            finish(code, err)
+
+        def on_error(proc_err):
+            if proc_err == QProcess.ProcessError.FailedToStart:
+                finish(-1, "")
+
+        p.finished.connect(on_finished)
+        p.errorOccurred.connect(on_error)
         p.start("udisksctl", ["mount", "-b", device])
 
     def _unmount_mtp(self, device):
@@ -976,6 +1110,49 @@ class Places(QObject):
         self._scan_drives()
         if err:
             self.mountFailed.emit(err)
+
+    @Slot(str, result=bool)
+    def canRelabel(self, device):
+        """Gerçek birim etiketi yalnızca /dev altındaki blok aygıtlarda yazılabilir (MTP/iPhone değil)."""
+        return device.startswith("/dev/") and not _is_portable_device(device)
+
+    @Slot(str, result=bool)
+    def canFormat(self, device):
+        return self.canRelabel(device) and _is_removable_block(device)
+
+    @Slot(str, str, str)
+    def formatVolume(self, device, fstype, label):
+        """Çıkarılabilir belleği biçimlendirir (tüm veriler silinir). Yalnızca vfat/exfat/ext4."""
+        if fstype not in ("vfat", "exfat", "ext4") or not self.canFormat(device):
+            self.formatDone.emit(tr("Bu aygıt biçimlendirilemez"))
+            return
+        label = label.strip()
+
+        def work():
+            self._formatResult.emit(_format_block_device(device, fstype, label))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_format_result(self, err):
+        self._scan_drives()
+        self.formatDone.emit(err)
+
+    @Slot(str, str)
+    def setVolumeLabel(self, device, label):
+        """Belleğin kendi etiketini udisks ile yazar. Bağlıyken yazılamayan dosya sistemlerinde (FAT/exFAT)
+        bellek önce ayrılır, etiket yazılır, sonra yeniden bağlanır."""
+        label = label.strip()
+        if not label or not self.canRelabel(device):
+            return
+
+        def work():
+            self._labelResult.emit(label, _relabel_block_device(device, label))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_label_result(self, label, err):
+        self._scan_drives()
+        self.labelDone.emit(label, err)
 
     @Slot(str)
     def unmount(self, device):

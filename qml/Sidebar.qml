@@ -19,6 +19,8 @@ GlassPanel {
     signal addCloud()
     signal removeCloud(string name)
     signal renameEntry(string key, string current)
+    signal relabelVolume(string device, string current)
+    signal formatVolume(string device, string name, string label)
     signal setCloudPassword()
     signal removeCloudPassword()
 
@@ -33,6 +35,19 @@ GlassPanel {
         PMenuItem { visible: placeMenu.entry.mounted === false; text: qsTr("Bağla"); icon.name: "media-mount|drive-harddisk"; onTriggered: Places.mount(placeMenu.entry.device) }
         PMenuSeparator {}
         PMenuItem { text: qsTr("Adı değiştir…"); icon.name: "edit-rename"; onTriggered: sb.renameEntry(placeMenu.entry.key, placeMenu.entry.name) }
+        PMenuItem {
+            visible: placeMenu.entry.kind === "drive" && Places.canRelabel(placeMenu.entry.device || "")
+            text: qsTr("Birim etiketini değiştir…")
+            icon.name: "drive-removable-media|drive-harddisk"
+            onTriggered: sb.relabelVolume(placeMenu.entry.device, placeMenu.entry.label || "")
+        }
+        PMenuItem {
+            visible: placeMenu.entry.kind === "drive" && placeMenu.entry.removable === true && Places.canFormat(placeMenu.entry.device || "")
+            text: qsTr("Biçimlendir…")
+            icon.name: "format-disk-partition|drive-removable-media"
+            danger: true
+            onTriggered: sb.formatVolume(placeMenu.entry.device, placeMenu.entry.name, placeMenu.entry.label || "")
+        }
         PMenuItem { text: qsTr("Özgün adı geri getir"); icon.name: "edit-undo"; onTriggered: Places.setEntryName(placeMenu.entry.key, "") }
         PMenu {
             title: qsTr("Simge")
@@ -426,6 +441,11 @@ GlassPanel {
 
     }
 
+    function glyphFor(kind) {
+        return ({ home: "home", desktop: "desktop", documents: "documents", downloads: "downloads",
+                  pictures: "pictures", music: "music", videos: "videos", public: "public" })[kind] || "folder"
+    }
+
     component SectionLabel: Text {
         textFormat: Text.PlainText
         Layout.leftMargin: 10
@@ -473,7 +493,7 @@ GlassPanel {
         }
 
         Layout.fillWidth: true
-        implicitHeight: isDrive && entry.mounted !== false ? 52 : 32
+        implicitHeight: isDrive && entry.mounted !== false ? 54 : 36
         opacity: entry.missing ? 0.5 : (isDrive && entry.mounted === false ? 0.7 : 1)
         z: 2
         radius: 10
@@ -486,12 +506,28 @@ GlassPanel {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             spacing: 10
-            Image {
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
+            // simge çipi: çizgi glif cam bir çipin içinde durur; seçiliyken çip beyazlar, glif koyulaşır.
+            // Glif türü entry.icon'dan ("arbor-folder:<tür>:…") çıkar; tanınmazsa eski sistem simgesi çizilir
+            Rectangle {
+                id: chip
+                readonly property string glyph: pr.isDrive ? "drive"
+                    : pr.entry.icon.indexOf("user-trash") >= 0 ? "trash"
+                    : pr.entry.icon.indexOf("arbor-folder:") === 0 ? sb.glyphFor(pr.entry.icon.split(":")[1]) : ""
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 28
                 Layout.alignment: Qt.AlignVCenter
-                sourceSize: Qt.size(36, 36)
-                source: Theme.icon(pr.entry.icon)
+                radius: 9
+                color: pr.current ? Theme.primary : Theme.hover
+                border.width: 1
+                border.color: pr.current ? "transparent" : Theme.glassEdge
+                Image {
+                    anchors.centerIn: parent
+                    width: chip.glyph ? 17 : 22
+                    height: width
+                    sourceSize: Qt.size(48, 48)
+                    source: chip.glyph ? Theme.icon("arbor-line:" + chip.glyph + (pr.current ? ":sel" : ""))
+                                       : Theme.icon(pr.entry.icon)
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -540,8 +576,9 @@ GlassPanel {
                     placeMenu.entry = Object.assign({ kind: pr.kind }, pr.entry)
                     placeMenu.popup()
                 } else if (mouse.button === Qt.MiddleButton) {
-                    sb.openInTab(pr.entry.path)
+                    if (pr.entry.path) sb.openInTab(pr.entry.path)
                 } else if (pr.isDrive && pr.entry.mounted === false) {
+                    if (pr.mounting) return
                     pr.mounting = true
                     Places.mount(pr.entry.device)
                 } else {
@@ -552,6 +589,7 @@ GlassPanel {
         DropArea {
             id: drop
             anchors.fill: parent
+            enabled: !!pr.entry.path && pr.entry.mounted !== false
             keys: ["text/uri-list"]
             onDropped: (d) => {
                 FileOps.drop(d.urls, pr.entry.path, d.proposedAction)

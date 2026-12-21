@@ -171,11 +171,39 @@ def _force_rmtree(path):
     shutil.rmtree(path, ignore_errors=True)
 
 
+_FONT_DIRS = ("/usr/share/fonts", "/usr/local/share/fonts")   # yalıtımın içinden görünen yazı tipleri
+_FONT_MAP_FACTOR = 4                  # LibreOffice her yazı tipini ölçümde birkaç kez eşler (ölçülen ~3 kat)
+_FONT_ALLOWANCE_CAP = 16 << 30
+
+
+def _font_bytes():
+    total = 0
+    for root in _FONT_DIRS:
+        for d, _dirs, files in os.walk(root):
+            for n in files:
+                try:
+                    total += os.lstat(os.path.join(d, n)).st_size
+                except OSError:
+                    pass
+    return total
+
+
+def _mem_limit(media):
+    """Sanal bellek (RLIMIT_AS) sınırı. Belgelerde LibreOffice, sayfa stili için bir yazıcı kurarken kurulu
+    bütün yazı tiplerini belleğe eşler; salt okunur dosya eşlemesi gerçek bellek tüketmez ama bu sınıra sayılır.
+    Çok yazı tipli sistemlerde (Noto CJK vb.) sabit 3 GB'ı aşıp docx'i "source file could not be loaded"
+    hatasıyla düşürüyordu; bu yüzden yazı tiplerinin boyutu kadar pay eklenir."""
+    if media:
+        return 4 << 30
+    return (3 << 30) + min(_FONT_ALLOWANCE_CAP, _font_bytes() * _FONT_MAP_FACTOR)
+
+
 def _limits(media):
+    mem = _mem_limit(media)     # üst süreçte hesaplanır: fork sonrası çocukta dosya taranmaz
+
     def apply():
         import resource
         os.nice(10)       # dönüşüm arka plan işidir; masaüstüne ve diğer işlere öncelik verilir
-        mem = (4 << 30) if media else (3 << 30)
         resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
         cpu = 4 * 3600 if media else 900
         resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))

@@ -23,6 +23,7 @@ from backend.duplicates import DuplicateFinder  # noqa: E402
 from backend.dbus_service import FileManager1, forward_to_running, register, running_instance  # noqa: E402
 from backend.frecency import Frecency  # noqa: E402
 from backend.highlight import Highlighter  # noqa: E402
+from backend.systemfolders import SystemFolders  # noqa: E402
 from backend.ops import FileOps  # noqa: E402
 from backend.mediainfo import MediaInfo  # noqa: E402
 from backend.pagenav import PageNav, PageProvider  # noqa: E402
@@ -148,6 +149,11 @@ def build(argv):
     config = Config()
     design.apply(app, config)
     qmlRegisterSingletonInstance(Config, "Arbor", 1, 0, "Config", config)
+    # klasörleri masaüstünde ve sistemde de Arbor gibi gösterme (simge teması + masaüstü önizlemesi)
+    sysfolders = SystemFolders(config)
+    sysfolders.notice.connect(lambda m: ops.notify.emit(m, False))
+    ops.itemsChanged.connect(sysfolders.foldersChanged)
+    qmlRegisterSingletonInstance(SystemFolders, "Arbor", 1, 0, "SystemFolders", sysfolders)
     keeper = TrashKeeper(config)
     keeper.notify.connect(lambda m: ops.notify.emit(m, False))
     config.changed.connect(keeper.run)
@@ -178,7 +184,7 @@ def build(argv):
     engine.load(QUrl.fromLocalFile(os.path.join(HERE, "qml", "Main.qml")))
     if not engine.rootObjects():
         sys.exit(1)
-    app._keep = (ops, converter, places, apps, fm1, engine, tags, picker, wallpaper, cloud, plasma, config, resident, keeper)
+    app._keep = (ops, converter, places, apps, fm1, engine, tags, picker, wallpaper, cloud, plasma, config, resident, keeper, sysfolders)
     return app, engine
 
 

@@ -122,8 +122,9 @@ class CriticalQmlProbeTests(unittest.TestCase):
         self.assertTrue(f["b_foldersFirst"])
         self.assertFalse(f["b_hiddenLast"])
         self.assertFalse(f["b_showHidden"])
-        self.assertEqual(f["b_iconSize"], 96)
-        self.assertEqual(f["b_winCurIconSize"], 96)
+        # ikon boyutu global: klasöre yazılmış iconSize: 96 yok sayılır
+        self.assertNotEqual(f["b_iconSize"], 96)
+        self.assertEqual(f["b_winCurIconSize"], f["b_iconSize"])
         self.assertEqual(f["b_names"], ["klasor", "dosya.txt"])
 
         self.assertEqual(f["a_back_mode"], "list")

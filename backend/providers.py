@@ -5,13 +5,25 @@ import os
 import tempfile
 
 from PySide6.QtCore import QMimeDatabase, QSize, QUrl, Qt
-from PySide6.QtGui import QIcon, QImage, QImageReader, QPixmap
+from PySide6.QtGui import QGuiApplication, QIcon, QPalette, QImage, QImageReader, QPixmap
 from PySide6.QtQuick import QQuickImageProvider
 
 from . import design, fileicons, glassfolder
-from .foldericons import PREFIX, own_line_svg, parse_name, render_svg
+from .foldericons import ICON_DIR, PREFIX, line_color, own_line_svg, parse_name, render_svg
 from .sandbox import DECODER, run_tool
 from .util import is_regular
+
+LINE_PREFIX = "arbor-line:"
+
+
+def _on_primary():
+    """Theme.qml onPrimary ile aynı: Grafit'te koyu, Süt'te beyaz, Renkli cam'da vurguya göre."""
+    theme = design.current_theme()
+    if theme == "grafit":
+        return "#111111"
+    if theme == "sut":
+        return "#FFFFFF"
+    return design.on_color(QGuiApplication.palette().color(QPalette.Accent).name())
 
 _MDB = QMimeDatabase()
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "thumbnails")
@@ -35,6 +47,17 @@ class IconProvider(QQuickImageProvider):
                 mime, ext = _parse_file(name)
                 return QPixmap.fromImage(fileicons.cached_render(side, fileicons.family(mime, ext), _label(ext, side),
                                                                  design.current_theme()))
+            if name.startswith(LINE_PREFIX):
+                # 'arbor-line:home[:sel]': qml/icons/place-home.svg; çizgi rengi temanın çizgisi, ":sel" ise seçili
+                # çipin (ana düğme zemini) üstündeki yazı rengi. Renk QML'den gelmez: QML bağlamaları Python
+                # temasından önce yenilenip eski paletle simge isteyebiliyordu (test_icons_follow_live_theme_switch)
+                glyph, _, mode = name[len(LINE_PREFIX):].partition(":")
+                path = os.path.join(ICON_DIR, "place-" + glyph + ".svg")
+                if glyph.isalpha() and os.path.isfile(path):
+                    with open(path, encoding="utf-8") as f:
+                        svg = f.read().replace("currentColor", _on_primary() if mode == "sel" else line_color())
+                    return QPixmap.fromImage(render_svg(svg, side))
+                continue
             if name.startswith("/") and os.path.isfile(name):
                 svg = own_line_svg(name)
                 if svg is not None:  # Arbor'un çöp simgesi gibi: sabit renk değil temanın çizgisi

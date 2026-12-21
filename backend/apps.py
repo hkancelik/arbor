@@ -19,8 +19,9 @@ if _lang:
 def _app_dirs():
     data_home = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
     dirs = [data_home] + os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
-    dirs += [os.path.expanduser("~/.local/share/flatpak/exports/share"),
-             "/var/lib/flatpak/exports/share"]
+    # Flatpak'in kendisi gibi FLATPAK_USER_DIR / FLATPAK_SYSTEM_DIR'e uyulur (testler gerçek sistemi görmesin)
+    dirs += [os.path.join(os.environ.get("FLATPAK_USER_DIR") or os.path.join(data_home, "flatpak"), "exports", "share"),
+             os.path.join(os.environ.get("FLATPAK_SYSTEM_DIR") or "/var/lib/flatpak", "exports", "share")]
     seen, out = set(), []
     for d in dirs:
         p = os.path.join(d, "applications")

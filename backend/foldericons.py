@@ -47,7 +47,31 @@ GLYPHS = {
               '<path d="M32 35c-3-3-3-7 0-10 3 3 3 7 0 10z"/>'
               '<path d="M42 36c0-4 2-6 6-6 0 4-2 6-6 6z"/></g>'),
     "trash": '<path d="M23.5 31h17M29 31v-2.6h6V31M25.6 31l1.3 14.2h10.2l1.3-14.2M30 35v6.5M34 35v6.5"/>',
+    # KIO "Yeni Klasör Oluştur" penceresinin işaretleri (bkz. EMBLEMS)
+    "bookmark": '<path d="M32 28.5l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L32 42.3l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
+    "cloud": '<path d="M27 44.5h11.5a4.8 4.8 0 0 0 .7-9.6 7 7 0 0 0-13.3 1.8A3.9 3.9 0 0 0 27 44.5z"/>',
+    "games": ('<path d="M26 32h12a4.5 4.5 0 0 1 4.4 3.7l.9 5.2a2.5 2.5 0 0 1-4.3 2.1L36.6 40h-9.2L25 43a2.5 2.5 0 0 1-4.3-2.1'
+              'l.9-5.2A4.5 4.5 0 0 1 26 32z"/><path d="M27 34.8v3.6M25.2 36.6h3.6M36.5 35.6h.01M38.5 37.6h.01"/>'),
+    "mail": ('<circle cx="32" cy="37.5" r="3.4"/>'
+             '<path d="M35.4 34.2v4.6c0 2 2.6 2.6 3.7.8 1.6-2.7 1-7.2-2.2-9.3-3.8-2.5-9.2-1-10.9 3.2-1.7 4.1.6 8.8 5 9.6 1.5.3 3 0 4.3-.6"/>'),
+    "print": '<path d="M27 33v-4.5h10V33"/><rect x="22.5" y="33" width="19" height="8" rx="2"/><path d="M27 38.5h10v7.5H27z"/>',
+    "archive": '<rect x="22.5" y="29" width="19" height="5.5" rx="1.2"/><path d="M24.3 34.5v10.5h15.4V34.5M29.5 38.5h5"/>',
+    "temp": '<circle cx="32" cy="37.5" r="8.5"/><path d="M32 32.5v5l3.4 2.2"/>',
+    "important": '<circle cx="32" cy="37.5" r="8.5"/><path d="M32 32.8v5.6M32 42.2h.01"/>',
 }
+
+# KIO/Dolphin'in .directory Icon= değerine yazdığı işaretli klasör adları → Arbor işareti
+EMBLEMS = {
+    "folder-bookmark": "bookmark", "folder-cloud": "cloud", "folder-development": "code", "folder-games": "games",
+    "folder-mail": "mail", "folder-music": "music", "folder-print": "print", "folder-tar": "archive",
+    "folder-temp": "temp", "folder-important": "important",
+}
+EMBLEM_LABELS = {
+    "bookmark": tr_noop("Yer imi"), "cloud": tr_noop("Bulut"), "code": tr_noop("Geliştirme"), "games": tr_noop("Oyunlar"),
+    "mail": tr_noop("Posta"), "music": tr_noop("Müzik"), "print": tr_noop("Yazdırma"), "archive": tr_noop("Arşiv"),
+    "temp": tr_noop("Geçici"), "important": tr_noop("Önemli"),
+}
+GLYPH_TO_EMBLEM = {v: k for k, v in EMBLEMS.items()}
 
 # kenar çubuğunda eskiden kaydedilmiş Breeze klasör adları → Arbor'un kendi cam klasörü
 LEGACY_NAMES = {
@@ -135,40 +159,92 @@ def folder_color(path):
     return color
 
 
-def set_folder_color(path, color):
-    """Dolphin ile aynı biçim: [Desktop Entry] Icon=folder-<renk>. color boşsa kaldırır."""
+def _edit_directory(path, edit):
+    """Klasörün .directory dosyasını okuyup [Desktop Entry] bölümünü edit(entry: dict) ile değiştirir; bölüm boşalırsa
+    kaldırır, dosya boşalırsa siler. Diğer bölümler (Dolphin görünüm ayarları vb.) korunur."""
     f = os.path.join(path, ".directory")
-    cfg = configparser.RawConfigParser(strict=False)
+    cfg = configparser.RawConfigParser(strict=False, interpolation=None)
     cfg.optionxform = str
     try:
         cfg.read(f, encoding="utf-8")
     except (configparser.Error, OSError):
-        cfg = configparser.RawConfigParser(strict=False)
+        cfg = configparser.RawConfigParser(strict=False, interpolation=None)
         cfg.optionxform = str
-    if color:
-        if not cfg.has_section("Desktop Entry"):
-            cfg.add_section("Desktop Entry")
-        cfg.set("Desktop Entry", "Icon", f"folder-{color}")
-    elif cfg.has_section("Desktop Entry"):
-        cfg.remove_option("Desktop Entry", "Icon")
-        if not cfg.items("Desktop Entry"):
-            cfg.remove_section("Desktop Entry")
+    entry = dict(cfg.items("Desktop Entry")) if cfg.has_section("Desktop Entry") else {}
+    edit(entry)
+    if cfg.has_section("Desktop Entry"):
+        cfg.remove_section("Desktop Entry")
+    if entry:
+        cfg.add_section("Desktop Entry")
+        for k, v in entry.items():
+            cfg.set("Desktop Entry", k, v)
     _DIRECTORY_CACHE.pop(f, None)
+    _GLYPH_CACHE.pop(f, None)
     if not cfg.sections():
         try:
             os.remove(f)
         except OSError:
             pass
         return
-    with open(f, "w", encoding="utf-8") as fh:
-        cfg.write(fh, space_around_delimiters=False)
+    # yeni dosyaya yazıp yerine koy: hem yarım dosya kalmaz hem klasörün mtime'ı değişir; masaüstü (KIO) önizlemeyi
+    # mtime'a göre geçerli saydığından, yerinde düzenlenen .directory'de eski renkli resim kalırdı
+    tmp = f + ".arbor-tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            cfg.write(fh, space_around_delimiters=False)
+        os.replace(tmp, f)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def set_folder_color(path, color):
+    """Dolphin ile aynı biçim: [Desktop Entry] Icon=folder-<renk>. color boşsa rengi kaldırır; klasörün Arbor
+    işareti KIO'nun da bildiği bir işaretse Icon= o işarete döner (Dolphin ve masaüstü de görsün)."""
+    def edit(entry):
+        if color:
+            entry["Icon"] = f"folder-{color}"
+            return
+        emblem = GLYPH_TO_EMBLEM.get(entry.get("ArborGlyph", ""), "")
+        if emblem:
+            entry["Icon"] = emblem
+        else:
+            entry.pop("Icon", None)
+    _edit_directory(path, edit)
+
+
+def set_folder_glyph(path, glyph):
+    """İç işaret: ArborGlyph=<ad>. Renk yoksa Icon= da KIO'nun işaretli klasör adına (folder-cloud…) çekilir; renk ya da
+    kullanıcının kendi simgesi varsa Icon= olduğu gibi kalır. glyph boşsa işaret kaldırılır."""
+    if glyph and glyph not in GLYPHS:
+        raise ValueError(glyph)
+
+    def edit(entry):
+        icon = entry.get("Icon", "")
+        ours = not icon or icon in EMBLEMS
+        if glyph:
+            entry["ArborGlyph"] = glyph
+            if ours:
+                emblem = GLYPH_TO_EMBLEM.get(glyph, "")
+                if emblem:
+                    entry["Icon"] = emblem
+                else:
+                    entry.pop("Icon", None)
+        else:
+            entry.pop("ArborGlyph", None)
+            if icon in EMBLEMS:
+                entry.pop("Icon", None)
+    _edit_directory(path, edit)
 
 
 _GLYPH_CACHE = {}
 
 
 def folder_glyph(path):
-    """Klasördeki .directory dosyasında ArborGlyph=<ad> ile seçilen iç işaret (örn. code)."""
+    """Klasörün iç işareti: .directory'deki ArborGlyph=<ad>, yoksa KIO/Dolphin'in Icon=folder-<işaret> değeri."""
     f = os.path.join(path, ".directory")
     try:
         mtime = os.stat(f).st_mtime
@@ -177,7 +253,7 @@ def folder_glyph(path):
     hit = _GLYPH_CACHE.get(f)
     if hit and hit[0] == mtime:
         return hit[1]
-    glyph = ""
+    glyph, emblem = "", ""
     try:
         with open_regular(f, "r", encoding="utf-8", errors="ignore") as fh:
             for line in fh:
@@ -185,8 +261,10 @@ def folder_glyph(path):
                     name = line[len("ArborGlyph="):].strip()
                     if name in GLYPHS:
                         glyph = name
-                    break
+                elif line.startswith("Icon="):
+                    emblem = EMBLEMS.get(line[5:].strip(), "")
     except OSError:
         pass
+    glyph = glyph or emblem
     _GLYPH_CACHE[f] = (mtime, glyph)
     return glyph

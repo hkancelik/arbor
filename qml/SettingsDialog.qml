@@ -528,6 +528,23 @@ Popup {
                             PSwitch { accessibleName: qsTr("Klasörün içini camın arkasında göster"); checked: Config.showFolderContents; onToggled: Config.setShowFolderContents(checked) }
                         }
                         SettingRow {
+                            visible: SystemFolders.available
+                            title: qsTr("Klasörleri masaüstünde ve sistemde de Arbor gibi göster")
+                            desc: qsTr("Masaüstündeki, Dolphin'deki ve dosya pencerelerindeki klasörler Arbor'un cam klasörü olur; masaüstünde içerik camın arkasında görünür. Klasör dışındaki simgeler mevcut temadan gelir. Açarken masaüstü bir an yenilenebilir; kapatınca her şey eski hâline döner.")
+                            PSwitch {
+                                id: sysFoldersSwitch
+                                accessibleName: qsTr("Klasörleri masaüstünde ve sistemde de Arbor gibi göster")
+                                checked: SystemFolders.enabled
+                                enabled: !SystemFolders.busy
+                                onToggled: SystemFolders.setEnabled(checked)
+                                // tıklama bağlamayı koparır; iş bitince (başarısız olsa da) gerçek durum gösterilir
+                                Connections {
+                                    target: SystemFolders
+                                    function onChanged() { sysFoldersSwitch.checked = Qt.binding(function () { return SystemFolders.enabled }) }
+                                }
+                            }
+                        }
+                        SettingRow {
                             title: qsTr("Saydamlık")
                             desc: qsTr("“Az” seçilirse cam yüzeyler daha opak olur ve bulanıklık azalır; “Kapalı” bulanıklığı ve gölgeleri tümüyle kapatır. Zayıf ekran kartlarında daha akıcıdır.")
                             Segmented {

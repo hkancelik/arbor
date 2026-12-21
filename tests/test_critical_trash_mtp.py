@@ -2,6 +2,7 @@
 
     QT_QPA_PLATFORM=offscreen python3 -m unittest tests.test_critical_trash_mtp -v
 """
+import json
 import os
 import shutil
 import subprocess
@@ -530,7 +531,7 @@ class FolderPropsTests(unittest.TestCase):
         self.assertFalse(p.hasFolderProps(d))
         self.assertEqual(p.folderProps(d), {})
 
-        p.setFolderProps(d + "/", {"viewMode": "list", "iconSize": 96})
+        p.setFolderProps(d + "/", {"viewMode": "list", "iconSize": 96})  # ikon boyutu global: kaydedilmez
         self.assertTrue(p.hasFolderProps(d))
         self.assertEqual(events, [d])
 
@@ -539,7 +540,6 @@ class FolderPropsTests(unittest.TestCase):
                              "foldersFirst": False, "hiddenLast": True})
         want = {
             "viewMode": "list",
-            "iconSize": 96,
             "sortKey": "modified",
             "sortAscending": False,
             "showHidden": True,
@@ -594,7 +594,23 @@ class FolderPropsTests(unittest.TestCase):
         self.assertEqual(events, [])
 
         p.setFolderProps(d, {"viewMode": "columns", "iconSize": 32, "bogus": 99})
-        self.assertEqual(p.folderProps(d), {"viewMode": "columns", "iconSize": 32})
+        self.assertEqual(p.folderProps(d), {"viewMode": "columns"})
+
+    def test_icon_size_is_global_not_per_folder(self):
+        # Eski sürümlerin klasöre yazdığı ikon boyutu yok sayılmalı; yalnız iconSize olan kayıt düşmeli
+        d = os.path.join(self.tmp, "resimler")
+        d2 = os.path.join(self.tmp, "ev")
+        os.makedirs(d)
+        os.makedirs(d2)
+        s = QSettings("Arbor", "arbor")
+        s.setValue("folderProps", json.dumps({d: {"iconSize": 32}, d2: {"viewMode": "list", "iconSize": 192}}))
+        s.sync()
+        p = self._make_places()
+        self.assertFalse(p.hasFolderProps(d))
+        self.assertEqual(p.folderProps(d), {})
+        self.assertEqual(p.folderProps(d2), {"viewMode": "list"})
+        p.setFolderProps(d, {"iconSize": 128})
+        self.assertFalse(p.hasFolderProps(d))
 
     def test_corrupt_qsettings_recovered_safely(self):
         s = QSettings("Arbor", "arbor")
@@ -672,7 +688,7 @@ class FolderPropsTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HOME": os.path.join(self.tmp, "fakehome")}):
             p.setFolderProps("~/Belgeler", {"viewMode": "grid", "iconSize": 192})
             self.assertTrue(p.hasFolderProps(tilde_sub))
-            self.assertEqual(p.folderProps("~/Belgeler"), {"viewMode": "grid", "iconSize": 192})
+            self.assertEqual(p.folderProps("~/Belgeler"), {"viewMode": "grid"})
 
     def test_fifo_dot_directory_does_not_block(self):
         d = os.path.join(self.tmp, "fifo_dir")
@@ -694,6 +710,126 @@ class FolderPropsTests(unittest.TestCase):
         os.makedirs(d_sym)
         os.symlink(target, os.path.join(d_sym, ".directory"))
         self.assertEqual(p.folderProps(d_sym), {})
+
+
+class BlockMountTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="arbor-bmnt-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.object(places.Places, "_compute_drives", return_value=[]).start()
+
+    def _make_places(self):
+        p = places.Places()
+        self.addCleanup(lambda obj=p: obj._timer.stop())
+        self.assertTrue(spin(lambda: not p._scan_running))
+        return p
+
+    @staticmethod
+    def _fake_qprocess():
+        callbacks = {"finished": [], "errorOccurred": []}
+
+        class FakeSig:
+            def __init__(self, key):
+                self._key = key
+
+            def connect(self, fn):
+                callbacks[self._key].append(fn)
+
+        proc = mock.Mock()
+        proc.finished = FakeSig("finished")
+        proc.errorOccurred = FakeSig("errorOccurred")
+        proc.readAllStandardError.return_value = b""
+        return proc, callbacks
+
+    def test_already_mounted_emits_mounted_from_lsblk(self):
+        p = self._make_places()
+        mounted_ev, failed_ev = [], []
+        p.mounted.connect(lambda d, path: mounted_ev.append((d, path)))
+        p.mountFailed.connect(failed_ev.append)
+
+        proc, cbs = self._fake_qprocess()
+        proc.readAllStandardError.return_value = (
+            b"Error mounting /dev/sda: GDBus.Error:org.freedesktop.UDisks2.Error.AlreadyMounted: "
+            b"Device /dev/sda is already mounted at `/run/media/hakan/018A-570C'.\n"
+        )
+        lsblk_res = mock.Mock(returncode=0, stdout="\n/run/media/hakan/018A-570C\n")
+        with mock.patch.object(places, "QProcess", return_value=proc), \
+             mock.patch.object(places.subprocess, "run", return_value=lsblk_res):
+            p.mount("/dev/sda")
+            # Çift tıklama / eşzamanlı çağrı ikinci udisksctl başlatmamalı
+            p.mount("/dev/sda")
+            proc.start.assert_called_once_with("udisksctl", ["mount", "-b", "/dev/sda"])
+            for fn in cbs["finished"]:
+                fn(1, 0)
+
+        self.assertEqual(mounted_ev, [("/dev/sda", "/run/media/hakan/018A-570C")])
+        self.assertEqual(failed_ev, [])
+        self.assertNotIn("/dev/sda", p._mounting)
+
+    def test_already_mounted_fallback_to_existing_dir_or_fail_if_gone(self):
+        p = self._make_places()
+        mounted_ev, failed_ev = [], []
+        p.mounted.connect(lambda d, path: mounted_ev.append((d, path)))
+        p.mountFailed.connect(failed_ev.append)
+
+        # 1) lsblk boş ama hata mesajındaki dizin mevcutsa başarılı sayılmalı
+        mp_dir = os.path.join(self.tmp, "018A-570C")
+        os.makedirs(mp_dir)
+        proc1, cbs1 = self._fake_qprocess()
+        proc1.readAllStandardError.return_value = (
+            f"Error mounting /dev/sda: GDBus.Error:org.freedesktop.UDisks2.Error.AlreadyMounted: "
+            f"Device /dev/sda is already mounted at `{mp_dir}'.\n"
+        ).encode()
+        with mock.patch.object(places, "QProcess", return_value=proc1), \
+             mock.patch.object(places.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="")):
+            p.mount("/dev/sda")
+            for fn in cbs1["finished"]:
+                fn(1, 0)
+        self.assertEqual(mounted_ev, [("/dev/sda", mp_dir)])
+        self.assertEqual(failed_ev, [])
+
+        # 2) lsblk boş ve dizin de artık yoksa (düşen bellek) hata verilmeli
+        gone_dir = os.path.join(self.tmp, "gone")
+        proc2, cbs2 = self._fake_qprocess()
+        proc2.readAllStandardError.return_value = (
+            f"Error mounting /dev/sda: GDBus.Error:org.freedesktop.UDisks2.Error.AlreadyMounted: "
+            f"Device /dev/sda is already mounted at `{gone_dir}'.\n"
+        ).encode()
+        with mock.patch.object(places, "QProcess", return_value=proc2), \
+             mock.patch.object(places.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="")):
+            p.mount("/dev/sda")
+            for fn in cbs2["finished"]:
+                fn(1, 0)
+        self.assertEqual(len(mounted_ev), 1)
+        self.assertEqual(len(failed_ev), 1)
+        self.assertIn("AlreadyMounted", failed_ev[0])
+
+    def test_mount_empty_mp_and_failed_to_start_emit_failure(self):
+        p = self._make_places()
+        mounted_ev, failed_ev = [], []
+        p.mounted.connect(lambda d, path: mounted_ev.append((d, path)))
+        p.mountFailed.connect(failed_ev.append)
+
+        # code == 0 ama lsblk bağlanma noktası döndürmezse "bağlanıyor…" takılı kalmamalı
+        proc1, cbs1 = self._fake_qprocess()
+        with mock.patch.object(places, "QProcess", return_value=proc1), \
+             mock.patch.object(places.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="")):
+            p.mount("/dev/sdb1")
+            for fn in cbs1["finished"]:
+                fn(0, 0)
+        self.assertEqual(mounted_ev, [])
+        self.assertEqual(len(failed_ev), 1)
+        self.assertNotIn("/dev/sdb1", p._mounting)
+
+        # udisksctl hiç başlatılamazsa FailedToStart yakalanmalı
+        proc2, cbs2 = self._fake_qprocess()
+        with mock.patch.object(places, "QProcess", return_value=proc2):
+            p.mount("/dev/sdb1")
+            for fn in cbs2["errorOccurred"]:
+                fn(places.QProcess.ProcessError.FailedToStart)
+        self.assertEqual(len(failed_ev), 2)
+        self.assertNotIn("/dev/sdb1", p._mounting)
 
 
 if __name__ == "__main__":

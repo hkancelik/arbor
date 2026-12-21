@@ -52,9 +52,16 @@ class Base(unittest.TestCase):
         self.sys2 = os.path.join(self.tmp, "sistem2")
         for d in (self.data_home, self.sys1, self.sys2):
             os.makedirs(os.path.join(d, "applications"))
+        # MIME türü için gerçek veritabanı gerekir (Qt'nin gömülü kopyası her dağıtımda yok): sahte veri
+        # klasöründen bağlantıyla görünür; uygulama dizinleri yine yalnızca sahte klasörlerden gelir
+        for real in ("/usr/share/mime", "/usr/local/share/mime"):
+            if os.path.isfile(os.path.join(real, "mime.cache")):
+                os.symlink(real, os.path.join(self.sys2, "mime"))
+                break
         env = {"HOME": self.home, "XDG_DATA_HOME": self.data_home,
                "XDG_DATA_DIRS": self.sys1 + ":" + self.sys2,
-               "XDG_CONFIG_HOME": os.path.join(self.home, ".config")}
+               "XDG_CONFIG_HOME": os.path.join(self.home, ".config"),
+               "FLATPAK_SYSTEM_DIR": os.path.join(self.tmp, "flatpak-sistem")}
         old = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
 
