@@ -580,6 +580,33 @@ def _unmounted_devices(mounted_devs):
     return out
 
 
+_ALREADY_MOUNTED_RE = re.compile(r"already mounted at [`']([^`']+)'", re.IGNORECASE)
+
+
+def _block_mountpoint(device):
+    """Blok aygıtın geçerli bağlanma noktasını (lsblk) döndürür; bağlı değilse boş dizge."""
+    try:
+        lines = subprocess.run(["lsblk", "-no", "MOUNTPOINT", device], capture_output=True,
+                               text=True, timeout=3).stdout.splitlines()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    for line in lines:
+        mp = line.strip()
+        if mp:
+            return mp
+    return ""
+
+
+def _parse_already_mounted(err):
+    """udisksctl AlreadyMounted hatasından mevcut bağlanma dizinini ayıklar."""
+    if "AlreadyMounted" not in (err or ""):
+        return ""
+    m = _ALREADY_MOUNTED_RE.search(err)
+    if m and os.path.isdir(m.group(1)):
+        return m.group(1)
+    return ""
+
+
 def _udisks_call(device, method, *args):
     """udisks2'ye D-Bus çağrısı (busctl). Hata iletisini ya da boş dizgeyi döndürür."""
     obj = "/org/freedesktop/UDisks2/block_devices/" + os.path.basename(device)
@@ -683,6 +710,7 @@ class Places(QObject):
             self._over = {}
         self._folder_props = self._load_folder_props()
         self._drives = []
+        self._mounting = set()
         self._scan_running = self._scan_again = self._paused = False
         self._scanned.connect(self._on_scanned)
         self._mtpDone.connect(self._on_mtp_mounted)
@@ -1017,6 +1045,7 @@ class Places(QObject):
         threading.Thread(target=work, daemon=True).start()
 
     def _on_mtp_mounted(self, device, local_path, err):
+        self._mounting.discard(device)
         if local_path:
             self._scan_drives()
             self.mounted.emit(device, local_path)
@@ -1025,26 +1054,49 @@ class Places(QObject):
 
     @Slot(str)
     def mount(self, device):
+        if not device or device in self._mounting:
+            return
+        self._mounting.add(device)
         if _is_portable_device(device):
             self._mount_mtp(device)
             return
         p = QProcess(self)
+        settled = False
 
-        def done(code, _status):
-            err = bytes(p.readAllStandardError()).decode(errors="ignore").strip()
+        def finish(code, err_text):
+            nonlocal settled
+            if settled:
+                return
+            settled = True
+            self._mounting.discard(device)
             p.deleteLater()
             if code != 0:
-                self.mountFailed.emit(err.splitlines()[-1] if err else tr("Sürücü bağlanamadı"))
+                if "AlreadyMounted" in err_text:
+                    mp = _block_mountpoint(device) or _parse_already_mounted(err_text)
+                    self._scan_drives()
+                    if mp:
+                        self.mounted.emit(device, mp)
+                        return
+                self._scan_drives()
+                self.mountFailed.emit(err_text.splitlines()[-1] if err_text else tr("Sürücü bağlanamadı"))
                 return
-            try:
-                mp = subprocess.run(["lsblk", "-no", "MOUNTPOINT", device], capture_output=True,
-                                    text=True, timeout=3).stdout.strip().splitlines()
-            except (OSError, subprocess.TimeoutExpired):
-                mp = []
+            mp = _block_mountpoint(device)
             self._scan_drives()
             if mp:
-                self.mounted.emit(device, mp[0])
-        p.finished.connect(done)
+                self.mounted.emit(device, mp)
+            else:
+                self.mountFailed.emit(tr("Sürücü bağlanamadı"))
+
+        def on_finished(code, _status):
+            err = bytes(p.readAllStandardError()).decode(errors="ignore").strip()
+            finish(code, err)
+
+        def on_error(proc_err):
+            if proc_err == QProcess.ProcessError.FailedToStart:
+                finish(-1, "")
+
+        p.finished.connect(on_finished)
+        p.errorOccurred.connect(on_error)
         p.start("udisksctl", ["mount", "-b", device])
 
     def _unmount_mtp(self, device):

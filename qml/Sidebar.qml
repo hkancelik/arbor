@@ -441,6 +441,11 @@ GlassPanel {
 
     }
 
+    function glyphFor(kind) {
+        return ({ home: "home", desktop: "desktop", documents: "documents", downloads: "downloads",
+                  pictures: "pictures", music: "music", videos: "videos", public: "public" })[kind] || "folder"
+    }
+
     component SectionLabel: Text {
         textFormat: Text.PlainText
         Layout.leftMargin: 10
@@ -488,7 +493,7 @@ GlassPanel {
         }
 
         Layout.fillWidth: true
-        implicitHeight: isDrive && entry.mounted !== false ? 52 : 32
+        implicitHeight: isDrive && entry.mounted !== false ? 54 : 36
         opacity: entry.missing ? 0.5 : (isDrive && entry.mounted === false ? 0.7 : 1)
         z: 2
         radius: 10
@@ -501,12 +506,28 @@ GlassPanel {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             spacing: 10
-            Image {
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
+            // simge çipi: çizgi glif cam bir çipin içinde durur; seçiliyken çip beyazlar, glif koyulaşır.
+            // Glif türü entry.icon'dan ("arbor-folder:<tür>:…") çıkar; tanınmazsa eski sistem simgesi çizilir
+            Rectangle {
+                id: chip
+                readonly property string glyph: pr.isDrive ? "drive"
+                    : pr.entry.icon.indexOf("user-trash") >= 0 ? "trash"
+                    : pr.entry.icon.indexOf("arbor-folder:") === 0 ? sb.glyphFor(pr.entry.icon.split(":")[1]) : ""
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 28
                 Layout.alignment: Qt.AlignVCenter
-                sourceSize: Qt.size(36, 36)
-                source: Theme.icon(pr.entry.icon)
+                radius: 9
+                color: pr.current ? Theme.primary : Theme.hover
+                border.width: 1
+                border.color: pr.current ? "transparent" : Theme.glassEdge
+                Image {
+                    anchors.centerIn: parent
+                    width: chip.glyph ? 17 : 22
+                    height: width
+                    sourceSize: Qt.size(48, 48)
+                    source: chip.glyph ? Theme.icon("arbor-line:" + chip.glyph + (pr.current ? ":sel" : ""))
+                                       : Theme.icon(pr.entry.icon)
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -555,8 +576,9 @@ GlassPanel {
                     placeMenu.entry = Object.assign({ kind: pr.kind }, pr.entry)
                     placeMenu.popup()
                 } else if (mouse.button === Qt.MiddleButton) {
-                    sb.openInTab(pr.entry.path)
+                    if (pr.entry.path) sb.openInTab(pr.entry.path)
                 } else if (pr.isDrive && pr.entry.mounted === false) {
+                    if (pr.mounting) return
                     pr.mounting = true
                     Places.mount(pr.entry.device)
                 } else {
@@ -567,6 +589,7 @@ GlassPanel {
         DropArea {
             id: drop
             anchors.fill: parent
+            enabled: !!pr.entry.path && pr.entry.mounted !== false
             keys: ["text/uri-list"]
             onDropped: (d) => {
                 FileOps.drop(d.urls, pr.entry.path, d.proposedAction)
